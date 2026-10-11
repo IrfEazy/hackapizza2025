@@ -1,0 +1,27 @@
+name: Security
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  clean-tree:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Install verified pinned native Gitleaks
+        shell: bash
+        run: |
+          set -euo pipefail
+          scanner_dir="$(mktemp -d)"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz \
+            --output "$scanner_dir/release.tar.gz"
+          echo "fa0500f6b7e41d28791ebc680f5dd9899cd42b58629218a5f041efa899151a8e  $scanner_dir/release.tar.gz" | sha256sum --check --status
+          tar -xzf "$scanner_dir/release.tar.gz" -C "$scanner_dir" gitleaks
+          echo "$scanner_dir" >> "$GITHUB_PATH"
+      - name: Verify structure, detection and complete candidate tree
+        run: python3 -B scripts/check_security.py

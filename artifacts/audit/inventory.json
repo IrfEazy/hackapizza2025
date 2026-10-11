@@ -1,0 +1,965 @@
+{
+  "schema_version": 1,
+  "retrieved_on": "2026-10-11",
+  "files": [
+    {
+      "path": "RAG.ipynb",
+      "bytes": 31400,
+      "sha256": "57d813971b21b2826f6644ab1a7458a842be9b74c7a70fd296459fb44471b6b2",
+      "coverage": "offline text parsed and inspected"
+    },
+    {
+      "path": "RAG_RRFRAG.ipynb",
+      "bytes": 73948,
+      "sha256": "323187d230f6a6ad27c64ca9df9eb7307e8f7e555635d934a917559e92b83435",
+      "coverage": "offline text parsed and inspected"
+    },
+    {
+      "path": "agentic.ipynb",
+      "bytes": 86698,
+      "sha256": "cb3c791c52e5c563c8b47cb19ee0422f2135595fb392b640db07aef8b44b7ba2",
+      "coverage": "offline text parsed and inspected"
+    },
+    {
+      "path": "data/Blogpost/blog_etere_del_gusto.html",
+      "bytes": 2351,
+      "sha256": "5d851ef7cb2fbdce77eb67d53f5fc4389523492cf2a94ea67349e2cf5a1e3702",
+      "coverage": "offline text parsed and inspected"
+    },
+    {
+      "path": "data/Blogpost/blog_sapore_del_dune.html",
+      "bytes": 3612,
+      "sha256": "ffcaa2be24766014b5e313d8cece111e121c5230dea9c81dc15592ca6e893db9",
+      "coverage": "offline text parsed and inspected"
+    },
+    {
+      "path": "data/Codice Galattico/Codice Galattico.docx",
+      "bytes": 247562,
+      "sha256": "ae561269a16acbdcc6a15becbce0de6d5ba68a8d46992ca3265f857b61c50074",
+      "coverage": "offline text parsed and inspected"
+    },
+    {
+      "path": "data/Codice Galattico/Codice Galattico.pdf",
+      "bytes": 290076,
+      "sha256": "a0822fc3427467b199c3c7254d24e421da6865d206754a863414426b14352c24",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/Anima Cosmica.pdf",
+      "bytes": 54394,
+      "sha256": "0132d64d3829c78addbf5678b12bcf881ca3c479eb884a21e7626231d49c08dc",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/Armonia Universale.pdf",
+      "bytes": 31406,
+      "sha256": "bff9bcef7eb44d62757a0e345047d1795d069ee03705aaf1ef0b347d02e10dac",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/Cosmica Essenza.pdf",
+      "bytes": 30538,
+      "sha256": "642c805bce5b8c08feee46addb9dfdd3ecb5828a85425f086cc0a3636cfa0220",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/Datapizza.pdf",
+      "bytes": 58361994,
+      "sha256": "e9ea3b8418ec39ddb248610662d007b3480f895d5d15f4ca6ccad33a7972b038",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/Eco di Pandora.pdf",
+      "bytes": 54839,
+      "sha256": "db9cf6b10ec9f972d7a0df0be8c92ecdf2df75fa68f7f40950d58faa3c42b271",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/Eredita Galattica.pdf",
+      "bytes": 59218,
+      "sha256": "694b1efb9a5231eee12b8a1635f3089ad649249eb7ea2e99c3825851cf2ce61b",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/Essenza dell Infinito.pdf",
+      "bytes": 42968,
+      "sha256": "1caa804610eeebf05955614dd3d4e5f51c858ee0cc4da78eefb3f968c9d90a33",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/Il Firmamento.pdf",
+      "bytes": 45109,
+      "sha256": "ec524c022179e614260350cac5ecee4ed3262de7d4d1bec6afa2f2bb83ad9378",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/L Architetto dell Universo.pdf",
+      "bytes": 50252,
+      "sha256": "51320f0be7f74d580540b686118d1397538bd269ed5ba5c422e2e504158f1279",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/L Eco dei Sapori.pdf",
+      "bytes": 50657,
+      "sha256": "cdbf8953fc69343a511529bc739062214ef91799cb0b7275ef80f38c0b714ce5",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/L Equilibrio Quantico.pdf",
+      "bytes": 55350,
+      "sha256": "f3918e705c278a35c0c9e74e3926c4522ea377057c787fc3fb96a654330eb32b",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/L Essenza Cosmica.pdf",
+      "bytes": 49975,
+      "sha256": "4ea7a8b04ca408f22505c4f6b6ccb0baaa1269647bd88439b606c6234a1d0a60",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/L Essenza del Multiverso su Pandora.pdf",
+      "bytes": 48746,
+      "sha256": "b61b8f7ff4bf1ee4fbe627fb9ede2ecaf4f0ec207f2a6bb6fd05a2fc624887a7",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/L Essenza delle Dune.pdf",
+      "bytes": 261532,
+      "sha256": "2b39a46f8be839342161840ef061b2692fba5eecc707fccd8d6399850805675c",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/L Essenza di Asgard.pdf",
+      "bytes": 38368,
+      "sha256": "e9c093bca50d3fe57a6e8e5c5e82dddeeb32b3909056f06c4031fe6743906550",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/L Etere del Gusto.pdf",
+      "bytes": 620346,
+      "sha256": "0e6ade18d6219f3e7755f728314e5fef59216728796a9b621fa19d94088e9371",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/L Oasi delle Dune Stellari.pdf",
+      "bytes": 58396,
+      "sha256": "fc145e5e3a0b86ff6e0a2d98cfeb7aed3bc01c10615e180e23211e67be636f69",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/L Universo in Cucina.pdf",
+      "bytes": 48674,
+      "sha256": "18aaeb7d0ae10b1a8ce4307a3f007d518c7df55b87f2be3b2e9cef665cff7c85",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/L infinito in un Boccone.pdf",
+      "bytes": 51609,
+      "sha256": "ee2e373b2999ac513cb543d55eb34ff3b339815aa115bb4ad441f8f1e92a6669",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/Le Dimensioni del Gusto.pdf",
+      "bytes": 385409,
+      "sha256": "32d4fd1526ddb026ce2c51d59a8da31b90863292af9d853b465ac95f1c48aa2e",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/Le Stelle Danzanti.pdf",
+      "bytes": 200219,
+      "sha256": "cbb4794c8967842e7ad08e8d447ca1de44587df30b53ede81728ca8c1bd09c5d",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/Le Stelle che Ballano.pdf",
+      "bytes": 53941,
+      "sha256": "ab019667e15772baa20151aca72821b9917194a15d0931b33fe87943c5387f52",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/Ristorante Quantico.pdf",
+      "bytes": 41793,
+      "sha256": "c1058ea08ef1b20116289410d69593861af142fe3347f549a4e93c97296e8d83",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/Ristorante delle Dune Stellari.pdf",
+      "bytes": 54838,
+      "sha256": "59d48f6f484812be3bab48c12498386330200ce6c55cca5a9441b3f474917645",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/Sala del Valhalla.pdf",
+      "bytes": 54559,
+      "sha256": "26ac074351d353881c15996e53d0649cd13b20d3494f5932634bd68242ae439d",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/Sapore del Dune.pdf",
+      "bytes": 31083,
+      "sha256": "251a4dc9428e952f83229f3e499e558a35bf1425bb664c93e474369509ca9e18",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/Stelle Astrofisiche.pdf",
+      "bytes": 46145,
+      "sha256": "6c8457c5ce8543dd405993aaff4a787ed75a6e392a0b52cf8d29f7f2a218e05b",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/Stelle dell Infinito Celestiale.pdf",
+      "bytes": 40165,
+      "sha256": "24d0a0dd3113732ddbd031e95bfa8a059b61d5cd78f5cdeaa336d0e678a78f12",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/Tutti a TARSvola.pdf",
+      "bytes": 31301,
+      "sha256": "b3876c89df8830e35d68c78d0cc0dce471e9c53242efb7835a84ccebbbf98452",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Menu/Universo Gastronomico di Namecc.pdf",
+      "bytes": 47202,
+      "sha256": "96015a4cfba644140697ea4640e9cb98c3d3b7b63151ee20d48a6c39a7b08b6a",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Misc/Distanze.csv",
+      "bytes": 557,
+      "sha256": "7009d8eb7d1aad7e12803cc1068e0f45ad83f220c2fd5e5efcbf61e3b9765de4",
+      "coverage": "offline text parsed and inspected"
+    },
+    {
+      "path": "data/Misc/Manuale di Cucina.pdf",
+      "bytes": 458127,
+      "sha256": "34a02ffaad0985a91ae7060e3c770fc118a3b1ca7e95f3abd75e80b67b9903e7",
+      "coverage": "offline PDF text extracted; layout not fully visually verified"
+    },
+    {
+      "path": "data/Misc/dish_mapping.json",
+      "bytes": 12705,
+      "sha256": "98542442affaeab2a8c41f4816ec50927c9ad7e625ff15ea241f1771a72e26cc",
+      "coverage": "offline text parsed and inspected"
+    },
+    {
+      "path": "data/Misc/pizzaverse.png",
+      "bytes": 3964061,
+      "sha256": "e512a4a8d946f11c377875feceef057fa53c1541e31e1f6613b8f29eccffbdaf",
+      "coverage": "visually inspected illustrative planet map"
+    },
+    {
+      "path": "data/domande.csv",
+      "bytes": 14975,
+      "sha256": "09c0f82be025f21bc12d7d27a50ccbd5c655fcec642d8cdf9156b1a8e9341ee2",
+      "coverage": "offline text parsed and inspected"
+    },
+    {
+      "path": "data/menus_metadata.pkl",
+      "bytes": 6172,
+      "sha256": "ba7e222faef0c8894b73464d96d61e0bb0cbd7fd8629013a07467b2209e799bc",
+      "coverage": "binary hash only; not deserialized"
+    },
+    {
+      "path": "faiss_index_100/index.faiss",
+      "bytes": 4423725,
+      "sha256": "398e8c19c176eb94784b13aaa0178b0bb3bc8007ce2c6b4603b202533dae62a3",
+      "coverage": "binary hash only; not deserialized"
+    },
+    {
+      "path": "faiss_index_100/index.pkl",
+      "bytes": 650077,
+      "sha256": "bbf3f135f48c2a6cee8cfbb631890268ca8a9ba94a50701fd95d3fd7cec76c0c",
+      "coverage": "binary hash only; not deserialized"
+    },
+    {
+      "path": "hackapizza2025.ipynb",
+      "bytes": 5940,
+      "sha256": "5259fbb510c3457cc6d0c0d4ab7b82686c8eab92de477d7cb1e1d4d177c77919",
+      "coverage": "offline text parsed and inspected"
+    },
+    {
+      "path": "local_model_index/index.faiss",
+      "bytes": 2516013,
+      "sha256": "e017f3f609e2733f9af281e73ac6565902ddc951f615573662a7faba52cf5345",
+      "coverage": "binary hash only; not deserialized"
+    },
+    {
+      "path": "local_model_index/index.pkl",
+      "bytes": 778338,
+      "sha256": "96161f3710bbb68af4550a209ee9cd7c10b972d70647da3bb5669c648a9c879c",
+      "coverage": "binary hash only; not deserialized"
+    },
+    {
+      "path": "output/menus.csv",
+      "bytes": 554170,
+      "sha256": "3c98f404436776bd767a61b4f6dd558b5321a6601c0c856f09b18fd50be0d103",
+      "coverage": "offline text parsed and inspected"
+    },
+    {
+      "path": "semantic_index/index.faiss",
+      "bytes": 2947629,
+      "sha256": "fc1b03aa742338eb13667261ad2ea8970e2ff1eccdf2b927938a4e6c25dbfa88",
+      "coverage": "binary hash only; not deserialized"
+    },
+    {
+      "path": "semantic_index/index.pkl",
+      "bytes": 791147,
+      "sha256": "928f3db8708e6b4daeb70c4b0d24afb6adbf5c633dc71b70cb12dc681d5888ad",
+      "coverage": "binary hash only; not deserialized"
+    },
+    {
+      "path": "submission.csv",
+      "bytes": 1437,
+      "sha256": "aa63a8010d008c9db9809f3ad6ab53ca9020239d0f982fac08c1b6740cab6973",
+      "coverage": "offline text parsed and inspected"
+    },
+    {
+      "path": "trial.ipynb",
+      "bytes": 58294,
+      "sha256": "95ec7e228de748e5c85d69ba0dc0e7f3d2a3013178bb9270d4b72e7fd769ff50",
+      "coverage": "offline text parsed and inspected"
+    }
+  ],
+  "pdf_extraction": [
+    {
+      "path": "data/Codice Galattico/Codice Galattico.pdf",
+      "pages": 12,
+      "text_chars": 19566,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "474573e0e26973d14685a30a8441bbc2316fb2dc827ef9e4bdae6566f5cc6303",
+      "page_text_sha256": [
+        "29a6580dac300b12f3506ef805b24b17d85353297312c9bf5a8d57c482cfa7e0",
+        "6f67b94fda6bd6105fe21d7ca51b826c73c1a874326410d12a63e0184f3b0f71",
+        "f6160e4cfe8612bf80f74bbe70f4b262682c1a0b01915dca59b95996ef668625",
+        "3f1bcd0e98810522f3217884b1333699cbc73a0548fe20a5114306dd05984108",
+        "b15caf24a6614234a5fea61c0f314f85a16997df30a9f2eb11a1e28151be2d67",
+        "81084ac860e1bbd63657e7230701053ab322f1bc8e7261969e7d15dfbc459205",
+        "021bfd582eb19262455c79b22bcf57d2eaa5a755ef3efac22f52839d1924c7b4",
+        "59e7b3070560304f3b53504eb2e72edeb9d2064178fd008acb45ee8b14623a41",
+        "10bc985268686cecb85090b08dd903601e9e4488ad713d4c7ca078ea7e955d9c",
+        "4824e240a7e6f0e98106a2ea6094285ef20ebe1e21563da8957de09b971de037",
+        "646961cbbda162ef8296388b718c540b4abed5f3fc95844d35c1f6d94b32c877",
+        "4fee5921902794c234fa55c9f4387a9d8587855f22ec4e3a954b86399e8d8c07"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/Anima Cosmica.pdf",
+      "pages": 9,
+      "text_chars": 23047,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "e03e1de392f014b1cf083c83f6329c54257c43a1d93773c35a90277ef7fda198",
+      "page_text_sha256": [
+        "b18a806fbf4e49c48774f2d33f1aa81dfb086fe9da46fcd430491b64076c592c",
+        "f2688a88434acde45727f9ca2c35e428a3b252b24ae0d37caa6db15462e48f5b",
+        "67467eec84c7266e051f3d377222fbfeae4e00a552a0e49d7203b56bc7400bdc",
+        "e16a0d8bd625158ee36098df1113ec76b5cc5afb04a0756451fc716026a57404",
+        "fec9232935d654d06edfa944d3cfe6c8cb21298133efd3191cfe4ed20573f947",
+        "2dd35e8d4298f99fdcc19461c10e0a914563f14ffdeb180471bb12b9df0d0123",
+        "23b06d55bf6d20ad535bf5062ef7c2043fd0beb029c2b6f290f5b39792ee1cd2",
+        "aa11e019afb3f77f98c44349206009732d628e38baedaacb5a06acdf57430561",
+        "a0b559f282ba84a59ef9072bf44577b4b59c2895674a68d26f760de19c594b16"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/Armonia Universale.pdf",
+      "pages": 5,
+      "text_chars": 5864,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "b89b7f0f86fe2afca7c3b87978b5299146db7967be0c42a56e79403af1d3fde8",
+      "page_text_sha256": [
+        "457f9a12896e4ab8a83d421470f8a3640f24e6a87af1efeb8fd57a5cca3830bd",
+        "46a431d94e185d93a9506ffe26c56898ab0d6e6e97f91fe1f74b1b30872e78c5",
+        "9c2e925fddab5eebe949bde48dc1f90825dfbe2ba86467154498353f127438da",
+        "375f32f6730dcf793d7a32fe65b0624e23a10af8852f5da51243a9d7fd8e600e",
+        "1613349d8151e131b1cc37a4ddc7d9bcdf2426bdfba59db8a65b14b46fd79a4c"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/Cosmica Essenza.pdf",
+      "pages": 5,
+      "text_chars": 5507,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "73ce1216045d8e4c1d56360927e4419eac4a79a693a937303520c0cd7a6c0044",
+      "page_text_sha256": [
+        "75b047511207956d9855c550422bad1ab36a2ced00fdda18395e6fb7da97779d",
+        "b83ccca2c382625fde87b68690991ebcab5b49ec68c86b0396b592794e98bc83",
+        "2cd0f1aa68fcc4e3f5caf54a5d5991f0cb2ce94636d01ecbdccf49e0557ce49e",
+        "f953d7bc4a67a85a6f9e08844285bbde2349eb3bf98aac58ba5c6c3d257abfec",
+        "7d85dcca425c00141eb497a217e984b3b4cb59541cbce27b50f9c6e87b944d94"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/Datapizza.pdf",
+      "pages": 6,
+      "text_chars": 18418,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "db1bd890f748aeac8b948bec639bde139d379af39d03e421645aa9b498287074",
+      "page_text_sha256": [
+        "ec4c946049b366a3e1a41fa8f7395b874f0a873b272bbfd751b2b7e1b2e7fa6d",
+        "91c5cd1359a76d5dd7af11b49745e2f2bb753531c7f25c50edd7a78d23096bc2",
+        "a5762b7fcf59af349ce31fdaac3eff8777eb0418fd2b89ec0d09b16f43187f8c",
+        "f5d83c1e0ea7fc2891cc73a635a7204c0515ee97478dfd21aa9a316f929468d7",
+        "563569471fc035936cb92acbfb0bc499d69a2ae4a367da73cd8228800f4ee745",
+        "47cad4b21d6c57594b158e6fd27ecf13bf1de79c0b4b9b8db92abcda47ffbe32"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/Eco di Pandora.pdf",
+      "pages": 10,
+      "text_chars": 22722,
+      "empty_pages": [
+        10
+      ],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "b822138679e6d9347fb3eb7f1e3773a3c381ba95e642408c0e72babe76b32a23",
+      "page_text_sha256": [
+        "8bc41bb6c18b5770bfdb305641acbda5687c54a0f08e462cef173d9b2f7cebe7",
+        "dd60f77ccf0ebc52d7c2f023d13ab9cb8fba92bf8179b79f5f8d871ef8fd1b73",
+        "9ed10e92d5a0c6812aa51194a69847d8b6acc4d6839a11a11254aec4024020e9",
+        "fd4d8ae7aa4e2a2b69e619ea8f9a20616864e92140741746f37a3bc102dfe200",
+        "28fda41c8b661aed099bf01a22958e8100e0b4f858b24a8f92351d58dd2a9ade",
+        "3eaa59f987b593197ed3825e8bd3aab27ccec18c7f78f82ef6eadc94491f9fd2",
+        "40934803cd9ac49c7164e7ce68ee0f5365ce127a0d4a500202653bb89d17aa56",
+        "35a1870b63d737c2edd9e4b4356d1ed70bf0e5c05753996f7ab5dadccfa2a6ce",
+        "6c4928f570a478d665042ffef72b5ecd618ae148d0f457c1ad8808d2e7201735",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF",
+      "empty_page_evidence": {
+        "page": 10,
+        "decompressed_content_bytes": 0,
+        "annotations": 0,
+        "fonts": 0,
+        "xobjects": 0,
+        "page_images": 0,
+        "interpretation": "structurally blank"
+      }
+    },
+    {
+      "path": "data/Menu/Eredita Galattica.pdf",
+      "pages": 10,
+      "text_chars": 22965,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "3dd69ab9702b44c301b962990f8d4ff0010003ea9739889e99ae47c26bf09a26",
+      "page_text_sha256": [
+        "8d664e7e422c30d1165611ac04ddd970c699ebd38e2865b84e07581359126b82",
+        "38a028656d583175b6c3a17f439337cd6103f62ae312df12c867217929949f0d",
+        "291c8b72e2593e44fe0a290c59aea51137ccb54860f5a41a845073f49ab1aae0",
+        "8bdeecf1355ed415d13076bc77dbf0aeda1f6d500dedd3e6b4363765fb16065f",
+        "ccec633efe804c3c2b217a085297d5d5fbc1c0bee07eaec5500feb329a5e05a1",
+        "14600c2175f89485c63d41b9afc467209236671cf77a82207788cc221c659ebe",
+        "3ff79c27cdfe540ef06a52de1e84abb9e3e159b3a264accec4c9f5fb08fae0c9",
+        "8293029fa133e7afebf69169f8b497a848fa92c784cd2e7cce3904bc3849e3af",
+        "4fdeca319a2d63bc6b8adb35f2d1316ad75ad48076629b71d3b71b92de9a1500",
+        "f652ebb3abc293109a1a7267c9be1f88bd436c2625375e8ce1402333f025319a"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/Essenza dell Infinito.pdf",
+      "pages": 6,
+      "text_chars": 10354,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "d86725f6d06a533052c55b4902119e1c034903d19e145f42cd9ce6d9c99612fb",
+      "page_text_sha256": [
+        "52ef3ab84829cad8637d42cfd0c0c60ee08364af5bcf87513756324ce21d2032",
+        "0f7f2f666d48dac1434b8a29a42b69155e12ad96ab90e1c7f9094308fdba2c3b",
+        "b77e5cdf8d8ec010e265d9d572e1deefd3fa07dcd43a36be6b227becc2a3c7d6",
+        "53fc8ebfc1b09af8f43229d606cd6d9b297f380f2db39a56d28ad1b6af4e668c",
+        "90be22829e6b51d311dac798d5e3a72d059c7b19857ec4a06caf4c13f3e63629",
+        "e8cc43b17d8466528cba07a466e97655b2dc546499f534d5211fc4d73641fc5c"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/Il Firmamento.pdf",
+      "pages": 5,
+      "text_chars": 17337,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "d3cff6b6bf3a0eadd3a836a79009f4397426177ec64bb7afc73900cb2fd286dd",
+      "page_text_sha256": [
+        "d98c2784a359df7a82089648f5f20edbacb6c0e12c5279bc2b3269031e242b66",
+        "871066cc13295438bd0a717c3a078e1ddb2a99928696fdec115309e0413857e0",
+        "47cc93d8d4a71068bcc9168f501434ca297b366f99c2bc0529f1e33e28fcb2a3",
+        "65e6b92d4f6b1707e4611e6facc49887cc865fc1cf8300b63a2daf1fe3eda650",
+        "1a8fdedaafd86f0347d875c46991e6e0467004bea436f9edd01bd631edc30fcc"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/L Architetto dell Universo.pdf",
+      "pages": 6,
+      "text_chars": 19602,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "d530bbdd52b5fac59aa97e093b1f89a6704a167d06bf7c22c33afe6899f99795",
+      "page_text_sha256": [
+        "97e65bc3a52145a424c288d48f9214f6616711d38f720d2433213e74460b5407",
+        "516ef52d9fad948717808c7fd3ff63a4aeaa428e14ea69599e6662ae58a279ae",
+        "2dc2b461732f3abdd305a248bd372a536e3e95036f9e433a98db11a09f8c85ca",
+        "b8db696706d5db96b83de54f56d3cf71ac14433cd6b5595d2eda12284b6615b1",
+        "e757e1d5ad2f7c369ca604cf7ff9559b94ef4c848505d29137c0f4ed28c8f169",
+        "30859d14ab11bff3e0baeabfd907b1d038593a39004a1f0cd767d0c9d9dcb52d"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/L Eco dei Sapori.pdf",
+      "pages": 6,
+      "text_chars": 20425,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "6fbdb4a9319fd96dbba3c980782906980dac37cadd077e023a57a20be728ab05",
+      "page_text_sha256": [
+        "0c0d9e8f44f74083329a3aaf476c06eded5c34c72f6a94e02a1e2369753aeca1",
+        "17b2cb36cce93f542e24dc8f4f619f1804bf402f358fd059ad10028bd98e59bb",
+        "68cf186ef77c0846b6264b4573c818fac285a4496dd5b27286fda7edcb41d316",
+        "9180710e804d9969540cd0f83d7464e16fbb9db4a52be834888f23ffd9f16b06",
+        "ab887e4538470c62cc15a475694de589b4aa3683a0cd44b1032438b9125a24b8",
+        "6b52c257de6ca8eeb456130d4103167b44ae5583c89fa39983640f5c56ae7c24"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/L Equilibrio Quantico.pdf",
+      "pages": 9,
+      "text_chars": 23698,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "75b73c8092adb2561c00d3cd9b0bcff515f386a47b52c0978f987912d353613a",
+      "page_text_sha256": [
+        "5e50aabc7e32aa4b961ba39a52ab9535851e2aca8d57b57f799c98e1a5dbe64d",
+        "1933b306a0c20125680287b85ce2e0c6621446e067fc3a086605313f372e0c70",
+        "518a3f06ac2929da8c4ba15df25d9a6f1a27f932006615ea07fba6d26a1f63a8",
+        "8ff1110723bfc1350b60f51e956cbe02c380b87bc985e09f56a65894739804db",
+        "01f57fe8845b839512ccfc77d724690728c3f0e3818253eb622986402dc0c54e",
+        "9bff0049ccd636e2ea64afe4c6efcbc5917daab7d153dce3818c5f9fb29c55f7",
+        "4be9fe6f14312733343ab02c1b6802666b00d2dc11d73f42a115740f6ba7731f",
+        "838b712ece636917ca84f733f83d1f15967bb3f5cefd3a663f766f6815a3559d",
+        "a7e41ad3a63f91d8d79ae086135025c87b4ec8c4aec936804d15fc6f08c7fdc8"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/L Essenza Cosmica.pdf",
+      "pages": 6,
+      "text_chars": 20887,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "4d960a2b000024b47e1286a62893dd4ce78bf045490387fa8510b2a482e3c435",
+      "page_text_sha256": [
+        "da48e61f2260f6d99969f97926b13a52866f9e50978cc439cd4222ecfbbdc9f0",
+        "8cd02d6caffc47e562dd9cec9d11121d8e3a96d2dc2481f0f8b2d290228a650a",
+        "ef2fbb009652a3ecaf8d844dcbcb60b448fc2c4bd8f9f0ddfbc24569b6bb12c4",
+        "82ef40c1aabf356e2ce217cc6d8ebb21707300ed7ff3656f1da91751444f2989",
+        "f0c19293b1f5ef6b281558368cf148632b2b440fd5886f3f966ec33f06b152fa",
+        "45564ff214aea62d4b041c608f2370fb33ef021f66dae8856f7282ba7fe1666c"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/L Essenza del Multiverso su Pandora.pdf",
+      "pages": 6,
+      "text_chars": 19879,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "31ee62130244fface6451488c01fb07fb15b1fdb1def52313c8930a02911aff2",
+      "page_text_sha256": [
+        "96eca1a169259bafc69d495e7879bbf843261cde7c221b73625e09e2067c545b",
+        "57da3a7fd601b7d031a9e24125b7b512c706b08b16c071c1d14912d1302883cd",
+        "df67e160619c4a83275247f21c0681e252fd4267deb9e04f3e24d7b8b0fea1cf",
+        "e1a5db31c1ba4fb706d58caadd631e144879d40b02777a853ee22242add71598",
+        "4efd66628790216d126440d32873de2d909c44d50e2fa1d97a64d1e5a1048a74",
+        "695979e772fed6405351c9698732f530aac7fae770372baa2aec421ec60fcfcc"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/L Essenza delle Dune.pdf",
+      "pages": 6,
+      "text_chars": 18309,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "b1c0d8df6a92479b1ea0fd6a8bbd1f5e533fdd385d3c64694c7d41b48578c4c4",
+      "page_text_sha256": [
+        "5042ecbbdfefe70dc889ba252ec961d31fee90ebd2b3a560201e1b3716cead21",
+        "22fe122a9014959a04f35bac583bc46cda73a6f92b7f41060e95cd0d976c1585",
+        "a158a94c16eaccf884380211f59c0cbc2a8eec4c077d5b124f84fd793c14cfac",
+        "efed4b9941cd2c2cca53c97c627c138c047628f0b528930853979c8c48cb5f41",
+        "e1ff63cd143bc09caa29938d1d3e5cf1695fc15ae969f1d0b9f83ab1023de20f",
+        "354d2db02736dcedd4a169fd87539dc8de3c0aa95697fd1c81211cd600d52519"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/L Essenza di Asgard.pdf",
+      "pages": 6,
+      "text_chars": 10438,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "da07793714c7aeac058dec1a097a21b4ff3cebc8eee4b09bc986bff30e588b7c",
+      "page_text_sha256": [
+        "041f5d661069bded2580db1659d5539b13c2d9750e351c720b0e856d5820e0d5",
+        "7af36f91d6372d48a424ec26fe7b9571da959c322c880e7cbe1d96b0b2e72c60",
+        "d1d77beefa35ee1b5e4d7e2e1676aa77a23c558188b14b20bf233f5c686bdc3f",
+        "bdaf2addb94981c9b156cb77b3aa1c2840e53a76434f42cf2ed046464ad1ea7c",
+        "7e1b6c9cf614053259748e24bc68694f710713332f2f623cd9fbc6b285decbc4",
+        "2f0ab285b4dfc54a1bf3bdf709212588a8d140fbc51d82ea734440420b0a541c"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/L Etere del Gusto.pdf",
+      "pages": 8,
+      "text_chars": 21141,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "a6834e30a3c9f31903f96aa1ffd93500d0b82cb6938f4bbccbaab8cd2cc40176",
+      "page_text_sha256": [
+        "fbcc8da61daad24eecf9ce8df3053f691ce2a3cd482d217d14ed6d6bd99a35f5",
+        "2d93d5a0bded3c1a402b244ad1cf7c8f9c5c86d06d0d2b039677b2ce4fdd9acf",
+        "08f2c28a46de14a5b9fb3c975deed947e5dbfba26dcac239f2b02cb853ee3128",
+        "1791d43cd21e60d4ed38476b917179dd7f18989796ca8232c90c18f8205a9050",
+        "dccb842d8fb024f984cf650f2fb1756692072bc1db44844a739c96da5e85a2f5",
+        "e8e73f41aac020d6f22aea209a16195d210d5db17345590695d0db169a4c66ed",
+        "8044ff60dbbaa91f384a8a8e83ab36235ebe6606918dc3728fd4fca4895cbe39",
+        "8f193ea270b322dfe450970d32fba1be6791b5628f8e389f9a48abda148e174e"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/L Oasi delle Dune Stellari.pdf",
+      "pages": 9,
+      "text_chars": 21780,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "67199bced0f67a12ecdd62bc71e280b35dbd4c259f017d2715a6f39b5bcb5a43",
+      "page_text_sha256": [
+        "327270cb7d87e43c53518082f859789292a09ae453f998913410a178dbcc1952",
+        "b75701015af2b0795d8cc70efe5c433180feb5b12e4d24a3ad47fa948b0f6683",
+        "1443d0d042c94aaaad86a3edd0facad54d37091cacfb0e2945f65c9ee13784cf",
+        "41b7aa0aa7405c8ec3cb163c6d5f89bf8e517d37039dc755c37339b221d804af",
+        "442af943cd18d2430eb83f5010d20078b0dc7395ba101783b4880059ab87c8a6",
+        "b522ed85053bb735c944a0ee607973d342b0817305a2a446ff77b7f0292adc4d",
+        "03f0cc0761a0f4885388c12c885397666efe69a5d85cd68e56a8302c1132b689",
+        "d5775e189471386af64bfb6d87d46c26a36a4f6fb7701a9db5cd87e080066f62",
+        "7f357550cc02027ec6baf9b9757e3269ead09c108b77e4cd5d38368823cc0f87"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/L Universo in Cucina.pdf",
+      "pages": 6,
+      "text_chars": 19169,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "c01ea43109a8ec92f4402145b9f45d4edca3e99335aa0a35f7ff356c905c08fd",
+      "page_text_sha256": [
+        "308a53f484b5c6fb10ce49cf0e5ad5c82741dc66e70059798920562024184b80",
+        "584e797e2ff1d8dc88eb1d82882c421c4efb1a6718190d5054e53e712ee21b83",
+        "75d3982e723bae91bbcd0d7129ba21e33475e90ce4f6f2618b09904c542d5bda",
+        "689ac0de4bf039b4a79d7f93c91a2044e3e31bcfdea49946df2f5a935e4c1a7f",
+        "6252d4524ebbf6a60603eb1ac8a740b14395076f9d939527d8ce5958a0241787",
+        "34e8d8d45b360d048af99351b8988ab42b027d4a964cdee6b3e77d5c665cd706"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/L infinito in un Boccone.pdf",
+      "pages": 6,
+      "text_chars": 21060,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "37ba1ced5dd3c16beb7310d6fe25b7115f03c819ad0668d0dc39556ba96c887e",
+      "page_text_sha256": [
+        "3b5f652f8eceb646637902e7bb4769404af88166ff58c3ac429236d113149149",
+        "34191046f4caf5d7a8025be9519739c3761ef33592ad05abc3c35aaa1b82364f",
+        "9bdcdb62293f99037f18ba5cd805a49d411110ac1454aa4828e36e4a978a280a",
+        "601b6d4efc48b9befc1eb2d7fe2e16642d490e8e080cfeaa557fe5fc354e1163",
+        "68c45bf0cdf8ef049126f0d510ee9a864556aa1ef7454f682ef284380a9ba175",
+        "a85f614571dd37e56fec64551ab39a43d1a1747c3aace85f518a50e12a733b93"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/Le Dimensioni del Gusto.pdf",
+      "pages": 7,
+      "text_chars": 18496,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "688abf2c2935fca0d8c0339b231dfbc70c3c1b11e0e9c8d9282dc8772f2c22e2",
+      "page_text_sha256": [
+        "f8b9941479c5e015d7b0196a2bd39f9745e4fde7703617328099392aa2df58bb",
+        "9bf4d1f4af8345b3c7b08b40c8d02e8a91b0779c89579a89db8568c632980e58",
+        "6b01d0cd42ee186031fb0af3fa40da45244ef30a7943475cfacbbc7118591be0",
+        "d9d3dc8f99f262cd3252ac0e1d9833c1e91d46a92e4476a409359023b7eaaa15",
+        "e4e202ec2914fe484a29248ce5eacc7e29fd06545249b5aa95e96543441ce0b7",
+        "4e6aea415077df5864ddb99b2a9a55ba83d6510cd3759753db52bcf0a5ffad0f",
+        "28bd6b952751fc4516e41712804cd02aa89a9cdb6aadedc4e53a047bd7bf76fd"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/Le Stelle Danzanti.pdf",
+      "pages": 6,
+      "text_chars": 15926,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "5f7d8f995fc9f7fb0d6d013db3bc26eaf8e51dbca6f496484a08442bb883b036",
+      "page_text_sha256": [
+        "64e91b37cbc3bb1cd2bc0396128d9870932d45d482377aef33da0bf2f6cfc985",
+        "ee30e6f91ca0f48a36ccd7b87ea85e51f6d3232820a024e72b216b4cba5b7453",
+        "3d350ba372a9234d0f631eda3d5bc66a92d8c3c33b2c0035e1323d528935a6bc",
+        "a0b9772bc16a5322b7899453e25b90ae71494f338cfab2c0ab493405819cca8b",
+        "a33f8d6f425f898dd888c386dc19b55d9034dea9d94a12deeb1fa0e5e9e74250",
+        "991a3c5146737b38e65f861c8d57aaf4682bd63e1994a11d93b8cfc6dd2566b2"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/Le Stelle che Ballano.pdf",
+      "pages": 9,
+      "text_chars": 22530,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "d331918a6bc47895e28f8c588b1344a65144c25aed9c4d02402d10d1a7329b05",
+      "page_text_sha256": [
+        "9eb5eb7fd3191f4e7d1fdc301187fc0e62bdc310687f241d6cf6a088a8b56d3a",
+        "44e8e986c624d750417b36c10ba8b0799e98b283ff2b64d36dcfcd292da11ff7",
+        "4b8885bce6ec887175061f01a9a3d9e70d4396f7438c35520bc6c9ec8b6f8361",
+        "d8603eb335fd952d827a2193ed1aa20fe65bd2430df738d97c10ccfebc4487fd",
+        "0ee4f539112431bdc04076c57bf8b22c32eff254ac44d64107e41a045903fb0b",
+        "a8491bc5a3400c86485b60142a3a5860e0b824149913c933710bfe37a00bb3b0",
+        "edf76bdce21ce5f96298c6c3d154d4cad206bd660774c0c3d948abd95633ad34",
+        "d97ff1cd88eee289fa73965984bbc183ab6000920f4ba5903b58c82afff2621a",
+        "97502b0eacaddade2c3b9392d666fda2cb54d73e1aa5db4454701ba46895e9d9"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/Ristorante Quantico.pdf",
+      "pages": 6,
+      "text_chars": 20820,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "f03ef41ed166767694ce65d69a98693623a258ec069fc8c94c70c2cc5daaec87",
+      "page_text_sha256": [
+        "8ac4c7c60abe114eb307fe476d5af67b99c0db1b3e0e59f574f388b997249f5a",
+        "78f53290300e8f027cfa4ed8db625c170cc9933f0dbefbeb0073a7cad48090ea",
+        "b65c4727b5f3584687e7eb45d0b535ad7c9baef1b6bd27531bf6891cc039d203",
+        "68a1f3e9f26c337c8d9640730d5ab84997cff042e35791049f4fef13f102886c",
+        "b6122911490d89ffb5b5925ef5e0881233c0c16cee57e2b27768406ad044ef43",
+        "e5dbd47087e649cb71c716bc8c03403193915e9d5603d6895a17e75c1340a261"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/Ristorante delle Dune Stellari.pdf",
+      "pages": 10,
+      "text_chars": 23007,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "fc4cc0a085a9c06a6e214ee02ca0c47ec066db8ab6a47dfde36fcb845a5366b1",
+      "page_text_sha256": [
+        "aa6f181abc0ec2886ef9694bc86c5dcccf4bbf8c8e5e79d62b05331fbc08ea11",
+        "4aa240f25578a0bafcef13096b892f619cb475460eb6fda355f8ee6f81aa1405",
+        "13a1117f847472f0f0854522b34e84b9e03bd984610ddc32bd4403b7143d4e7b",
+        "d563ef363a6771b481a191d6abd707a18d09a465b8c08ce4e498612caa224f93",
+        "8c03afc11a92807b501eb805b14a749fc0c2523dc12d7be0082389e131d6c9fc",
+        "1318c4f689125f89d34be7a8897f8a92418acc4890d85e72011dfa4dab22b6de",
+        "1c0ee46f981b9981b1384839c080081c8f17908639a1f93b796ba04639ec6f22",
+        "5779a92f240d2082dba79ac3e8fb99af5da66df0e492c7dce3f93c9ea696a816",
+        "bf9190a7498c1bded4c9cf15d650f704c931aeeb1aaa8caae1d395d4b8c27ae1",
+        "b70cfe486bff22376e05b4f73a89c92b9eb7712a8765db8593119a005bc7258b"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/Sala del Valhalla.pdf",
+      "pages": 8,
+      "text_chars": 20712,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "fc652026d28beef7ee5a4f32ccb6798f255f2b2f8f184cce495987435185766e",
+      "page_text_sha256": [
+        "cea776a1f8dbbf11ea30b897c42190903e73e6160fcc71b23d6f9695bfcdb139",
+        "b3f275e72ea85cc218ff1f0ed8d74b482cc4845b4c90bbec12a0cc263a4de237",
+        "1babb53836dde29a8cfe587ed673f1983feb4ce4be94d6fe6520189cf607b6df",
+        "43224443aaa39af1fccdcd6f4bc2040d7e331006c202035dfece9f1ea31ba775",
+        "dc56848adf26018bea9239781e889303f88bae3170c1f0f744464feb2f8fd33c",
+        "0405faa2ee9782975b77a31c39799ef7f4c2af4c62207dd0acd578e2622c6719",
+        "84820668b34749abcef0e8f4385a8fb078e4a64ae7ac5f21cc172bae6ea71b6f",
+        "e6f95e9c151a154d2ed1e057383e27c60c50af3f450b29cf7589dbac60a62c75"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/Sapore del Dune.pdf",
+      "pages": 5,
+      "text_chars": 5636,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "5ad6cf721d4b9662d27ac8b2ec401268309524b1757674263d8b63379d2c1c64",
+      "page_text_sha256": [
+        "c920288def994bfd169f53878d878ce56a180d66afb564c7a1143240ec6701ad",
+        "66edc099d4942a344286322189108965899e6ea5d514d76dd8a523ca85a548ff",
+        "0690a658c8d59056b0d7ec5ab1f832edc595f68a90c50509a8fb418ef4f01b71",
+        "31caeb8fd6d13b597cb48b76e9128c72b4cc3f4001b7e87510d7b7d2baf5317b",
+        "99c3e4f3542580237ff8885315cd139b62df37399f61cae3cbfa1cf8c0091e6e"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/Stelle Astrofisiche.pdf",
+      "pages": 6,
+      "text_chars": 17649,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "77d5bd36739fbd3d9fb3217630587f7d9a31946efb3cb4d6acf2bdca9e63d847",
+      "page_text_sha256": [
+        "c06c813358fb41989b76492c7e600a70b2cebc5f7e5909cee6060a02005e677f",
+        "9460319a2cb3e813a16de0f20c83d6b7b4ab7cc873eb0d8dde44d96d7298d6b5",
+        "3abe07fa6e8706e746c00d480d9f2c81c1a505f3c5c4d992311b6c56616b7d6a",
+        "0b644d5c2166a315649fe741c9341dc35ede4f0fd525c2808530bc813e772eff",
+        "d040e61175f628160366493a0a8946ad5fd23a101e5b4218c24fcb83d6b56ecb",
+        "e62dc091c9243cade881efcda4414088c43192633682287c26f169fbc9a673fe"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/Stelle dell Infinito Celestiale.pdf",
+      "pages": 6,
+      "text_chars": 9773,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "7b2638c57e7a38865c000e0daeef54fd59dc3e00885aae331832bc0ae538183b",
+      "page_text_sha256": [
+        "d0f072a3780d7efc79253aec1dd53d1fdde2433c3395da1f000969992c919157",
+        "a831d396b5effa32b72c8a10fde7ea4bc8a8a6a5be80d855e096a5858efb9228",
+        "51e42390279ed76aac40994e0c22ed946a592e19ca96310c5d6c1d8415d55e47",
+        "efa8cf6b84c6ef6211a43af36331923eff7666b647e92891b026170e1cbea7f6",
+        "d35aee78a9f9edfccb8599afe501d6a1d82ccf635184fbe3f33d9da01055acd2",
+        "fae3a48072e1b6c13020180bf2eee4cd11ee659dbbcff0f6acf762539ebe016e"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/Tutti a TARSvola.pdf",
+      "pages": 5,
+      "text_chars": 5767,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "5c767e0d1fb7ebb421c4330feb23a843e88b630da2fd4b66575386c5e56bf359",
+      "page_text_sha256": [
+        "581014dd9ba8007490163bb5fface6dcbe9b40dd8837e192d90750e665a522f9",
+        "52461fd508eea3e579a5800788adfc8e8e1fbf77d66e627e17f19a01ff3bbcf7",
+        "6569d849fb5e4f4767e8e9fcca14e9709721798e15dfff4e391f187951aae36e",
+        "df4f974f4180138818c15b65037d0ecbe6b67236254bb74aaf9f460c3a246a63",
+        "ea49c2abb7006da5c0e739fc0d40846301bc1d32cdfd605074bd52757b915b3d"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Menu/Universo Gastronomico di Namecc.pdf",
+      "pages": 6,
+      "text_chars": 18331,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "4f5d1250366b60afafb93ca00e8a15780360a502cde009d161ddf618871f1228",
+      "page_text_sha256": [
+        "522747d3cd6975b5282de83062c03b493244015bfca85e55934c2e55acd0ce4b",
+        "441178f58b28c6dd6a62480e7b61bf90d3ccb6c93841d198825d14824fd024d8",
+        "dfbd2c370c46d97ae3ace8906d2a1b95b1f0011f1a59cb1f06a6c7ad109957b1",
+        "b579dd24080c43f3bc8ad235e9df69dc3a3ccad9acc9c6ffdd63e451acb9f483",
+        "e085904dc0cb11ebf0eefa1c73892639ef2c3738b56765151d2b52b821b6f21d",
+        "dadf8ed9714c8f76a549645afd1a1a66898dbc0e1de858fad4571b54788de118"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    },
+    {
+      "path": "data/Misc/Manuale di Cucina.pdf",
+      "pages": 20,
+      "text_chars": 52032,
+      "empty_pages": [],
+      "status": "parsed",
+      "parser": "pypdf 6.1.1",
+      "extracted_text_sha256": "64fdce42b0e897a0fd601850c18c92d879f31dd6d153e04b3bb54c3638086637",
+      "page_text_sha256": [
+        "399cb8e356b5465b2ecd95b3065458908769e7c247607f47e8963a14ec5dc45e",
+        "e7d98ba06cc844786caae56122e896b5f5e07318e6a7372c7e23ca828190727e",
+        "8ea4e6fc3d64120c6ecf35aaad8de6929be61878dd93fb62a78c261274f7e541",
+        "a7bf1f029213bfc3f3822322aef364b25f3c11309ff58836c68a118ecfcb23aa",
+        "7d523597b619072519fc0be61e68253a062f940f4efe1e3c582d72e3ab0d9628",
+        "6c71ceb7cddf60d6cf47ebc33210485fca55065e201b954b37e9166d04b79ecc",
+        "a4a83f5c8e70623063aa408fb996e885889d11fd8da2fa3ac5402177d47f511e",
+        "766887bb840e45976b3da845121811aa380ac4cd62c612aae8df57a80f1d68fd",
+        "5fea4c6f660f6b95a50eafca909059dbf619323832d0867258ad534d0c20eb0d",
+        "725e8cdbc049ffd085b63dcea099e937398a3cdb0d0329d261f8217b4d01a7fa",
+        "74a07294fb42fbfb34f39a38cb6708b07ee1eec7b6536fa6a01c7a558a40e04c",
+        "7ea0b75e2afd13627a96dbe0d41764db280684e2680854f698c1dc26496d20bb",
+        "d144fa8ec717c761058419848183636b1ad5eb1c13909aaf0c7a202f958e4d72",
+        "51eb00b50a7e7e1fd94a228cfbc4a381e283d431c1e4ffcaedbfbf20f78e0036",
+        "6ba788b0aeec64989784d75410a19a2148b54ada977707a6525d4b771c7b6cf5",
+        "743b6a058620bad99ef72e842eb56c11d879c8ea5baf2071bc273be9c77ea547",
+        "24ab03d8ba4d874c5823723bfca8c1ef8acc2ca7ed8939e49fb861895920fda0",
+        "c9862cfa7a06bd5230e1904995512228e77242bdebac50b21ef2ba69d9a6e1f6",
+        "b0397d791a3c55031f11868ffe3b4450c3cf05ede43221cc0fa63fe58349b3e6",
+        "a7a5313595f3491ca4887fb727906bce43be4539902ad091e1171e8a9c0c6188"
+      ],
+      "text_hash_encoding": "UTF-8; pages joined by one LF for document hash; page hashes exclude joining LF"
+    }
+  ],
+  "limitations": [
+    "pypdf repaired invalid object pointers; successful extraction does not establish semantic completeness",
+    "Eco di Pandora page 10 structurally blank: empty content stream, no annotations/fonts/XObjects/images; no OCR required",
+    "DOCX inspected via word/document.xml; not rendered visually",
+    "PNG illustrative labels are not a numeric distance source",
+    "No pickle or FAISS deserialization; contents and model provenance remain unverified",
+    "No ground-truth answer files downloaded or read"
+  ]
+}

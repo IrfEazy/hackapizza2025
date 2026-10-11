@@ -1,0 +1,38 @@
+{
+  "head": "96ce03125fdb4d705a1b6255766efd733d2414e0",
+  "branch": "portfolio/security-audit",
+  "submission_sha256": "aa63a8010d008c9db9809f3ad6ab53ca9020239d0f982fac08c1b6740cab6973",
+  "annotations_sha256": "b38498d035b04eadf39decc1487c27879c061c3b2b8b5bd0e81fea3f7fdd1ec1",
+  "tag_suggestion": "hackathon-2025-01-19",
+  "producer": "unknown; multiple notebook writers; no immutable execution manifest",
+  "last_submission_commit": "96ce03125fdb4d705a1b6255766efd733d2414e0 2025-01-19T10:09:15+01:00 Agent incomplete",
+  "notebook_git_metadata": [
+    {
+      "path": "RAG.ipynb",
+      "commit": "96ce03125fdb4d705a1b6255766efd733d2414e0",
+      "metadata": "2025-01-19T10:09:15+01:00 Agent incomplete"
+    },
+    {
+      "path": "RAG_RRFRAG.ipynb",
+      "commit": "96ce03125fdb4d705a1b6255766efd733d2414e0",
+      "metadata": "2025-01-19T10:09:15+01:00 Agent incomplete"
+    },
+    {
+      "path": "agentic.ipynb",
+      "commit": "96ce03125fdb4d705a1b6255766efd733d2414e0",
+      "metadata": "2025-01-19T10:09:15+01:00 Agent incomplete"
+    },
+    {
+      "path": "hackapizza2025.ipynb",
+      "commit": "96ce03125fdb4d705a1b6255766efd733d2414e0",
+      "metadata": "2025-01-19T10:09:15+01:00 Agent incomplete"
+    },
+    {
+      "path": "trial.ipynb",
+      "commit": "96ce03125fdb4d705a1b6255766efd733d2414e0",
+      "metadata": "2025-01-19T10:09:15+01:00 Agent incomplete"
+    }
+  ],
+  "snapshot_note": "Notebook hashes in inventory describe the cleaned working tree; historical commit metadata is provenance context only.",
+  "tag_target_policy": "Human-only after security/history decision: secret-sanitized rewritten counterpart of original HEAD 96ce03125fdb4d705a1b6255766efd733d2414e0, with old-to-new commit map and unchanged submission SHA-256; never a later post-hackathon implementation."
+}

@@ -1,0 +1,18 @@
+title = "Repository secret detection"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "watsonx-project-literal"
+description = "Watsonx project UUID in a configuration expression (including notebook JSON)"
+regex = '''(?i)project_id[\s\\"']{0,12}[:=][\s\\"']{0,12}([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})'''
+secretGroup = 1
+keywords = ["project_id"]
+
+[[rules]]
+id = "ibm-api-key-literal"
+description = "IBM-style key in a named configuration expression (including notebook JSON)"
+regex = '''(?i)(?:api_key|apikey)[\s\\"']{0,12}[:=][\s\\"']{0,12}([a-z0-9_-]{44})(?:[\s\\"']|$)'''
+secretGroup = 1
+keywords = ["api_key", "apikey"]

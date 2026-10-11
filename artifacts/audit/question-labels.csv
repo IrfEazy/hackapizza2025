@@ -1,0 +1,101 @@
+row_id,prompt_sha256,ingredient,technique,negation,planet_distance,licence_legal,multi_hop,note
+1,ab28ab0ae474ac9ca3d16e8ec83cc76e480f5a243b155a3cb020696d1df8c40d,1,0,0,0,0,0,Chocobo Wings membership
+2,fdc541fbdfd825f484cb8089572c33ff1cd1fa442157c4e45cd47bcdcda714ca,1,0,0,0,0,0,Cioccorane membership; magical theme is descriptive
+3,b3c7d6d8b8e12a0cd2cb736b9eb45862219250f5da05c04730e65e94d9e7cfdf,1,0,0,0,0,0,Latte+ literal ingredient name
+4,12bd1bca6f73c71c4f3fcb2db7a816d21990cde042f18ef9e32de6746381a2b1,1,0,0,0,0,0,Ravioli al Vaporeon ingredient membership
+5,76101fb8c92499d28697a0a02c105c0a4a37cf908f349400a7e98f4dc5cd3b45,1,0,0,0,0,0,Sashimi di Magikarp ingredient membership
+6,6d915e892e13756f1791e9c9b671aab38cf6c2b53892f8ba942951185052a196,1,0,0,0,0,0,Frutti del Diavolo ingredient membership
+7,fd87b97ee263ac456287ecb7d33109f3c8f9f1dbeb53ed1c07c811d951e626b5,0,1,0,0,0,0,Single named grigliatura technique
+8,0affbc9c045b5a63c35089419a5ca701adc791ad2148967787183d65fbc24f20,0,1,0,0,0,0,Single named sferificazione technique
+9,ce7634518e8edd63ce36d31ec80fe93cacaa43526884b8f04518224f64783c95,0,1,0,0,0,0,Both named techniques required
+10,5215b67a8332f5e05d94d6a4a1247d9b57f0a135c81ec6d68e932bf26b3c3283,0,1,0,0,0,0,Both named techniques required
+11,db4db61df0fa0087a963626c6255413b2605ce45d3c6d60444fcbd2be90e117b,1,0,0,0,0,0,Both Riso di Cassandra and Polvere di Crononite
+12,b23c77d46a6c31d69c968a481cf67fa2df3153c99abd1fa15284d0414d244ff3,1,0,0,0,0,0,Both Shard di Prisma Stellare and Sale Temporale
+13,4dadc3ef34752a5999cec6ef3484fdcc335249ed2602cbec0b13094f6f414c1c,1,1,0,0,0,0,Ingredient and named technique
+14,0123ef8e3dcef133031938c4fbf109eabf9883baa8fa02e60143894d40e74584,1,1,0,0,0,0,Ingredient and named fermentation
+15,ab180ad612d57c66667c1c2751fecf9b7be39c1b038fa4082fd15207362c1699,0,1,1,0,0,0,Exclusive named technique; excluded amalgamation; exclusivity scope needs clarification
+16,dc552d0e1f3623d293d4023937dd0862346cb379958d4689940c8da431da2d22,0,1,1,0,0,0,Required sferificazione and excluded decostruzione
+17,381e476d65e3a6946a7f81b6cdcad5ea83b3acad539210a1cdd0fcd8d1f46d3d,1,1,1,0,0,0,Required sferificazione and excluded Spezie Melange
+18,0e59f3f499e7c5b896b9e866e44a06f08874e0ec75c0fae4a1f5539dbd42f5e3,1,1,1,0,0,0,Required surgelamento and excluded Foglie di Mandragora
+19,1a2a216601557816858744821b3238dbd56b9121fd73fcb4550a27342f8abfa6,1,0,0,0,0,0,Three ingredient conjunction
+20,164e302e1110c3ec28a4f314ee1245b8564e7c1060dfc4d5f8209e95f2a5685f,1,0,0,0,0,0,Three ingredient conjunction
+21,eead20cac746353dd9e1c2dc2792860684211c04916ba89b387b40bafa31fb58,1,1,0,0,0,0,Two ingredients and named bollitura
+22,7ab448fbd46be99fb580d4ef2dc6705aa3044a085ba3d2e0cd4676cc6d614cbc,1,1,0,0,0,0,Two ingredients and named vapore; vostro pianeta is unbound deixis not a named location filter
+23,a0579b89f6a861fc910e3d57fa0bc5f6a3facd71a12f03d76ac0e66407e8d9a9,1,1,0,0,0,0,One ingredient and two techniques
+24,f9ddb3d09d7f9ac92e7ed17d1a143defc501ebf4a74a6e3ccde921c14dcaa0cf,1,1,0,0,0,0,One ingredient and two techniques
+25,5f07e1da8c80e6cd2a7891ff9f127f137050c4eb7a347a2712e2b04cd4a5ac4b,0,1,0,0,0,0,Named vapore plus double fermentation; multiplicity must not collapse to boolean membership
+26,f031252286f1e2515e3aeb3a9c06826ce9a1c9eba9341aa030b200d2850ca174,0,1,0,0,0,0,Named taglio plus double vapore; multiplicity must not collapse to boolean membership
+27,3ed65b6a1ebf2a06c353468843f990e87609785f4b810cc5ff9515cc3fb00173,1,0,1,0,0,0,Two required ingredients and excluded Teste di Idra
+28,ae094c86b2a7f0c88994ab575d4f86e0dc751387d17d004b36f3dc7ac2857682,1,0,1,0,0,0,Two required ingredients and excluded Muffa Lunare
+29,10b66042a4aea9b8d0b400010f7c9fce864e47add331f4f320f337b9cee4c921,1,1,1,0,0,0,Ingredient plus marinatura; excluded Shard di Materia Oscura
+30,88aa46da83761a32ef54a193711a939026276d661f5301063ad0a48563394998,1,1,1,0,0,0,Ingredient plus impasto; excluded Plasma Vitale
+31,31bd2c673f92e4e2dc5539e2d47ac9dae6eaae57a183b1cda1ca017001a4bf55,1,1,1,0,0,0,Two ingredients; excluded decostruzione
+32,9373a20f252741f61b733af80f6a5648a38cd912bc2840962d83a8c9251088bd,1,1,1,0,0,0,Two ingredients; excluded affumicatura
+33,168f524fa5cd7a8758070b60cf25a5ac88532e347e0baa8a9e40f21771fb6846,1,1,1,0,0,0,Two techniques; excluded Funghi Orbitali
+34,25316a2d54f92259c8a7525a2a4452f99b68560a090e845afeabbe7ea4199895,1,1,1,0,0,0,Two techniques; excluded Cristalli di Memoria
+35,5d8805fa0e88b23a5ed4c2fda6ed8a0dc1dae651a24d204dfc7b97574a185779,1,1,1,0,0,0,Ingredient plus incisione; excluded decostruzione
+36,d6e00435a8cca4c4a6a712f4243b197675dc311b4b1dec4636c989c0c3a259af,1,1,1,0,0,0,Ingredient plus idro-cristallizzazione; excluded marinatura
+37,3f05587330641947fe7a515a62e15559dea8f302ccf8f51a2bed9d6a6e792c38,0,1,1,0,0,0,Two required techniques; excluded vapore
+38,ca9543806b779e7b93e5addfe4b741724ed84ae46654bff04f05a6cf0696dcb3,0,1,1,0,0,0,Two required techniques; excluded fermentation
+39,fe402f835d7a6f721b80d55fd44e0eeb892f152162a0072c1dc24bcd994f3d33,1,1,1,0,0,0,Marinatura required; both listed ingredients excluded
+40,a1eea62a06d2d555ccd2996c13a3e9e07379c1f92f4a11c12911f6ef0c7df275,1,1,1,0,0,0,Congelazione required; exclude dishes containing either listed ingredient
+41,454ff0370a29b06d8cb3560fd972f46d137b773aa24398cd091de0d2876d1afe,1,1,1,0,0,0,Grigliatura required; ingredient or technique exclusion applies to both
+42,6a4736fca9b2b9fd56e0bdb7cb60c5f32578f75b2cebc736722c152b77bbdab2,1,1,1,0,0,0,Taglio required; ingredient and sottovuoto exclusions
+43,0d8910790b6645b73a769690cb8612013ec89bd164443925f12c3813b4e3f90f,0,1,1,0,0,0,Decostruzione required; exclude either of two techniques
+44,98b40594e2d2e3afad5ea954b1ac4d41c943260400ee4dab5e99b5fb8ee81f65,0,1,1,0,0,0,Exclusive affumicatura; two exclusions; exclusivity scope needs clarification
+45,166c6bbc3e2aa43f99a59e0cf3bba4c7d38b3afc47ae5d48cdfd55aed493ca89,1,0,0,0,0,0,Four ingredient conjunction
+46,6f746f3efa18d3af3827a5c1f1d9224e0fa98fec7aae732cd65c380849f71afb,1,0,0,0,0,0,Three ingredient conjunction
+47,1aef593500b734095dbdd99d11686c9720195309bb842a8a9a7414d917078673,1,1,0,0,0,0,Ingredient plus two techniques
+48,69d7459cd73a281b151a90f1ffd61e1a13d0e1964a0c70801205b11c57b84050,1,1,0,0,0,0,Two ingredients plus two techniques
+49,3ab2485fc10aebabacaa73bdb0ab414c065b3d90a7d2b70a3e67396890386056,1,0,0,1,0,1,Asgard location through restaurant and ingredient
+50,800e62417625d51c0fe021bcd11bbfa4fffb4b1f4e02e5030c7ded72f2917af0,1,0,0,1,0,1,Asgard location through restaurant and ingredient
+51,30efa57f358b2bd95e73d16c90958da45050a2a7586dac69e6d7a0cae22e015c,0,1,0,1,0,1,Krypton location and technique
+52,4778a75fc318997052725a11b3eff69b9e64bc5fb5396f6aeadb00580b8c207b,0,1,0,1,0,1,Krypton location and technique
+53,4e3a6670248629f4afe2f2a2dc74805e1c73d5daf19b0f22e15ea8a39eaada96,0,1,0,0,0,1,Named restaurant and technique
+54,8f0617ec96462ad723ae9702427daef432520b64c03cfa9af2a5adac75b8f166,0,1,0,0,0,1,Named restaurant and technique
+55,bdcb75dc8eee8164696f4a7a8f2a580ce80db06e6cfe9233fa49e51652785184,1,0,0,0,0,1,Named restaurant and ingredient
+56,60442bf0e10f8687dbcfa9253147ba5340a67337b0b1dd4bfe873313e3f829e4,1,0,0,0,0,1,Named restaurant and ingredient
+57,3f75e5290c09a2872b9d0e4edd5947e655c2a0cc992136474c3c5dd34b3f4157,1,0,0,0,1,1,Chef held LTK at least 7 and ingredient; held versus required licence
+58,0d1c90d2594ee012ccedafc0eee9debb89458af536b4d479ae068dd6398e8a17,1,0,0,0,1,1,Chef held Q exactly 15 and ingredient
+59,4716065a0c43e6d5fdc1581a88f2fbe2173c610a9418fd785496f2761571b8f5,0,1,0,0,1,1,Chef held t exactly 2 and technique
+60,1d3898bbf0c7b8da73db45f956968b18882f483bcfa6ad9cf2c686ce8a3f011e,0,1,0,0,1,1,Chef held Luce at least 3 and technique
+61,d9a8c4d0564433308e68e5e063a44b74aff56fa77d0ef377b1676da614d4d166,1,0,0,0,0,1,Named restaurant and disjunction of ingredients
+62,7b32e23ee88efcf3ec9a28b332ab39af08578b2dab331e16f573772398adbf02,1,0,0,0,0,1,Named restaurant and disjunction of ingredients
+63,83d4d2d714c3cbb1880deee88fe3534324fb368863514d44ca543e41687731b1,1,1,0,0,0,1,Named restaurant and ingredient-or-technique disjunction
+64,4d76f96011fe83fe3c358cb486310465e468adf8fc9b293f0a7766b2d4cf27b3,1,1,0,0,0,1,Named restaurant and ingredient-or-technique disjunction
+65,3fde16b9f60d3266973fadbfeb5465586c1cc915cba4fccf2369d227b1a06c82,1,0,0,1,0,1,Klyntar location and ingredient disjunction
+66,f9ddcbf1d1715cb05898e8802e4c6cc13111c154a6a41a377839ea160566bedb,1,0,0,1,0,1,Asgard location and ingredient disjunction
+67,95929e1cd7c7172402b5c51b265cd2939f6049992642cc1bb39d472e757c102e,0,1,0,1,0,1,Pandora location and technique disjunction
+68,0d254a14bcf9069b158477559b4c11d17bf6d0de46d58435ddce488cb2b349f8,0,1,0,1,0,1,Namecc location and technique disjunction
+69,3ea5c2feb7d60316a2c9d9407e8dd23809647c508f96dd16f5044189601f01bf,1,1,0,0,1,1,Chef held P at least 5 and ingredient-or-technique
+70,f4d5a27989469d97f39d6c898dc2454f3e5d24465ce747ef5352c5f9cca87bcc,1,1,0,0,1,1,Chef held LTK at least 6 and ingredient-or-technique
+71,9a556663d8fbfffb90ab4f08e952f4c2a7d7e2cc90a1dbaa1fb1bc1023a4b304,0,1,0,0,1,1,Chef held Q at least 9 and disjunction of techniques
+72,f821a56f70fcb21895685ab74fdebe042e4a3776222c379d2ebe61ba04a8e091,0,1,0,0,1,1,Chef held Mx at least 1 and disjunction of techniques
+73,50cc63e83c229f0875a3b9c368cdc18f9d9956676ad5b6f0ed70531b3a077164,1,0,0,0,0,0,At least two distinct ingredients from three named alternatives
+74,f35f2dc398bad2ca754bb144f81542c564c9ffafaeb9318aa7e35a4f934943fe,1,0,0,0,0,0,At least two distinct ingredients from three named alternatives
+75,bf32724d38cfd6dbacd1fa07ac26c00dd670a5749250aefbe189387c8810a76e,1,0,0,0,0,0,At least two distinct ingredients from four; Spezie di Melange spelling alias unresolved
+76,a97f970e67da7fcf7d42a40551626c6e0c409da62e39998084da43608b323649,1,0,0,0,0,0,At least two distinct ingredients from four
+77,d9c23f82cf3c26bf9c691a21a19d0641e6dc47976cf272029d46cbf5a41859a0,1,1,0,0,0,1,Ingredient and manual surgelamento category; source reference has missing noun
+78,6b2a914cc3b69d8186acb9909f9c421918e43df8a5d26edb39b9c982e28f9de5,1,1,0,0,0,1,Ingredient and manual taglio category; source reference has missing noun
+79,0b886667bd84f904d51abcb80a657ef148b0db705dba2585b3bbe8b253e89c3c,1,0,0,1,1,1,Asgard location and required temporal licence above zero and ingredient
+80,d0ce8c1cc676d256efc5e1ff2111dde774ddca3df00d9432e488f53506bfbbac,1,0,0,1,1,1,Asgard location and required nonbase LTK and ingredient; base LTK I
+81,6e5f5c4ebb471f1613da555b9d56d423e9962aadd3be9da1ad38e8aea5036afc,1,0,0,1,1,1,Pandora location and required P at least 2 and ingredient
+82,8969f767b31b616c1d9a0f0ec460a05607776d985621989af59fe2d432becbaa,1,0,0,1,1,1,Arrakis location and required e+ at least 1 and ingredient
+83,f0a26543c2c5e03fc00c18d8d45e0bf6e8d42329adbad63b6738837a00644ef4,1,1,1,0,0,1,Manual taglio and surgelamento categories; excluded ingredient
+84,54991b9c1d050e660fdf0a31e1bee4fd9512f8588228176f2535c23aecebf55b,1,1,1,0,0,1,Impasto and taglio categories; excluded ingredient
+85,7a16997afc2f987eed755d1e7d4304f78c9eda9f89b3011ae623b4fcf2d61983,1,1,1,0,1,1,Manual taglio category and required nonbase t; excluded ingredient
+86,d047b2d858d3dee8b589429f490d5ce840a6b5d2db56f6b89b83e6e2801ae3cf,1,1,1,0,1,1,Manual surgelamento category and required nonbase temporal licence; excluded ingredient
+87,0db17921a56f7782f3419ddfbce90d6629cb11d1255a8f0eb5b4bb5b47a45ea3,1,1,1,0,1,1,Manual taglio category and required G at least 2; excluded ingredient
+88,62a5ff9122758e919f67e23aa7f47f150315cd2b03acff24a33d3bc00133190d,1,1,1,0,1,1,Manual taglio category and required G at least 2; excluded ingredient
+89,9d27c6a73768a17a0bcf477b6de621f8f7096d9fb17fae85fa1a85dcd870c64c,0,0,0,1,1,1,Distance from Namecc inclusive and required any licence at least 3; licence class unspecified
+90,6c4776ba80c4c9da2be956d528131aa6c327809089a5de646707ae0629703a3f,0,0,0,1,1,1,Distance from Arrakis inclusive and required Psionica at least 4
+91,cf484e7c0b86c5adc1ea83da762eaf14856438dbec0f01551b4572989058953d,0,1,0,1,0,1,Manual surgelamento category and distance from Krypton inclusive
+92,382a0ba9460e46db27ac4dda6d336c5b963b9b197ff9bbd7011010aef6a7dc54,0,1,0,1,0,1,Manual impasto category and distance from Krypton inclusive
+93,4f6140a12e9184a16eebd313e65841a3f375bae164080501a3c8079b3dca803c,1,0,1,1,0,1,Distance from Cybertron inclusive; excluded Funghi dell'Etere
+94,ba3e1e7e4f83d54db35f20a904fe62147218c9463ad0103969e7454b269a2396,1,0,1,1,0,1,Distance from Cybertron inclusive; excluded Farina di Nettuno
+95,31d01103355acd0bfee8ca78533cf90865c36d13dd7facb42f18bc371b7be610,0,0,0,0,1,1,Armonisti order rules; emotional state and rule operationalization unspecified
+96,adbd8fc186232e9c1981de0be159500d680f074ee11baae6d28c987a2d7a2b31,0,0,0,0,1,1,Andromeda order rules; origin/intolerance interpretation must be explicit
+97,59b91af54dcba16e4a68433431e1803bc8958ed2c616760ca4034acd19e62a0d,1,1,0,0,1,1,Ingredient and named vapore and universal legal ingredient quantities; missing quantities remain unknown
+98,e01c54022ea720fd11308bf8df05c859e3c8c3e2e27865f5847e6c0a924f130a,1,0,0,0,1,1,Two ingredients and universal legal quantities; implicit none exceed is legal compliance not explicit ingredient exclusion
+99,1ea76fdea698bc0c138de02733fc8dd1dedc3fd2734477eef429e220774e361e,1,1,0,0,1,1,Ingredient and marinatura; chef held certifications must satisfy code requirements
+100,746e7ef5b9bcc6608eea7d2b6041bc3a14fb832aed2ea2bcef7da89bfa4d34da,1,1,0,0,1,1,Ingredient and marinatura; chef held certifications must satisfy code requirements
