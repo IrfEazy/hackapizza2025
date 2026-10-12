@@ -6,11 +6,15 @@ Never import or execute notebooks, provider SDKs, pickles or binary indexes.
 import argparse
 import ast
 import json
-import re
 import subprocess
 import sys
 
 from scan_secrets import ROOT
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10; pinned in the dev dependency group.
+    import tomli as tomllib
 
 NOTEBOOKS = ("hackapizza2025.ipynb", "RAG.ipynb", "RAG_RRFRAG.ipynb",
              "agentic.ipynb", "trial.ipynb")
@@ -70,14 +74,72 @@ def check_notebooks():
 
 
 def check_config():
-    # Gitleaks itself parses TOML in the actual scan below. These independent
-    # policy checks work on the repository's Python 3.10 without dependencies.
-    config = (ROOT / ".gitleaks.toml").read_text()
-    tables = re.findall(r"^\s*(\[.*\])\s*$", config, re.MULTILINE)
-    assert tables == ["[extend]", "[[rules]]", "[[rules]]"]
-    extension = config.split("[extend]", 1)[1].split("[[rules]]", 1)[0].strip()
-    assert extension == "useDefault = true"
-    assert not re.search(r"allowlist|disabledRules|stopwords|regexTarget", config, re.IGNORECASE)
+    # Parse the complete TOML document before validating semantics. Text matching
+    # misses equivalent inline, dotted and escaped-key representations.
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            assert key not in result
+            result[key] = value
+        return result
+
+    policy = json.loads((ROOT / "config/security-policy.json").read_text(),
+                        object_pairs_hook=unique_object)
+    assert set(policy) == {"schema_version", "generic_key_allowlists", "custom_rules"}
+    assert type(policy["schema_version"]) is int and policy["schema_version"] == 1
+    approved = policy["generic_key_allowlists"]
+    assert isinstance(approved, list) and approved
+    approved_paths = set()
+    for entry in approved:
+        assert isinstance(entry, dict) and set(entry) == {"paths", "regexes"}
+        for values in entry.values():
+            assert isinstance(values, list) and values
+            assert all(isinstance(value, str) and value for value in values)
+            assert len(values) == len(set(values))
+        assert len(entry["regexes"]) == 1
+        assert not approved_paths.intersection(entry["paths"])
+        approved_paths.update(entry["paths"])
+
+    custom = policy["custom_rules"]
+    assert isinstance(custom, list) and custom
+    identifiers = {"generic-api-key"}
+    for rule in custom:
+        assert isinstance(rule, dict)
+        assert set(rule) == {"id", "description", "regex", "secretGroup", "keywords"}
+        assert all(isinstance(rule[key], str) and rule[key]
+                   for key in ("id", "description", "regex"))
+        assert rule["id"] not in identifiers
+        identifiers.add(rule["id"])
+        assert type(rule["secretGroup"]) is int and rule["secretGroup"] > 0
+        assert isinstance(rule["keywords"], list) and rule["keywords"]
+        assert all(isinstance(word, str) and word for word in rule["keywords"])
+        assert len(rule["keywords"]) == len(set(rule["keywords"]))
+
+    try:
+        config = tomllib.loads((ROOT / ".gitleaks.toml").read_text())
+    except tomllib.TOMLDecodeError:
+        raise AssertionError("Invalid scanner configuration") from None
+    assert set(config) == {"title", "extend", "rules"}
+    assert isinstance(config["title"], str) and config["title"]
+    assert isinstance(config["extend"], dict) and set(config["extend"]) == {"useDefault"}
+    assert config["extend"]["useDefault"] is True
+    rules = config["rules"]
+    assert isinstance(rules, list) and len(rules) == 1 + len(custom)
+    generic = rules[0]
+    assert isinstance(generic, dict) and set(generic) == {"id", "allowlists"}
+    assert generic["id"] == "generic-api-key"
+    assert isinstance(generic["allowlists"], list)
+    # Exact decoded definitions also reject all additional nested custom-rule
+    # properties, including allowlists. JSON equality preserves scalar types.
+    assert json.dumps(rules[1:], sort_keys=True) == json.dumps(custom, sort_keys=True)
+    actual = []
+    for block in generic["allowlists"]:
+        assert isinstance(block, dict)
+        assert set(block) == {"description", "condition", "regexTarget", "paths", "regexes"}
+        assert isinstance(block["description"], str) and block["description"]
+        assert block["condition"] == "AND" and block["regexTarget"] == "match"
+        actual.append({"paths": block["paths"], "regexes": block["regexes"]})
+    assert actual == approved
     examples = (ROOT / ".env.example").read_text().splitlines()
     assert {line.split("=", 1)[0] for line in examples if line and not line.startswith("#")} == ENV_NAMES
     assert all(line.endswith("=") for line in examples if line and not line.startswith("#"))

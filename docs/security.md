@@ -10,7 +10,7 @@ The LlamaParse setup loads `.env` before its required lookup.
 The notebooks remain historical experiments, and executing them can call paid
 services. Security checks parse their JSON/Python source without executing cells,
 importing provider SDKs, reading Git history, or deserializing indexes. Binary
-data/index files are preserved. Clearing a secret-bearing output does not alter
+data/index files were preserved during the Phase 0 cleanup. Clearing a secret-bearing output does not alter
 the cell's nonsecret source. Retained outputs are scanned alongside source,
 attachments and metadata; scanners cannot prove arbitrary binary or encoded
 content secret-free.
@@ -29,16 +29,22 @@ For Linux x64, verify the archive SHA256 against the upstream checksums:
 `fa0500f6b7e41d28791ebc680f5dd9899cd42b58629218a5f041efa899151a8e`.
 Other platforms require their corresponding upstream archive/checksum. Put the
 verified executable on `PATH`; the checks reject missing or different versions.
-Python 3.10 or later is required; checks need no third-party Python packages.
+Python 3.10 or later is required. The guard parses TOML with standard-library
+`tomllib` on Python 3.11+, or the explicitly pinned `tomli==2.5.0` development
+dependency on Python 3.10. Keep the environment and cache outside the scanned tree:
 
 ```sh
-python3 -B scripts/check_security.py
+export UV_PROJECT_ENVIRONMENT=/tmp/hackapizza-project-venv
+export UV_CACHE_DIR=/tmp/hackapizza-uv-cache
+export PYTHONDONTWRITEBYTECODE=1
+uv sync --locked --group dev
+uv run --offline --no-sync python -B scripts/check_security.py
 ```
 
 This runs structural checks, synthetic-only detection/failure tests and actual
 `gitleaks dir` scanning of the complete current directory (including hidden,
 untracked and ignored local files, except Git internals). There is no history
-scan, filename allowlist, fingerprint ignore file or inline allow-comment bypass.
+scan, whole-file exclusion, fingerprint ignore file or inline allow-comment bypass.
 Default Gitleaks rules remain enabled; additional contextual rules detect IBM
 keys and Watsonx project literals, including escaped notebook JSON. Errors,
 unexpected versions, unsupported file types and findings fail the check. The
@@ -47,8 +53,38 @@ secret fields. Provider calls are absent. Local `.env` secrets are ignored by Gi
 but deliberately still flagged by this complete directory scan: keep them outside
 the tree/use shell variables when validating or committing.
 
+The default generic-key rule has two narrow exceptions for generated SHA256
+identifiers. Both require a matching path **and** an exact JSON field/value
+match: `key` or `cache_key` in `.cache/hackapizza/llm/<64 lowercase hex>.json`,
+or `cache_key` in `.cache/hackapizza/pilot/{measurement,extraction}.json` and
+`artifacts/experiments/pilot.json`,
+`artifacts/experiments/pilot-initial-failure.json` and
+`artifacts/experiments/cost-latency.json`. Values must be exactly 64 lowercase hex
+characters. The exceptions target the individual scanner match, never the whole
+line or extracted value. A neighboring `api_key`, `apikey`, `secret` or
+`OPENAI_API_KEY` still fails, including on the same line. Provider-specific,
+IBM-key and project-ID rules remain active on every generated file. No cache or
+artifact directory is skipped. These exceptions classify identifiers by context;
+they do not establish that arbitrary data placed in a checksum field is safe.
+`config/security-policy.json` owns the reviewed path/field pairings and custom
+detector definitions. The structural guard parses the complete TOML document,
+permits only the declared root and nested properties, and requires the exact
+paired exceptions and custom rules. Inline tables, dotted keys and escaped quoted
+keys are checked by their decoded meaning. Global or custom-rule allowlists,
+bounded wildcards, unrelated paths, exchanged matchers, malformed TOML, duplicates
+and extra fields fail. Policy changes themselves require review: the
+guard cannot establish that a changed policy is trustworthy or distinguish a real
+64-character hexadecimal credential disguised as an approved checksum field.
+Native synthetic regressions verify working-tree and raw staged-blob behavior,
+including neighboring credentials and provider tokens in checksum fields.
+Rule-specific `AND` and
+`match` semantics follow the pinned release's
+[configuration documentation](https://github.com/gitleaks/gitleaks/blob/v8.24.2/README.md#configuration).
+
 Install `pre-commit`, then run `pre-commit install` when ready to enable the hook.
-The local system hook requires the same verified Gitleaks **8.24.2** release
+The local system hook uses `uv run --offline --no-sync`; keep the exported external
+environment/cache paths above in the shell used for commits, and sync the dev
+group before enabling the hook. It requires the same verified Gitleaks **8.24.2** release
 binary on `PATH` as the standalone checks and CI; it does not build Gitleaks from
 Go source, whose default version string fails the strict release-version check.
 Ensure `gitleaks version` prints `8.24.2` in the environment used for commits.
@@ -58,10 +94,9 @@ exact staged object into a private temporary directory, with replacement objects
 disabled. Smudge filters are never applied. Unsafe paths, symlinks, gitlinks and
 unmerged stages fail closed. This reads the index without editing it and catches
 a secret staged while a sanitized copy exists in the working tree. Neither scan
-reads history. Until the sanitized files
-are staged, the existing index still contains the old notebook content, so the
-staged check is expected to fail. Hook installation/staging were not performed by
-this cleanup. Git hooks can be bypassed; CI independently downloads the pinned,
+reads history. During Phase 0, the index retained the old notebook content until
+the sanitized files were staged; this caused the staged check to fail at that
+time. Hook installation/staging were not performed by that cleanup. Git hooks can be bypassed; CI independently downloads the pinned,
 checksum-verified scanner and validates the complete checked-out candidate tree.
 
 Scanner coverage is bounded by Gitleaks rules and decoding support (three decode
@@ -134,4 +169,10 @@ host's purge procedure. The working-tree checker deliberately cannot establish
 this history result. Archive/tag policy, any required new sanitized commit, force
 publication, host cleanup and collaborator fresh clones require human action.
 No commit, push, tag operation, history rewrite, remote deletion or data deletion
-was performed in this cleanup.
+was performed during the Phase 0 cleanup. Subsequent authorized local commits
+and the original-state tag do not remove historical exposure. History rewrite,
+publication and destructive remote operations still require human authorization.
+
+## Archived notebooks and current runtime
+
+Historical notebooks now live under `notebooks/hackathon/`, with a one-line explanatory header. The strict checker follows those paths; `scripts/audit.py --check` removes only that header in memory and verifies every cleaned original byte against the Phase 0 snapshot. The new package uses OpenAI through `OPENAI_API_KEY` only; archived multi-provider notebooks are historical evidence and must not be executed as the portfolio pipeline. The local original-state tag still points into exposed history by explicit human authorization. A history rewrite and any push remain reserved human actions.

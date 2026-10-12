@@ -3,6 +3,36 @@ title = "Repository secret detection"
 [extend]
 useDefault = true
 
+# Extend only this default rule's allowlists; keep its detection regex/entropy.
+# The native match starts at the field name, without the opening JSON quote.
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "SHA256 identifiers in checksum-verified LLM cache JSON"
+condition = "AND"
+regexTarget = "match"
+paths = [
+    '''(?:^|/)\.cache/hackapizza/llm/[0-9a-f]{64}\.json$''',
+]
+regexes = [
+    '''^(?:key|cache_key)"[ \t]*:[ \t]*"[0-9a-f]{64}"$''',
+]
+
+[[rules.allowlists]]
+description = "SHA256 response identifiers in generated pilot and accounting JSON"
+condition = "AND"
+regexTarget = "match"
+paths = [
+    '''(?:^|/)\.cache/hackapizza/pilot/(?:measurement|extraction)\.json$''',
+    '''(?:^|/)artifacts/experiments/pilot\.json$''',
+    '''(?:^|/)artifacts/experiments/pilot-initial-failure\.json$''',
+    '''(?:^|/)artifacts/experiments/cost-latency\.json$''',
+]
+regexes = [
+    '''^cache_key"[ \t]*:[ \t]*"[0-9a-f]{64}"$''',
+]
+
 [[rules]]
 id = "watsonx-project-literal"
 description = "Watsonx project UUID in a configuration expression (including notebook JSON)"

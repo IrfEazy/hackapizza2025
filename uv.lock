@@ -65,6 +65,7 @@ dependencies = [
 dev = [
     { name = "pytest" },
     { name = "ruff" },
+    { name = "tomli", marker = "python_full_version < '3.11'" },
 ]
 
 [package.metadata]
@@ -79,6 +80,7 @@ requires-dist = [
 dev = [
     { name = "pytest", specifier = "==8.4.2" },
     { name = "ruff", specifier = "==0.14.1" },
+    { name = "tomli", marker = "python_full_version < '3.11'", specifier = "==2.5.0" },
 ]
 
 [[package]]
