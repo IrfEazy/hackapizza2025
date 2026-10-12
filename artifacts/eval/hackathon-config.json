@@ -1,0 +1,16 @@
+{
+  "name": "hackathon_original_submission",
+  "period": "hackathon",
+  "original_commit": "96ce03125fdb4d705a1b6255766efd733d2414e0",
+  "original_submission_sha256": "aa63a8010d008c9db9809f3ad6ab53ca9020239d0f982fac08c1b6740cab6973",
+  "producer": "unknown; overlapping notebook writers without a run manifest",
+  "models": null,
+  "cost_and_latency": {
+    "historical_cost_usd": null,
+    "historical_latency_seconds": null,
+    "scoring_provider_calls": 0,
+    "scoring_incremental_cost_usd": 0
+  },
+  "scorer": "mean per-question dish-ID set Jaccard; both empty=1",
+  "label_provenance": "External corramr/hackapizza; unverified; local scorer only"
+}
