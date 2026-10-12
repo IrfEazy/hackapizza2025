@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "provider": "openai",
+  "verified_at": "2026-10-11",
+  "discovery": {
+    "source": "https://api.openai.com/v1/models",
+    "date": "2026-10-11",
+    "response_sha256": "ae1836249c5231492217fd332dcb243f43350a0171c2a2eaa93300d9510ef9c5",
+    "verified_ids": ["gpt-5-nano-2025-08-07", "gpt-5-mini-2025-08-07", "text-embedding-3-small"],
+    "method": "Read-only model discovery by lead; no paid inference; other model IDs not retained"
+  },
+  "default_chat_model": "gpt-5-nano-2025-08-07",
+  "ablation_chat_model": "gpt-5-mini-2025-08-07",
+  "embedding_model": "text-embedding-3-small",
+  "budget": {
+    "project_cap_usd": "5.00",
+    "human_cap_eur": "10.00",
+    "eur_per_usd_reserve": "1.5",
+    "policy": "USD ceiling times reserve conversion is EUR7.50; buffer covers FX/tax, estimated accounting rather than invoice",
+    "fx_reference_usd_per_eur": "1.1206",
+    "fx_reference_date": "2026-10-09",
+    "fx_source": "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-usd.en.html"
+  },
+  "limits": {
+    "prompt_protocol_tokens": 4096,
+    "max_request_bytes": 300000,
+    "max_completion_tokens": 24000,
+    "timeout_seconds": 90,
+    "max_response_bytes": 20000000
+  },
+  "models": {
+    "gpt-5-nano-2025-08-07": {
+      "endpoint": "chat/completions",
+      "input_usd_per_million": "0.05",
+      "cached_input_usd_per_million": "0.005",
+      "output_usd_per_million": "0.40",
+      "reasoning_effort": "minimal",
+      "context_tokens": 400000,
+      "source": "https://developers.openai.com/api/docs/models/gpt-5-nano"
+    },
+    "gpt-5-mini-2025-08-07": {
+      "endpoint": "chat/completions",
+      "input_usd_per_million": "0.25",
+      "cached_input_usd_per_million": "0.025",
+      "output_usd_per_million": "2.00",
+      "reasoning_effort": "minimal",
+      "context_tokens": 400000,
+      "source": "https://developers.openai.com/api/docs/models/gpt-5-mini"
+    },
+    "text-embedding-3-small": {
+      "endpoint": "embeddings",
+      "input_usd_per_million": "0.02",
+      "cached_input_usd_per_million": "0.02",
+      "output_usd_per_million": "0",
+      "context_tokens": 8192,
+      "source": "https://developers.openai.com/api/docs/models/text-embedding-3-small",
+      "snapshot_limit": "No dated snapshot exposed; exact served ID and returned model recorded"
+    }
+  }
+}
