@@ -24,6 +24,21 @@ def digest(path):
     return h.hexdigest()
 
 
+def original_notebook_bytes(name):
+    """Remove only the archive header, restoring the exact cleaned audit bytes."""
+    path = ROOT / 'notebooks/hackathon' / name
+    raw = path.read_bytes()
+    marker = b'"cells": ['
+    start = raw.index(marker) + len(marker)
+    text = raw[start:].decode('utf-8')
+    cell, end = json.JSONDecoder().raw_decode(text)
+    if cell.get('cell_type') != 'markdown' or cell.get('metadata') != {'hackapizza_archive_header': True}:
+        raise ValueError('Invalid notebook archive header')
+    if text[end:end + 1] != ',':
+        raise ValueError('Invalid notebook archive delimiter')
+    return raw[:start] + text[end + 1:].encode('utf-8')
+
+
 def read_csv(path):
     with path.open(encoding='utf-8', newline='') as stream:
         return list(csv.reader(stream))
@@ -80,8 +95,8 @@ def measure():
         raise ValueError('Distance shape mismatch')
     symmetric = all(matrix[i][j] == matrix[j][i] for i in range(len(planets)) for j in range(len(planets)))
     notebooks = {}
-    for p in sorted(ROOT.glob('*.ipynb')):
-        n = json.loads(p.read_text())
+    for p in sorted((ROOT / 'notebooks/hackathon').glob('*.ipynb')):
+        n = json.loads(original_notebook_bytes(p.name))
         notebooks[p.name] = {'cells': len(n['cells']), 'code_cells': sum(c['cell_type'] == 'code' for c in n['cells'])}
     submission = read_csv(ROOT / 'submission.csv')
     if submission[0] != ['row_id', 'result'] or [r[0] for r in submission[1:]] != [str(i) for i in range(1, 101)]:
@@ -102,8 +117,15 @@ def measure():
     }
 
 
-def check():
-    inventory = json.loads((ART / 'inventory.json').read_text())
+def check_inventory(inventory, policy):
+    """Check frozen bytes, permitting only declared absent regenerable artifacts."""
+    optional = policy['allowed_absent_regenerable_files']
+    if not isinstance(optional, list) or any(not isinstance(p, str) for p in optional):
+        raise ValueError('Invalid audit policy')
+    if len(optional) != len(set(optional)):
+        raise ValueError('Duplicate audit policy path')
+    optional = set(optional)
+    absent = set()
     expected_paths = set()
     for item in inventory['files']:
         rel = Path(item['path'])
@@ -117,14 +139,31 @@ def check():
             raise ValueError('Duplicate manifest entry')
         expected_paths.add(str(rel))
         p = ROOT / rel
+        if len(rel.parts) == 1 and rel.suffix == '.ipynb':
+            raw = original_notebook_bytes(rel.name)
+            if len(raw) != item['bytes'] or hashlib.sha256(raw).hexdigest() != item['sha256']:
+                raise ValueError(f'Archived original changed: {rel}')
+            continue
+        if str(rel) in optional and not p.exists() and not p.is_symlink():
+            absent.add(str(rel))
+            continue
         if p.is_symlink() or not p.is_file():
             raise ValueError(f'Missing/unsafe source: {rel}')
         if p.stat().st_size != item['bytes'] or digest(p) != item['sha256']:
             raise ValueError(f'Source changed: {rel}')
     actual_paths = {str(p.relative_to(ROOT)) for folder in ('data', 'faiss_index_100', 'local_model_index', 'semantic_index') for p in (ROOT / folder).rglob('*') if p.is_file()}
-    actual_paths |= {p.name for p in ROOT.glob('*.ipynb')} | {'submission.csv', 'output/menus.csv'}
-    if expected_paths != actual_paths:
+    actual_paths |= {p.name for p in (ROOT / 'notebooks/hackathon').glob('*.ipynb')} | {'submission.csv', 'output/menus.csv'}
+    if not optional <= expected_paths:
+        raise ValueError('Audit policy names files outside frozen inventory')
+    if expected_paths - absent != actual_paths:
         raise ValueError('Source inventory coverage changed')
+    return expected_paths, absent
+
+
+def check():
+    inventory = json.loads((ART / 'inventory.json').read_text())
+    policy = json.loads((ROOT / 'config/audit-policy.json').read_text())
+    expected_paths, absent = check_inventory(inventory, policy)
     actual = measure()
     expected = json.loads((ART / 'counts.json').read_text())
     if actual != expected:
@@ -141,7 +180,7 @@ def check():
         raise ValueError('PDF extraction coverage mismatch')
     if any(item['status'] not in ('parsed', 'failed') for item in coverage):
         raise ValueError('Invalid extraction status')
-    print(json.dumps({'status': 'pass', 'source_files': len(expected_paths), 'question_rows': actual['question_rows'], 'label_counts': actual['label_counts'], 'ground_truth_answer_reads': 0}, indent=2))
+    print(json.dumps({'status': 'pass', 'source_files': len(expected_paths), 'absent_regenerable_files': sorted(absent), 'question_rows': actual['question_rows'], 'label_counts': actual['label_counts'], 'ground_truth_answer_reads': 0}, indent=2))
 
 
 if __name__ == '__main__':

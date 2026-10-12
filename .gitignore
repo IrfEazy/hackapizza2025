@@ -299,3 +299,12 @@ pyrightconfig.json
 .ionide
 
 # End of https://www.toptal.com/developers/gitignore/api/jupyternotebooks,visualstudiocode,python,jetbrains+all
+
+# Local labels, source-derived artifacts, API caches, and regenerable unsafe indexes.
+.local/
+*.pkl
+*.pickle
+*.faiss
+faiss_index_100/
+local_model_index/
+semantic_index/

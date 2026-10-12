@@ -6,7 +6,6 @@ Never import or execute notebooks, provider SDKs, pickles or binary indexes.
 import argparse
 import ast
 import json
-from pathlib import Path
 import re
 import subprocess
 import sys
@@ -30,7 +29,7 @@ def check_notebooks():
     seen = set()
     cells = retained = 0
     for name in NOTEBOOKS:
-        book = json.loads((ROOT / name).read_text())
+        book = json.loads((ROOT / "notebooks/hackathon" / name).read_text())
         assert book["nbformat"] == 4 and isinstance(book["cells"], list)
         notebook_env = set()
         for cell in book["cells"]:
