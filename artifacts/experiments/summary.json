@@ -1,0 +1,13 @@
+{
+  "results": [
+    {
+      "configuration": "original",
+      "split": "public",
+      "mean_jaccard": 0.09964285714285713,
+      "questions": 50,
+      "zero_score_count": 31,
+      "artifact_sha256": "0b8f09b80b0a89206d5fb431681a1f163a5b3205aef645d6b7f36a3c3f32c29a"
+    }
+  ],
+  "label_provenance": "External corramr labels, unverified; local evaluation"
+}
