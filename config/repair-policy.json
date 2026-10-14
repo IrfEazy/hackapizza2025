@@ -1,0 +1,13 @@
+{
+  "version": "literal-entity-alias-v1",
+  "bidirectional": true,
+  "statement_templates": [
+    "{original} è noto anche come {canonical}",
+    "{original} è nota anche come {canonical}",
+    "{original} è anche chiamato {canonical}",
+    "{original} è anche chiamata {canonical}",
+    "{original}, noto anche come {canonical}",
+    "{original}, nota anche come {canonical}",
+    "{original} alias {canonical}"
+  ]
+}

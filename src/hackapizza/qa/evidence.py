@@ -1,0 +1,118 @@
+"""Trace predicate truth to menu facts, rule statements and direct matrix cells."""
+import json
+
+from hackapizza.entities import normalize_name
+
+
+def collect_evidence(connection, plan, rows):
+    from hackapizza.qa.plan import QueryPlan, compile_plan
+
+    leaves = []
+
+    def walk(node):
+        if node.kind == "condition":
+            leaves.append(node)
+        else:
+            for child in node.conditions:
+                walk(child)
+
+    walk(plan.root)
+    evaluations = []
+    for leaf in leaves:
+        sql, params = compile_plan(QueryPlan(supported=True, root=leaf))
+        evaluations.append((leaf.condition.model_dump(), {r["id"]: r["truth"] for r in connection.execute(sql, params)}))
+
+    def fact(kind, record, source=None, source_hash=None):
+        result = {"kind": kind, **dict(record)}
+        result.setdefault("source", source)
+        result.setdefault("source_sha256", source_hash)
+        locations = connection.execute("SELECT locations FROM source_locations WHERE source=? AND source_sha256=? AND quote=?", (result["source"], result["source_sha256"], result.get("quote"))).fetchone()
+        result["locations"] = json.loads(locations[0]) if locations else []
+        if not locations:
+            result["provenance_diagnostic"] = "source_location_unavailable"
+        return result
+
+    for row in rows:
+        row["outcome"] = {1: "true", 0: "false", None: "unknown"}[row["truth"]]
+        row["predicates"] = [{"condition": c, "truth": values[row["id"]], "diagnostic": "missing_or_incomplete_facts_rules_scope_units_or_coverage" if values[row["id"]] is None else None} for c, values in evaluations]
+        row["diagnostics"] = []
+        if row["quote"] is None:
+            row["diagnostics"].append("canonical_dish_not_extracted")
+        facts = []
+        if row["quote"] is not None:
+            facts.append(fact("dish", {"quote": row["quote"], "ingredients_complete": row["ingredients_complete"], "techniques_complete": row["techniques_complete"]}, row["source"], row["source_sha256"]))
+            facts.append(fact("restaurant", {"quote": row["restaurant_quote"], "licences_complete": row["licences_complete"]}, row["source"], row["source_sha256"]))
+        subjects = set()
+        for table in ("ingredients", "techniques"):
+            for record in connection.execute(f"SELECT * FROM {table} WHERE dish_id=?", (row["id"],)):
+                subjects.add(record["name"])
+                facts.append(fact(table, record, row["source"], row["source_sha256"]))
+        for record in connection.execute("SELECT l.* FROM licences l JOIN dishes d ON l.restaurant_id=d.restaurant_id WHERE d.id=?", (row["id"],)):
+            subjects.add(record["name"])
+            facts.append(fact("licence", record, row["source"], row["source_sha256"]))
+        for record in connection.execute("SELECT * FROM dietary WHERE dish_id=?", (row["id"],)):
+            facts.append(fact("dietary", {**dict(record), "quote": row["quote"]}, row["source"], row["source_sha256"]))
+        for condition, _ in evaluations:
+            subjects.update(normalize_name(v) for v in condition["values"])
+            if condition["field"] == "distance":
+                for record in connection.execute("SELECT z.* FROM distance_evidence z JOIN restaurants r ON z.destination=r.planet JOIN dishes d ON d.restaurant_id=r.id WHERE d.id=? AND z.origin=?", (row["id"], normalize_name(condition["values"][0]))):
+                    evidence = {"kind": "distance", **dict(record)}
+                    evidence["locations"] = json.loads(evidence["locations"])
+                    if not evidence["source_sha256"]:
+                        evidence["provenance_diagnostic"] = "matrix_source_hash_unavailable"
+                    facts.append(evidence)
+        rules = list(connection.execute("SELECT * FROM rules"))
+        techniques = {f["name"] for f in facts if f["kind"] == "techniques"}
+        held_licences = {f["name"] for f in facts if f["kind"] == "licence"}
+        required_licences = {r["value"] for r in rules if r["kind"] == "licence_requirement" and r["subject"] in techniques}
+        alias_pairs = set()
+        for condition, _ in evaluations:
+            values = {normalize_name(v) for v in condition["values"]}
+            if condition["field"] == "chef_licensed":
+                for required in required_licences:
+                    for held in held_licences:
+                        alias_pairs.update(((required, held), (held, required)))
+            elif condition["field"] == "chef_licence":
+                alias_pairs.update((value, held) for value in values for held in held_licences)
+            elif condition["field"] == "required_licence":
+                alias_pairs.update((value, required) for value in values for required in required_licences)
+        # Match the alias directions supported by SQL, without implying transitive truth.
+        for table, records in (("rules", rules), ("coverage", connection.execute("SELECT * FROM coverage"))):
+            for record in records:
+                applicable = record["subject"] in subjects
+                if record["kind"] == "licence_alias":
+                    applicable = table == "rules" and (record["subject"], record["value"]) in alias_pairs
+                if applicable:
+                    item = fact(table, record)
+                    item["record_type"] = table
+                    facts.append(item)
+        # Deduplication affects presentation only; SQL truth uses existential/distinct facts.
+        row["facts"] = list({json.dumps(item, sort_keys=True): item for item in facts}.values())
+        for predicate in row["predicates"]:
+            if predicate["truth"] is not None:
+                continue
+            field = predicate["condition"]["field"]
+            missing = list(row["diagnostics"])
+            for name, flag in (("ingredients", "ingredients_complete"), ("techniques", "techniques_complete"), ("licences", "licences_complete")):
+                if row[flag] != 1:
+                    missing.append(f"{name}_incomplete")
+            if field == "legal_quantities":
+                for ingredient in (f for f in facts if f["kind"] == "ingredients"):
+                    name = ingredient["name"]
+                    rules = [f for f in facts if f.get("record_type") == "rules" and f["kind"] == "ingredient_limit" and f["subject"] == name]
+                    covered = any(f.get("record_type") == "coverage" and f["kind"] == "ingredient_limit" and f["subject"] == name for f in facts)
+                    if not covered:
+                        missing.append(f"ingredient_limit_coverage_missing:{name}")
+                    if ingredient["quantity"] is None or ingredient["unit"] is None:
+                        missing.append(f"quantity_or_unit_missing:{name}")
+                    if not rules:
+                        missing.append(f"ingredient_limits_missing:{name}")
+                    for rule in rules:
+                        if rule["value"] != "dish" or rule["unit"] != ingredient["unit"] or rule["amount"] is None:
+                            missing.append(f"limit_scope_unit_or_amount_unresolved:{name}")
+            if field == "distance":
+                missing.append("direct_matrix_entry_or_planet_missing")
+            if field == "dietary":
+                missing.append("explicit_dietary_label_missing")
+            predicate["unknown_facts"] = sorted(set(missing)) or ["rule_or_metadata_coverage_unresolved"]
+    return rows
