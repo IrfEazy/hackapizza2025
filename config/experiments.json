@@ -1,0 +1,14 @@
+{
+  "format_version": 1,
+  "chat_model": "gpt-5-nano-2025-08-07",
+  "models_config": "config/models.json",
+  "cache_dir": ".cache/hackapizza/llm",
+  "ingested": ".cache/hackapizza/ingested.json",
+  "extraction": ".cache/hackapizza/extraction.json",
+  "store": ".cache/hackapizza/store.sqlite",
+  "index": ".cache/hackapizza/retrieval.json",
+  "mapping": "data/Misc/dish_mapping.json",
+  "top_k": 10,
+  "rrf_k": 60,
+  "variants": ["vector", "hybrid", "structured", "structured_fallback"]
+}

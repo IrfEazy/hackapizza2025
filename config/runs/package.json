@@ -1,0 +1,200 @@
+{
+  "format_version": 1,
+  "protocol": "public-select-freeze-all-private-once-v1",
+  "pipeline_config": "config/experiments.json",
+  "questions": "data/domande.csv",
+  "ground_truth": ".local/ground_truth_mapped.csv",
+  "taxonomy": "artifacts/audit/question-labels.csv",
+  "original_submission": "submission.csv",
+  "original_sha256": "aa63a8010d008c9db9809f3ad6ab53ca9020239d0f982fac08c1b6740cab6973",
+  "local_dir": ".cache/hackapizza/experiments",
+  "artifact_dir": "artifacts/experiments",
+  "registry": ".local/eval-registry.sqlite",
+  "manual_gold": ".cache/hackapizza/manual-gold.json",
+  "pilot": {
+    "local_dir": ".cache/hackapizza/pilot",
+    "configuration": "structured",
+    "allowance_usd": "0.10",
+    "stage_allowances_usd": {
+      "extract": "0.06",
+      "embedding": "0.02",
+      "query_plan": "0.03",
+      "retrieval_answer": "0.03"
+    },
+    "menu_selection": "first source filename sorted among menu documents",
+    "question_selection": "smallest declared Public row ID",
+    "score_policy": "No score; one-menu assets are incomplete and isolated from production"
+  },
+  "selection": {
+    "metric": "Public mean set Jaccard over all declared Public rows",
+    "cheap_winner": "maximum score of four cheap variants; ties prefer structured, structured_fallback, hybrid, vector",
+    "optional_ablation": "disabled"
+  },
+  "configurations": [
+    {
+      "name": "original",
+      "variant": "original"
+    },
+    {
+      "name": "vector",
+      "variant": "vector"
+    },
+    {
+      "name": "hybrid",
+      "variant": "hybrid"
+    },
+    {
+      "name": "structured",
+      "variant": "structured"
+    },
+    {
+      "name": "structured_fallback",
+      "variant": "structured_fallback"
+    }
+  ],
+  "question_policy": {
+    "expected_row_ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100
+    ],
+    "ordered_questions_sha256": "3ff770de15dc43548a92c16d95ec34ce8964186516b6878586931ed5c1df1546",
+    "taxonomy_sha256": "b38498d035b04eadf39decc1487c27879c061c3b2b8b5bd0e81fea3f7fdd1ec1"
+  },
+  "configuration_policy": {
+    "permitted_configurations": [
+      {
+        "name": "original",
+        "variant": "original"
+      },
+      {
+        "name": "vector",
+        "variant": "vector"
+      },
+      {
+        "name": "hybrid",
+        "variant": "hybrid"
+      },
+      {
+        "name": "structured",
+        "variant": "structured"
+      },
+      {
+        "name": "structured_fallback",
+        "variant": "structured_fallback"
+      }
+    ],
+    "optional_ablation": "disabled before dispatch; requires separately reviewed protocol revision"
+  },
+  "source_policy": {
+    "directory": "data",
+    "suffixes": [
+      ".pdf",
+      ".html",
+      ".docx"
+    ]
+  },
+  "extraction_review_policy": {
+    "sample_dishes": 9,
+    "sample_menus": 3,
+    "seed": 20250119,
+    "gold_sha256": "7045846febce0deb9acdd9d042ba58bcbed7c9929a177f6eed93ade03c0be381"
+  }
+}
