@@ -10,6 +10,7 @@ import sys
 from hackapizza.eval.replay import (replay, required_files, usd, verify_cost, question_metric_row,
     question_metric_summary, question_metrics_csv_rows, verify_question_metrics)
 from hackapizza.cache import digest
+from hackapizza.eval.history import current_round_number, development_rounds, incomplete_history, rounds_markdown
 from hackapizza.entities import normalize_name
 from hackapizza.ingest.sources import sha256
 
@@ -246,7 +247,8 @@ def seal_bundle(package, package_path):
     result = replay(package_path, root=ROOT, verify_seal=False)
     files = required_files(read(output / "frozen.json"))
     files.update(str(file.relative_to(output)) for file in output.rglob("*")
-                 if file.is_file() and file.suffix in {".json", ".csv", ".md"} and file.name != "bundle.json")
+                 if file.is_file() and file.suffix in {".json", ".csv", ".md"} and file.name != "bundle.json"
+                 and not any(part.endswith(".partial") for part in file.relative_to(output).parts))
     import os
     import tempfile
     payload = {"format_version": 1, "package_hash": digest(package),
@@ -277,7 +279,7 @@ def main(argv=None):
     if args.seal:
         seal_bundle(package, args.package)
         return 0
-    results = []
+    results, identities = [], {}
     for configuration in package["configurations"]:
         for split in ("public", "private"):
             score_path = output / configuration["name"] / f"{split}.json"
@@ -287,19 +289,33 @@ def main(argv=None):
             results.append({"configuration": configuration["name"], "split": split,
                             "mean_jaccard": artifact["mean_jaccard"], "questions": artifact["question_count"],
                             "zero_score_count": artifact["zero_score_count"], "artifact_sha256": sha256(score_path)})
+            identities[configuration["name"], split] = {
+                "package_hash": (artifact.get("configuration") or {}).get("package_hash"),
+                "configuration_id": artifact.get("configuration_id")}
             if split == "public":
                 evidence_path = path(package["local_dir"]) / configuration["name"] / "evidence.json"
                 evidence = read(evidence_path) if evidence_path.exists() else {}
                 write(output / configuration["name"] / "public-errors.json", public_errors(artifact, evidence))
-    write(output / "summary.json", {"results": results, "label_provenance": "External corramr labels, unverified; local evaluation"})
+    names = [configuration["name"] for configuration in package["configurations"]]
+    rounds = development_rounds(output, names)
+    write(output / "summary.json", {"results": results, "development_rounds": rounds,
+          "incomplete_history": incomplete_history(output),
+          "label_provenance": "External corramr labels, unverified; local evaluation"})
     output.mkdir(parents=True, exist_ok=True)
+    # Current results first, then archived Public rounds; replay filters on `current`.
+    number = current_round_number(output)
+    table = [{**result, "round": number, "current": True, **identities[result["configuration"], result["split"]]}
+             for result in results]
+    table += [row for row in rounds if not row["current"]]
     with (output / "summary.csv").open("w", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=["configuration", "split", "mean_jaccard", "questions", "zero_score_count", "artifact_sha256"])
+        writer = csv.DictWriter(stream, fieldnames=["configuration", "split", "mean_jaccard", "questions", "zero_score_count",
+                                                    "artifact_sha256", "round", "current", "package_hash", "configuration_id"],
+                                extrasaction="ignore")
         writer.writeheader()
-        writer.writerows(results)
+        writer.writerows([{"split": "public", **row} for row in table])
     markdown = "| Configuration | Split | Mean Jaccard | Questions | Zero scores |\n| --- | --- | ---: | ---: | ---: |\n"
     markdown += "".join(f"| {r['configuration']} | {r['split']} | {r['mean_jaccard']:.6f} | {r['questions']} | {r['zero_score_count']} |\n" for r in results)
-    (output / "summary.md").write_text("External corramr labels, unverified; local evaluation.\n\n" + markdown)
+    (output / "summary.md").write_text("External corramr labels, unverified; local evaluation.\n\n" + markdown + rounds_markdown(rounds, incomplete_history(output)))
     pipeline = read(package["pipeline_config"])
     cost = cost_report(package, pipeline)
     write(output / "cost-latency.json", cost)

@@ -16,6 +16,7 @@ from decimal import Decimal
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import shutil
 import sqlite3
 import sys
 import time
@@ -24,6 +25,7 @@ from hackapizza.cache import digest
 from hackapizza.budget import BudgetError
 from hackapizza.entities import load_mapping
 from hackapizza.eval.scorer import GT_URL, PROVENANCE, config_hash, evaluate, freeze, log_attempt, split_manifest, read_submission
+from hackapizza.eval.history import HISTORY_DIR, archive_public_round, current_round_number
 from hackapizza.eval.replay import execution_file_key, execution_files, verify_score
 from hackapizza.ingest.sources import sha256
 from hackapizza.ingest.sources import load_distances
@@ -105,6 +107,8 @@ def load_package(value):
     names = [item["name"] for item in package["configurations"]]
     if len(names) != len(set(names)) or any(not name.replace("_", "").isalnum() for name in names):
         raise ValueError("Configuration names must be unique simple identifiers")
+    if HISTORY_DIR in names:
+        raise ValueError(f"Configuration name {HISTORY_DIR!r} is reserved for archived Public rounds")
     if package["configurations"][0].get("variant") != "original":
         raise ValueError("Original baseline must be first")
     validate_configurations(package)
@@ -515,10 +519,27 @@ def score(package, configuration, submission, split, frozen=None, *, ground_trut
         mask = {int(row): usage for row, usage in frozen["question_mask"].items()}
         ground_truth = verified_private_corpus(package, batch, mask)
     ATTEMPT_PHASE.set("evaluation")
-    result = evaluate(submission, ground_truth if ground_truth is not None else path(package["ground_truth"]), split, config, out,
-                      path(package["registry"]), taxonomy=path(package["taxonomy"]), allowed=allowed,
-                      expected_row_ids=set(package["question_policy"]["expected_row_ids"]) if frozen else set(questions(package)[0]),
-                      attempt_log=path(package["artifact_dir"]) / "attempts.jsonl")
+    final = out
+    scratch = None
+    if split == "public":  # Private paths are recorded in the registry and stay direct.
+        # Score into a scratch directory and publish with renames, the statistics sidecar last,
+        # so an interruption leaves at worst a score without a sidecar (detectable), never a mismatched pair.
+        final.parent.mkdir(parents=True, exist_ok=True)
+        scratch = Path(tempfile.mkdtemp(prefix=".public-", suffix=".partial", dir=final.parent))
+        out = scratch / final.name
+    try:
+        result = evaluate(submission, ground_truth if ground_truth is not None else path(package["ground_truth"]), split, config, out,
+                          path(package["registry"]), taxonomy=path(package["taxonomy"]), allowed=allowed,
+                          expected_row_ids=set(package["question_policy"]["expected_row_ids"]) if frozen else set(questions(package)[0]),
+                          attempt_log=path(package["artifact_dir"]) / "attempts.jsonl")
+        if scratch is not None:
+            final.with_name(f"{split}.replay.json").unlink(missing_ok=True)  # a stale sidecar must not vouch for new bytes
+            for suffix in (".csv", ".md", ".json"):
+                os.replace(out.with_suffix(suffix), final.with_suffix(suffix))
+            out = final
+    finally:
+        if scratch is not None:
+            shutil.rmtree(scratch, ignore_errors=True)
     # Sufficient statistics reproduce completed scores without storing expected IDs.
     counts = []
     for row in result["rows"]:
@@ -722,6 +743,21 @@ def completed_private(package, entry, binding):
     return True
 
 
+def archive_public(package, configuration_name=None, *, round_number=None):
+    """Preserve prior Public artifacts before a new run overwrites them.
+
+    History is evidence only: freeze, winner selection and Private read the
+    per-configuration artifacts of the current round and never this archive.
+    ``round_number`` keeps the configurations of one run in the same round when
+    they are archived one at a time, each just before its own score() writes.
+    """
+    assert_generation_open(package)
+    selected = [c for c in package["configurations"] if configuration_name in (None, c["name"])]
+    return archive_public_round(path(package["artifact_dir"]), [c["name"] for c in selected],
+                                keep_in_place=tuple(c["name"] for c in selected if c["variant"] == "original"),
+                                round_number=round_number)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["preflight", "pilot", "public", "freeze", "private_predictions", "private"])
@@ -761,11 +797,15 @@ def run_command(package, args):
         if path(package["artifact_dir"]).joinpath("frozen.json").exists():
             raise ValueError("Public tuning is closed after package freeze")
         selected = {row for row in qs if mask[row] == "public"}
+        assert_generation_open(package)
+        run_round = current_round_number(path(package["artifact_dir"]))
         for configuration in package["configurations"]:
             if args.configuration and configuration["name"] != args.configuration:
                 continue
             submission = generate(package, configuration, selected=selected, online=args.online)
             if args.command == "public":
+                # Archive only now: a failed generation leaves this configuration's prior artifacts in place.
+                archive_public(package, configuration["name"], round_number=run_round)
                 score(package, configuration, submission, "public")
                 if configuration["variant"] != "original":
                     snapshot = submission.with_name("public-predictions.csv")

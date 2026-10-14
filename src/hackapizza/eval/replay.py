@@ -13,6 +13,7 @@ from pathlib import Path
 import time
 
 from hackapizza.cache import digest
+from hackapizza.eval.history import current_round_number, development_rounds, incomplete_history, verify_history
 from hackapizza.eval.scorer import config_hash, read_submission
 from hackapizza.entities import load_mapping
 from hackapizza.ingest.sources import sha256
@@ -456,11 +457,33 @@ def replay(package_path, *, root=None, require_predictions=False, artifact_dir=N
             summaries.append({"configuration": name, "split": split, "mean_jaccard": mean,
                               "questions": artifact["question_count"], "zero_score_count": artifact["zero_score_count"],
                               "artifact_sha256": sha256(score_path)})
-    if read(output / "summary.json")["results"] != summaries:
+    summary = read(output / "summary.json")
+    if summary["results"] != summaries:
         raise ValueError("Summary disagrees with score artifacts")
+    # Archived Public rounds are evidence only: verified without labels, never used below.
+    public_ids = {int(i) for i, value in common_mask.items() if value == "public"}
+    flagged = []
+    verify_history(output, public_ids, verify_score, config_hash, label_identity, incomplete=flagged)
+    rounds = development_rounds(output, list(entries))
+    if summary.get("development_rounds") != rounds or summary.get("incomplete_history", []) != incomplete_history(output):
+        raise ValueError("Development rounds disagree with preserved Public artifacts")
     with (output / "summary.csv").open(newline="") as stream:
-        if list(csv.DictReader(stream)) != [{k: str(v) for k, v in row.items()} for row in summaries]:
-            raise ValueError("CSV summary disagrees with scores")
+        table = list(csv.DictReader(stream))
+    base = ("configuration", "split", "mean_jaccard", "questions", "zero_score_count", "artifact_sha256")
+    archived = ("round", "configuration", "mean_jaccard", "questions", "zero_score_count",
+                "package_hash", "configuration_id", "artifact_sha256")
+    if any(row.get("current") not in {"True", "False"} for row in table):
+        raise ValueError("CSV summary disagrees with scores")
+    current = [row for row in table if row["current"] == "True"]
+    try:
+        csv_matches = ([{k: row[k] for k in base} for row in current] == [{k: str(v) for k, v in row.items()} for row in summaries]
+                       and all(row["round"] == str(current_round_number(output)) for row in current)
+                       and [{k: row[k] for k in archived} for row in table if row["current"] == "False"]
+                       == [{k: str(r[k]) for k in archived} for r in rounds if not r["current"]])
+    except KeyError as error:
+        raise ValueError(f"CSV summary lacks column {error}") from None
+    if not csv_matches:
+        raise ValueError("CSV summary disagrees with scores")
     expected_public = {r["name"]: r["mean_jaccard"] for r in verified if r["split"] == "public"}
     preference = {"structured": 0, "structured_fallback": 1, "hybrid": 2, "vector": 3}
     if not set(preference) <= set(entries):
@@ -483,6 +506,6 @@ def replay(package_path, *, root=None, require_predictions=False, artifact_dir=N
         if list(csv.DictReader(stream)) != question_metrics_csv_rows(metrics["rows"]):
             raise ValueError("CSV question metrics differ")
     return {"question_metrics": metrics["configurations"], "verified": verified, "provider_calls": 0, "incremental_cost_usd": 0, "labels_read": False,
-            "mode": "completed artifact integrity replay", "local_predictions_checked": require_predictions,
+            "incomplete_history": flagged, "mode": "completed artifact integrity replay", "local_predictions_checked": require_predictions,
             "disk_replay_wall_seconds": time.perf_counter() - started,
             "limitation": "Integer statistics checked; no independent label rescore, signature, or absent cache verification"}

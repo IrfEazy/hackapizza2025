@@ -510,6 +510,151 @@ class ExperimentTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Source bytes"):
                 runner.main(["private", "--package", str(self.root / "package.json")])
 
+    def history(self, number=1):
+        return self.root / "artifacts/history" / f"public-round-{number}"
+
+    def test_public_round_is_archived_before_overwrite_with_incrementing_numbers(self):
+        self.prepare_five_public()
+        runner.write_json(self.root / "artifacts/summary.json", {"results": [], "marker": "round-one"})
+        first = runner.archive_public(self.package)
+        self.assertEqual(first, self.history(1))
+        for name in ("original", "vector", "hybrid", "structured", "structured_fallback"):
+            for suffix in (".json", ".replay.json", ".csv", ".md"):
+                self.assertTrue((self.history(1) / name / f"public{suffix}").is_file())
+        self.assertIn("round-one", (self.history(1) / "summary.json").read_text())
+        # Superseded variants are moved; the immutable baseline stays current.
+        self.assertFalse((self.root / "artifacts/vector/public.json").exists())
+        self.assertTrue((self.root / "artifacts/original/public.json").exists())
+        self.assertEqual(json.loads((self.history(1) / "round.json").read_text())["round"], 1)
+        # A changed package yields different proof files, hence the next round, including the baseline.
+        self.package["round_note"] = "second"
+        self.prepare_public_artifacts(self.package)
+        self.assertEqual(runner.archive_public(self.package), self.history(2))
+        self.assertIn("original", json.loads((self.history(2) / "round.json").read_text())["configurations"])
+        self.assertEqual(sorted(entry.name for entry in (self.root / "artifacts/history").iterdir()),
+                         ["public-round-1", "public-round-2"])
+
+    def test_unchanged_artifacts_are_not_archived_twice(self):
+        self.prepare_five_public()
+        self.assertEqual(runner.archive_public(self.package), self.history(1))
+        self.prepare_public_artifacts(self.package)  # identical regeneration
+        self.assertIsNone(runner.archive_public(self.package))
+        self.assertFalse(self.history(2).exists())
+        # Crash recovery: a copy already preserved is not duplicated, and variants are cleared for the new run.
+        self.assertFalse((self.root / "artifacts/vector/public.json").exists())
+        self.assertTrue((self.root / "artifacts/original/public.json").exists())
+        self.assertFalse(list((self.root / "artifacts/history").glob(".*")))
+
+    def test_nothing_to_archive_creates_no_round(self):
+        self.assertIsNone(runner.archive_public(self.package))
+        self.assertFalse((self.root / "artifacts/history").exists())
+
+    def test_single_configuration_run_archives_only_that_configuration(self):
+        self.prepare_five_public()
+        runner.archive_public(self.package, "vector")
+        self.assertEqual(sorted(entry.name for entry in self.history(1).iterdir() if entry.is_dir()), ["vector"])
+        self.assertTrue((self.root / "artifacts/hybrid/public.json").exists())
+
+    def test_public_command_archives_each_configuration_after_generation_before_its_score(self):
+        from argparse import Namespace
+        self.prepare_five_public()
+        events = []
+        def generate(package, configuration, **kwargs):
+            # Generation has not archived (or removed) anything of its own configuration yet.
+            events.append(("generate", configuration["name"],
+                           (self.root / "artifacts" / configuration["name"] / "public.json").is_file()))
+            return self.write(f".cache/experiments/{configuration['name']}/predictions.csv", "row_id,result\n1,1\n2,1\n")
+        def score(package, configuration, *args, **kwargs):
+            events.append(("score", configuration["name"], (self.history(1) / configuration["name"] / "public.json").is_file()))
+        with patch.object(runner, "generate", side_effect=generate), patch.object(runner, "score", side_effect=score):
+            runner.run_command(self.package, Namespace(command="public", online=False, configuration=None))
+        self.assertEqual([event for event in events if event[0] == "generate" and not event[2]], [])
+        self.assertEqual([event for event in events if event[0] == "score" and not event[2]], [])
+        self.assertEqual(len([event for event in events if event[0] == "score"]), 5)
+        self.assertEqual(sorted(entry.name for entry in (self.root / "artifacts/history").iterdir()), ["public-round-1"])
+        self.write("artifacts/frozen.json", "{}")
+        with patch.object(runner, "generate", side_effect=AssertionError("generation")):
+            with self.assertRaisesRegex(ValueError, "closed"):
+                runner.run_command(self.package, Namespace(command="public", online=False, configuration=None))
+        self.assertFalse(self.history(2).exists())
+
+    def test_failed_generation_keeps_unprocessed_configurations_current_and_round_numbering(self):
+        from argparse import Namespace
+        self.prepare_five_public()
+        def generate(package, configuration, **kwargs):
+            if configuration["name"] == "hybrid":
+                raise BudgetError("synthetic offline cache miss")
+            return self.write(f".cache/experiments/{configuration['name']}/predictions.csv", "row_id,result\n1,1\n2,1\n")
+        with patch.object(runner, "generate", side_effect=generate), patch.object(runner, "score"):
+            with self.assertRaises(BudgetError):
+                runner.run_command(self.package, Namespace(command="public", online=False, configuration=None))
+        # original and vector were archived into one round; the failing and later configurations stay current.
+        self.assertEqual(sorted(entry.name for entry in self.history(1).iterdir() if entry.is_dir()), ["original", "vector"])
+        for name in ("hybrid", "structured", "structured_fallback"):
+            self.assertTrue((self.root / "artifacts" / name / "public.json").is_file())
+        self.assertFalse(self.history(2).exists())
+
+    def test_half_written_score_pair_is_archived_flagged_incomplete(self):
+        self.prepare_five_public()
+        (self.root / "artifacts/vector/public.replay.json").unlink()
+        stale = self.root / "artifacts/hybrid/public.replay.json"
+        statistics = json.loads(stale.read_text())
+        statistics["score_artifact_sha256"] = "f" * 64
+        stale.write_text(json.dumps(statistics))
+        runner.archive_public(self.package)
+        manifest = json.loads((self.history(1) / "round.json").read_text())
+        self.assertEqual(sorted(manifest["incomplete"]), ["hybrid", "vector"])
+        self.assertTrue((self.history(1) / "vector/public.json").is_file())
+        self.assertTrue((self.history(1) / "structured/public.replay.json").is_file())
+
+    def test_public_errors_difference_alone_does_not_rearchive(self):
+        self.prepare_five_public()
+        self.assertEqual(runner.archive_public(self.package), self.history(1))
+        self.prepare_public_artifacts(self.package)
+        self.write("artifacts/vector/public-errors.json", "{\"changed\": true}")
+        self.write("artifacts/hybrid/public-errors.json", "{}")
+        self.assertIsNone(runner.archive_public(self.package))
+        self.assertFalse(self.history(2).exists())
+
+    def test_history_is_a_reserved_configuration_name(self):
+        self.package["configurations"].append({"name": "history", "variant": "vector"})
+        path = self.write("reserved.json", json.dumps(self.package))
+        with self.assertRaisesRegex(ValueError, "reserved"):
+            runner.load_package(path)
+
+    def test_public_score_is_published_atomically_with_sidecar_last(self):
+        self.prepare_five_public()
+        configuration = self.package["configurations"][0]
+        directory = self.root / "artifacts/original"
+        before = {name: (directory / name).read_bytes() for name in ("public.json", "public.replay.json")}
+        with patch.object(runner, "evaluate", side_effect=RuntimeError("synthetic interruption")):
+            with self.assertRaises(RuntimeError):
+                runner.score(self.package, configuration, self.root / "submission.csv", "public")
+        self.assertEqual({name: (directory / name).read_bytes() for name in before}, before)
+        self.assertFalse(list(directory.glob(".*")))
+        runner.score(self.package, configuration, self.root / "submission.csv", "public")
+        sidecar = json.loads((directory / "public.replay.json").read_text())
+        self.assertEqual(sidecar["score_artifact_sha256"], sha256(directory / "public.json"))
+        self.assertFalse(list(directory.glob(".*")))
+
+    def test_freeze_ignores_history_and_needs_current_round_artifacts(self):
+        self.prepare_five_public()
+        runner.archive_public(self.package)
+        # Superseded variants are history only; the current round is incomplete.
+        with self.assertRaises((ValueError, FileNotFoundError)):
+            runner.freeze_package(self.package)
+        self.assertFalse((self.root / "artifacts/frozen.json").exists())
+        # Even a (tampered) superior historical score cannot influence the winner.
+        tampered = self.history(1) / "vector/public.json"
+        artifact = json.loads(tampered.read_text())
+        artifact["mean_jaccard"] = 5.0
+        tampered.write_text(json.dumps(artifact))
+        self.prepare_public_artifacts(self.package)
+        recorded = json.loads(runner.freeze_package(self.package).read_text())
+        self.assertEqual(recorded["selected_winner"], "structured")
+        self.assertEqual(max(recorded["public_scores"].values()), 1.0)
+        self.assertNotIn("history", json.dumps(recorded["corpus_provenance"]))
+
     def test_pilot_exact_reserve_rejects_before_credential_or_transport(self):
         gateway = self.gateway(False, lambda *args: self.fail("Transport reached"))
         guarded = runner.PilotGateway(gateway, {"allowance_usd": "0.10",

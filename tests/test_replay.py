@@ -1,5 +1,6 @@
 """Synthetic end-to-end protocol and corruption regressions; no benchmark labels."""
 import copy
+import csv
 import json
 import os
 from pathlib import Path
@@ -382,3 +383,157 @@ def test_seal_preserves_manual_annotations_and_refuses_later_changes(fixture):
     with pytest.raises(ValueError, match="bundle changed"):
         reporter.main(["--package", str(package_path), "--seal"])
     assert (fixture.root / "artifacts/bundle.json").read_bytes() == sealed
+
+
+def prior_round(case):
+    """Run a complete earlier Public round, then change the package so the next round differs."""
+    case.package["configurations"] = [{"name": name, "variant": name} for name in
+            ("original", "vector", "hybrid", "structured", "structured_fallback")]
+    case.sync_policy()
+    case.write("labels.csv", "row_id,result,Usage\n1,1,Public\n2,1,Private\n")
+    package_path = case.write("package.json", json.dumps(case.package))
+    with patch.object(runner, "prepare_assets", return_value=(None, {"dish": 1}, None, None)), \
+            patch.object(runner, "answer_question", side_effect=dummy_answer):
+        runner.main(["public", "--package", str(package_path)])
+    case.package["round_note"] = "second Public round"
+    shutil.rmtree(case.root / ".cache")  # fresh checkpoint directory for changed inputs
+
+
+def test_history_listed_in_summaries_and_replays_without_labels(fixture):
+    prior_round(fixture)
+    package_path = bundle(fixture)
+    history = fixture.root / "artifacts/history/public-round-1"
+    assert (history / "vector/public.json").is_file() and (history / "original/public.json").is_file()
+    summary = json.loads((fixture.root / "artifacts/summary.json").read_text())
+    rounds = summary["development_rounds"]
+    assert [(r["round"], r["current"]) for r in rounds] == [(1, False)] * 5 + [(2, True)] * 5
+    assert all(len(r["package_hash"]) == 64 and len(r["configuration_id"]) == 64 for r in rounds)
+    assert len({r["package_hash"] for r in rounds if r["round"] == 1}) == 1
+    assert {r["package_hash"] for r in rounds if r["round"] == 1} != {r["package_hash"] for r in rounds if r["round"] == 2}
+    with (fixture.root / "artifacts/summary.csv").open(newline="") as stream:
+        table = list(csv.DictReader(stream))
+    assert len(table) == 15 and sum(row["current"] == "True" for row in table) == 10
+    assert {row["round"] for row in table if row["current"] == "False"} == {"1"}
+    markdown = (fixture.root / "artifacts/summary.md").read_text()
+    assert "Public development rounds" in markdown and "2 (current)" in markdown
+    # Freeze considered the current round only.
+    frozen = json.loads((fixture.root / "artifacts/frozen.json").read_text())
+    assert set(frozen["public_scores"]) == {"original", "vector", "hybrid", "structured", "structured_fallback"}
+    (fixture.root / "labels.csv").unlink()
+    assert replay(package_path, root=fixture.root)["labels_read"] is False
+
+
+@pytest.mark.parametrize("damage", ["score", "statistics", "csv", "summary", "orphan_row"])
+def test_history_corruption_rejected_even_after_reseal(fixture, damage):
+    prior_round(fixture)
+    package_path = bundle(fixture)
+    history = fixture.root / "artifacts/history/public-round-1/hybrid"
+    if damage == "score":
+        artifact = json.loads((history / "public.json").read_text())
+        artifact["zero_score_count"] = 7
+        (history / "public.json").write_text(json.dumps(artifact))
+    elif damage == "statistics":
+        statistics = json.loads((history / "public.replay.json").read_text())
+        statistics["counts"][0]["union"] = 9
+        (history / "public.replay.json").write_text(json.dumps(statistics))
+    elif damage == "csv":
+        (history / "public.csv").write_text((history / "public.csv").read_text().replace("hybrid", "x", 1) + "9,9\n")
+    elif damage == "summary":
+        summary = json.loads((fixture.root / "artifacts/summary.json").read_text())
+        summary["development_rounds"][0]["mean_jaccard"] = 0.5
+        (fixture.root / "artifacts/summary.json").write_text(json.dumps(summary))
+    else:
+        table = (fixture.root / "artifacts/summary.csv").read_text().splitlines()
+        (fixture.root / "artifacts/summary.csv").write_text("\n".join(table[:-1]) + "\n")
+    reseal_for_semantic_test(fixture)
+    with pytest.raises(ValueError):
+        replay(package_path, root=fixture.root)
+
+
+def test_removed_history_is_detected_after_reseal(fixture):
+    prior_round(fixture)
+    package_path = bundle(fixture)
+    assert replay(package_path, root=fixture.root)["provider_calls"] == 0
+    shutil.rmtree(fixture.root / "artifacts/history")
+    seal = json.loads((fixture.root / "artifacts/bundle.json").read_text())
+    seal["files"] = {name: digest for name, digest in seal["files"].items() if not name.startswith("history/")}
+    fixture.write("artifacts/bundle.json", json.dumps(seal))
+    # Removing history leaves the summary listing it, which replay refuses to accept silently.
+    with pytest.raises(ValueError, match="Development rounds|CSV summary"):
+        replay(package_path, root=fixture.root)
+
+
+@pytest.mark.parametrize("damage", ["missing_sidecar", "stale_sidecar"])
+def test_half_written_pair_is_archived_as_incomplete_and_never_breaks_replay(fixture, damage):
+    prior_round(fixture)
+    sidecar = fixture.root / "artifacts/hybrid/public.replay.json"
+    if damage == "missing_sidecar":
+        sidecar.unlink()
+    else:
+        statistics = json.loads(sidecar.read_text())
+        statistics["score_artifact_sha256"] = "0" * 64
+        sidecar.write_text(json.dumps(statistics))
+    package_path = bundle(fixture)
+    history = fixture.root / "artifacts/history/public-round-1"
+    manifest = json.loads((history / "round.json").read_text())
+    assert manifest["incomplete"] == ["hybrid"] and "hybrid" in manifest["configurations"]
+    assert (history / "hybrid/public.json").is_file()
+    summary = json.loads((fixture.root / "artifacts/summary.json").read_text())
+    assert summary["incomplete_history"] == ["public-round-1/hybrid"]
+    # Never listed as a result of any round, so it cannot be a selection input.
+    assert [r["configuration"] for r in summary["development_rounds"] if r["round"] == 1] == [
+        "original", "vector", "structured", "structured_fallback"]
+    assert "public-round-1/hybrid" in (fixture.root / "artifacts/summary.md").read_text()
+    (fixture.root / "labels.csv").unlink()
+    result = replay(package_path, root=fixture.root)
+    assert result["incomplete_history"] == ["public-round-1/hybrid"]
+
+
+def test_incomplete_flag_must_be_truthful(fixture):
+    prior_round(fixture)
+    package_path = bundle(fixture)
+    history = fixture.root / "artifacts/history/public-round-1"
+    # A complete pair cannot be waved through by flagging it.
+    manifest = json.loads((history / "round.json").read_text())
+    manifest["incomplete"] = ["vector"]
+    (history / "round.json").write_text(json.dumps(manifest))
+    reseal_for_semantic_test(fixture)
+    with pytest.raises(ValueError, match="flag disagrees"):
+        replay(package_path, root=fixture.root)
+    # Nor can a broken pair hide without a flag.
+    manifest["incomplete"] = []
+    (history / "round.json").write_text(json.dumps(manifest))
+    (history / "vector/public.replay.json").unlink()
+    seal = json.loads((fixture.root / "artifacts/bundle.json").read_text())
+    del seal["files"]["history/public-round-1/vector/public.replay.json"]
+    fixture.write("artifacts/bundle.json", json.dumps(seal))
+    reseal_for_semantic_test(fixture)
+    with pytest.raises(ValueError, match="not flagged"):
+        replay(package_path, root=fixture.root)
+
+
+def test_summary_csv_without_current_column_is_a_value_error(fixture):
+    prior_round(fixture)
+    package_path = bundle(fixture)
+    with (fixture.root / "artifacts/summary.csv").open(newline="") as stream:
+        table = list(csv.DictReader(stream))
+    fields = [name for name in table[0] if name != "current"]
+    with (fixture.root / "artifacts/summary.csv").open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(table)
+    reseal_for_semantic_test(fixture)
+    with pytest.raises(ValueError, match="CSV summary"):
+        replay(package_path, root=fixture.root)
+
+
+def test_seal_ignores_leftover_partial_archive_directory(fixture):
+    prior_round(fixture)
+    leftover = fixture.root / "artifacts/history/.public-round-2.partial"
+    (leftover / "vector").mkdir(parents=True)
+    (leftover / "vector/public.json").write_text("{}")
+    (fixture.root / "artifacts/vector").mkdir(parents=True, exist_ok=True)
+    package_path = bundle(fixture)
+    seal = json.loads((fixture.root / "artifacts/bundle.json").read_text())
+    assert not [name for name in seal["files"] if ".partial" in name]
+    assert replay(package_path, root=fixture.root)["provider_calls"] == 0
