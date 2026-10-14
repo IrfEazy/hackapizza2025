@@ -112,8 +112,10 @@ class ExtractionTests(unittest.TestCase):
             result = extract_corpus(manifest, {"d": 1}, gateway, Path(directory) / "extract.json")
         self.assertEqual(len(gateway.requests), 1)
         retained = result["menus"][0]["value"]["dishes"][0]
-        self.assertEqual(retained["ingredients"], [])
-        self.assertEqual(retained["techniques"], [])
+        # Malformed records are rejected per fact; the source section alone
+        # still supports the names, with exact source evidence.
+        self.assertEqual([(f["name"], f["quote"]) for f in retained["ingredients"]], [("A", "A")])
+        self.assertEqual([(f["name"], f["count"]) for f in retained["techniques"]], [("T", 1)])
         self.assertFalse(retained["ingredients_complete"])
         self.assertEqual(result["calls"][0]["cost_usd"], "0.002154")
         errors = [{"location": item["location"], "type": item["reason"]} for item in result["failures"]]
@@ -153,17 +155,22 @@ class ExtractionTests(unittest.TestCase):
         self.assertEqual(replay["config"]["prompt_version"], PROMPT_VERSION)
         self.assertEqual(replay["config"]["schema_hashes"]["Menu"], digest(request["response_format"]["json_schema"]["schema"]))
 
-    def test_native_schema_does_not_bypass_exact_evidence_validation(self):
+    def test_provider_quotes_never_become_evidence(self):
         invented = json.loads(json.dumps(MENU_FIXTURE))
         invented["dishes"][0]["ingredients"][0]["quote"] = "fabricated A"
+        invented["dishes"][0]["ingredients"].append({"name": "B", "quantity": None, "unit": None, "quote": "B"})
         gateway = FixtureGateway(invented)
         manifest = {"documents": [{"source": "Menu/fixture.pdf", "source_sha256": "hash",
                                   "pages": [{"page": 1, "text": "R D A T"}]}]}
         with tempfile.TemporaryDirectory() as directory:
             result = extract_corpus(manifest, {"d": 1}, gateway, Path(directory) / "extract.json")
         retained = result["menus"][0]["value"]["dishes"][0]
-        self.assertEqual(retained["ingredients"], [])
+        # A is in the dish section, so it is kept with the source span, never the invented quote.
+        self.assertEqual([(f["name"], f["quote"]) for f in retained["ingredients"]], [("A", "A")])
+        self.assertEqual(retained["ingredients"][0]["evidence"], [{"page": 1, "span": [4, 5], "text": "A"}])
         self.assertEqual(len(retained["techniques"]), 1)
+        self.assertNotIn("fabricated", json.dumps(result["menus"]))
+        self.assertEqual(result["rejection_counts"], {"term_not_in_vocabulary": 1})
         self.assertEqual(result["failures"][0]["error_type"], "RejectedFact")
         self.assertEqual(len(result["calls"]), 1)
 

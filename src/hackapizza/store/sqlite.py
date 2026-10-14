@@ -6,7 +6,7 @@ from hackapizza.entities import normalize_name
 from hackapizza.cache import digest
 from hackapizza.extract.schema import VALIDATION_VERSION
 
-STORE_VERSION = "three-valued-v3"
+STORE_VERSION = "section-facts-v4"
 
 SCHEMA = """
 CREATE TABLE metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL);
@@ -22,6 +22,8 @@ CREATE TABLE licences(restaurant_id INTEGER,name TEXT,grade INTEGER,quote TEXT);
 CREATE TABLE dietary(dish_id INTEGER,name TEXT);
 CREATE TABLE rules(kind TEXT,subject TEXT,value TEXT,grade INTEGER,amount REAL,unit TEXT,source TEXT,source_sha256 TEXT,quote TEXT);
 CREATE TABLE distances(origin TEXT,destination TEXT,distance INTEGER,PRIMARY KEY(origin,destination));
+CREATE TABLE fact_spans(dish_id INTEGER,kind TEXT,name TEXT,source TEXT,source_sha256 TEXT,page INTEGER,span_start INTEGER,span_end INTEGER,text TEXT,proposed INTEGER);
+CREATE TABLE vocabulary(kind TEXT,name TEXT,origins TEXT,PRIMARY KEY(kind,name));
 """
 
 
@@ -69,8 +71,20 @@ def build_store(extraction: dict, distances: dict, out: Path, *, mapping: dict |
                     existing = connection.execute("SELECT * FROM techniques WHERE dish_id=? AND name=?", values[:2]).fetchone()
                     if existing != values:
                         connection.execute("INSERT INTO techniques VALUES (?,?,?,?)", values)
+                # Section-anchored facts carry every source span of their term.
+                for kind, facts in (("ingredient", dish["ingredients"]), ("technique", dish["techniques"])):
+                    for fact in facts:
+                        for location in fact.get("evidence", []):
+                            start, end = location.get("span") or location["document_span"]
+                            connection.execute("INSERT INTO fact_spans VALUES (?,?,?,?,?,?,?,?,?,?)", (
+                                dish_id, kind, normalize_name(fact["name"]), record["source"], record["source_sha256"],
+                                location.get("page"), start, end, location.get("text", fact["quote"]),
+                                int(bool(fact.get("proposed")))))
                 for label in dish["dietary_labels"]:
                     connection.execute("INSERT INTO dietary VALUES (?,?)", (dish_id, normalize_name(label)))
+        vocabulary = extraction.get("vocabulary", {}).get("terms", [])
+        connection.executemany("INSERT OR IGNORE INTO vocabulary VALUES (?,?,?)", [
+            (term["kind"], normalize_name(term["name"]), json.dumps(term.get("origins", []))) for term in vocabulary])
         for record in extraction["rules"]:
             for coverage in record["value"].get("coverage", []):
                 connection.execute("INSERT INTO coverage VALUES (?,?,?,?,?)", (coverage["kind"], normalize_name(coverage["subject"]), record["source"], record["source_sha256"], coverage["quote"]))

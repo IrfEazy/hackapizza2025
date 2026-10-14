@@ -121,7 +121,7 @@ class ValidatedMenu(StrictModel):
     dishes: list[Dish] = Field(default_factory=list)
 
 
-VALIDATION_VERSION = "source-fact-salvage-v4"
+VALIDATION_VERSION = "section-gazetteer-v5"
 
 
 def salvage_menu(raw: dict, source_text: str, mapping: dict) -> tuple[ValidatedMenu, list[dict]]:
