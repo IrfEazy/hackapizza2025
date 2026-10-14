@@ -1,0 +1,25 @@
+# Implementation decisions
+
+- Human mandate: continue autonomously through Phases 1–3, with only explicitly reserved actions escalated; this avoids artificial phase approval gates.
+- PM scope: use SQLite, validated extraction, four requested Public ablations and an evidence CLI; preserve the baseline-versus-structured comparison before optional model-size work.
+- Provider: OpenAI only through `OPENAI_API_KEY`, exact configured live-list model IDs and a €10 hard cap; no other credential is needed by the new package.
+- Holdout: score Public during development, preregister all requested configurations before Private, and persist `private_started` before label access; Private replay returns an unchanged stored artifact.
+- Labels: runtime-download corramr ground truth into `.local/`, record its SHA-256 and normalized mapping equality, and attribute unverified provenance; do not vendor answers.
+- Entity matching: normalize NFC and curly apostrophes with collision checks, preserving accents and refusing nearest-name guesses; ID 93 is tested.
+- Original state: retain the unchanged submission fingerprint and archive exact cleaned notebook bytes with one explanatory header; historical model, generation cost and latency remain unknown.
+- Data: keep source documents in place, retain untracked historical opaque indexes locally, and build new indexes under ignored local storage; never deserialize the old pickles.
+- Parsers: use local PDF/HTML/DOCX extraction with source/page hashes and explicit empty/error statuses; parsing success does not prove layout or semantic fidelity.
+- Verification: package tests run offline without the Gitleaks executable; security checks run separately with the pinned scanner, matching the separate CI security job.
+
+
+- Shared budget: one canonical repository ledger covers stages, retries and configurations regardless of cache directory. The protective USD 5 cap and conversion reserve are configured beneath the human €10 cap; uncertain provider usage consumes conservative reserved exposure.
+- Extraction validation: PM approved seed 20250119, nine source-only dish annotations from three list-format menus before inspecting outputs. This narrow sample cannot establish whole-corpus quality, prose-only extraction or legal-rule correctness; no benchmark answers enter that gold data.
+- Conservative QA: unsupported or unproven exclusions/licence/legal predicates abstain rather than treating missing extraction as proof. The named fallback variant currently retains abstention for unsupported plans: deterministic retrieval proof is not implemented, and generic quotes cannot manufacture legal compliance. Supported partial results preserve unresolved candidates.
+- Comparison protocol: complete the four requested Public ablations, freeze all requested baselines and the selected winner before Private, and protect those comparisons before optional model-size work. The current runner configuration disables optional larger-model dispatch; any future experiment needs a separately reviewed protocol revision within the remaining shared cap.
+- Fresh-clone audit: preserve the immutable historical 53-file snapshot. Declare exactly seven allowed-absent regenerable files in audit policy; hash-check retained copies, fail on missing/changed original sources, and never deserialize historical indexes.
+- Reproduction boundary: portable score artifacts can be verified without runtime labels; full LLM replay needs matching ignored local caches. Final native CLI replay commands and timing evidence await runner verification.
+- Documentation: no assumed licence for competition data or code. Source/label redistribution terms and owner code-licence choice remain open; no LICENSE is created by inference.
+
+- Standing human commit authorization, applicable every session: commit completed, verified work progressively without asking. Messages must be exactly one line, `type(scope): summary`, with no signature, signoff, coauthor trailer or other footer. This grants no push or historical rewrite authorization; coordinate the shared index during parallel work. Preserve the existing security commit message as history pending the human-controlled cleanup plan.
+
+- Cached menu salvage: PM approved deterministic validation of retained native v3 responses before Public experiments, with no paid extraction retry. The paid prompt, native Menu/Rules schemas and request configuration remain unchanged; derived output format 3 binds `source-fact-salvage-v1` separately. Trust dish identity and literal evidence within its own section/sentence before retaining facts; reject cross-dish references, bind quantities/multiplicity to their named fact and licence grades to an explicit chef-holder clause, reject unsupported siblings/descendants, clear unsupported optional values and lower affected completeness. Unsupported header evidence becomes null metadata, with no placeholder entity. Rules retain their strict document validator; menu salvage is not legal-rule validation.
