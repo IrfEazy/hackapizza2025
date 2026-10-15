@@ -30,7 +30,7 @@ from hackapizza.eval.replay import execution_file_key, execution_files, verify_s
 from hackapizza.ingest.sources import sha256
 from hackapizza.ingest.sources import load_distances
 from hackapizza.extract.pipeline import extract_corpus
-from hackapizza.qa.pipeline import PLAN_VERSION, answer_question, gateway_from, prepare_assets
+from hackapizza.qa.pipeline import EXTRACTION_PIPELINE_VERSION, answer_question, gateway_from, prepare_assets
 from hackapizza.qa.retrieval import RETRIEVAL_VERSION, build_index, embed, make_chunks
 from hackapizza.qa.repair import repair_policy_path
 from hackapizza.store.sqlite import build_store, connect_readonly
@@ -256,7 +256,7 @@ def preflight(package):
     # intentional PreflightOnly marker; the incomplete object stays isolated.
     extraction = extract_corpus(manifest, mapping, gateway, ignored,
                    config={"chat_model": pipeline.get("chat_model", gateway.config["default_chat_model"]),
-                           "pipeline_version": PLAN_VERSION})
+                           "pipeline_version": EXTRACTION_PIPELINE_VERSION})
     chunks = make_chunks(manifest)
     for start in range(0, len(chunks), 32):
         try:
@@ -313,7 +313,7 @@ def pilot(package, online=False, configuration_name=None):
         # Identical extraction request config enables full-corpus document cache reuse.
         extraction = extract_corpus(manifest, mapping, gateway, out / "extraction.json",
                          config={"chat_model": pipeline.get("chat_model", gateway.config["default_chat_model"]),
-                                 "pipeline_version": PLAN_VERSION})
+                                 "pipeline_version": EXTRACTION_PIPELINE_VERSION})
         if len(extraction["menus"]) != 1 or not any(
                 dish.get("dish_id") is not None and (dish["ingredients"] or dish["techniques"])
                 for dish in extraction["menus"][0]["value"]["dishes"]):

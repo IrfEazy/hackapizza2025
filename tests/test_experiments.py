@@ -714,6 +714,46 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(failed["status"], "failed")
         self.assertEqual(failed["incremental_accounting"]["requests"], 0)
 
+    def test_extraction_identity_is_independent_of_planner_version_and_shared(self):
+        from hackapizza.qa import pipeline as qa_pipeline
+        self.package["pilot"] = {"local_dir": ".cache/pilot", "configuration": "vector", "allowance_usd": "0.10",
+                                   "stage_allowances_usd": {"extract": "0.06", "query_plan": "0.03"}}
+        self.write("ingested.json", json.dumps({"documents": [
+            {"source": "Menu/a.pdf", "source_sha256": "a" * 64, "pages": [{"page": 1, "text": "R P C dish ingredient"}]}]}))
+        self.write("data/Misc/Distanze.csv", ",P\nP,0\n")
+
+        def preflight_requests():
+            with patch.object(runner, "gateway_from", return_value=self.gateway(False, lambda *a: self.fail("Transport reached"))), \
+                    patch.object(runner, "make_chunks", return_value=[]):
+                report = runner.preflight(self.package)
+            return [(r["stage"], r["request_sha256"], r["config_hash"], r["verified_cache_hit"]) for r in report["requests"]
+                    if r["stage"] == "extract"]
+
+        before = preflight_requests()
+        self.assertTrue(before)
+        with patch.object(qa_pipeline, "PLAN_VERSION", "other-planner-version"):
+            self.assertEqual(preflight_requests(), before)
+
+        # Preflight, pilot and production preparation pass the identical extraction identity.
+        seen = []
+        def record(manifest, mapping, gateway, out, *, config=None, **kwargs):
+            seen.append(config["pipeline_version"])
+            raise RuntimeError("stop")
+        with patch.object(qa_pipeline, "PLAN_VERSION", "other-planner-version"), \
+                patch.object(runner, "gateway_from", return_value=self.gateway(False, lambda *a: self.fail("Transport reached"))), \
+                patch.object(runner, "extract_corpus", side_effect=record), \
+                patch.object(qa_pipeline, "extract_corpus", side_effect=record), \
+                patch.object(qa_pipeline, "project_path", side_effect=lambda value: self.root / value), \
+                patch.object(qa_pipeline, "gateway_from", return_value=self.gateway(False, lambda *a: self.fail("Transport reached"))):
+            for call in (lambda: runner.preflight(self.package), lambda: runner.pilot(self.package),
+                         lambda: qa_pipeline.prepare_assets(
+                             {"mapping": "mapping.json", "ingested": "ingested.json",
+                              "extraction": "absent-extraction.json", "models_config": "models.json"})):
+                with self.assertRaisesRegex(RuntimeError, "stop"):
+                    call()
+        self.assertEqual(seen, [qa_pipeline.EXTRACTION_PIPELINE_VERSION] * 3)
+        self.assertNotEqual(qa_pipeline.EXTRACTION_PIPELINE_VERSION, qa_pipeline.PLAN_VERSION)
+
 
 if __name__ == "__main__":
     unittest.main()

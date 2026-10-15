@@ -10,7 +10,7 @@
       "input_upper_bound_tokens": 9107,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.01005535",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -21,7 +21,7 @@
       "input_upper_bound_tokens": 10344,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.0101172",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -32,7 +32,7 @@
       "input_upper_bound_tokens": 26367,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.01091835",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -54,7 +54,7 @@
       "input_upper_bound_tokens": 15092,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.0103546",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -65,7 +65,7 @@
       "input_upper_bound_tokens": 14717,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.01033585",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -76,7 +76,7 @@
       "input_upper_bound_tokens": 27456,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.0109728",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -87,7 +87,7 @@
       "input_upper_bound_tokens": 32202,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.0112101",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -109,7 +109,7 @@
       "input_upper_bound_tokens": 19714,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.0105857",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -120,7 +120,7 @@
       "input_upper_bound_tokens": 26533,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.01092665",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -131,7 +131,7 @@
       "input_upper_bound_tokens": 28957,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.01104785",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -142,7 +142,7 @@
       "input_upper_bound_tokens": 29825,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.01109125",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -153,7 +153,7 @@
       "input_upper_bound_tokens": 33217,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.01126085",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -164,7 +164,7 @@
       "input_upper_bound_tokens": 30252,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.0111126",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -175,7 +175,7 @@
       "input_upper_bound_tokens": 29228,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.0110614",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -186,7 +186,7 @@
       "input_upper_bound_tokens": 27499,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.01097495",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -197,7 +197,7 @@
       "input_upper_bound_tokens": 19691,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.01058455",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -208,7 +208,7 @@
       "input_upper_bound_tokens": 30538,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.0111269",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -219,7 +219,7 @@
       "input_upper_bound_tokens": 31074,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.0111537",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -230,7 +230,7 @@
       "input_upper_bound_tokens": 28424,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.0110212",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -241,7 +241,7 @@
       "input_upper_bound_tokens": 30453,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.01112265",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -252,7 +252,7 @@
       "input_upper_bound_tokens": 27856,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.0109928",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -263,7 +263,7 @@
       "input_upper_bound_tokens": 25058,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.0108529",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -274,7 +274,7 @@
       "input_upper_bound_tokens": 31962,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.0111981",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -285,7 +285,7 @@
       "input_upper_bound_tokens": 30108,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.0111054",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -296,7 +296,7 @@
       "input_upper_bound_tokens": 32488,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.0112244",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -307,7 +307,7 @@
       "input_upper_bound_tokens": 30129,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.01110645",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -318,7 +318,7 @@
       "input_upper_bound_tokens": 14781,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.01033905",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -329,7 +329,7 @@
       "input_upper_bound_tokens": 27000,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.01095",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -340,7 +340,7 @@
       "input_upper_bound_tokens": 18891,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.01054455",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -351,7 +351,7 @@
       "input_upper_bound_tokens": 14929,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.01034645",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -362,7 +362,7 @@
       "input_upper_bound_tokens": 27557,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.01097785",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "extract",
@@ -373,14 +373,14 @@
       "input_upper_bound_tokens": 61212,
       "output_upper_bound_tokens": 24000,
       "reserve_upper_bound_usd": "0.0126606",
-      "verified_cache_hit": false
+      "verified_cache_hit": true
     },
     {
       "stage": "embedding",
       "endpoint": "embeddings",
       "model": "text-embedding-3-small",
       "request_sha256": "9a29016f6e88df5995bf4fb5a94b7719c6a20ab62c34ace74bfa2e9c130edb10",
-      "config_hash": "8d6900c3ed4303e06a69746f26a974552abf784cb2e0ff8192b7eaee3d17219b",
+      "config_hash": "55d47f3e853d6184b903d9891c19e9990be9abc81d25e805fae5b3faa059208e",
       "input_upper_bound_tokens": 45488,
       "output_upper_bound_tokens": 0,
       "reserve_upper_bound_usd": "0.00090976",
@@ -391,7 +391,7 @@
       "endpoint": "embeddings",
       "model": "text-embedding-3-small",
       "request_sha256": "334e913cfeddb82eb09856f14ed5fb9a5db83dfd7b3a07786158995dc9f8dada",
-      "config_hash": "8d6900c3ed4303e06a69746f26a974552abf784cb2e0ff8192b7eaee3d17219b",
+      "config_hash": "55d47f3e853d6184b903d9891c19e9990be9abc81d25e805fae5b3faa059208e",
       "input_upper_bound_tokens": 39516,
       "output_upper_bound_tokens": 0,
       "reserve_upper_bound_usd": "0.00079032",
@@ -402,7 +402,7 @@
       "endpoint": "embeddings",
       "model": "text-embedding-3-small",
       "request_sha256": "41b36581feb2a38f21bfe0a1ea2db971cb26c09c1bb124c6fe869041d96a22df",
-      "config_hash": "8d6900c3ed4303e06a69746f26a974552abf784cb2e0ff8192b7eaee3d17219b",
+      "config_hash": "55d47f3e853d6184b903d9891c19e9990be9abc81d25e805fae5b3faa059208e",
       "input_upper_bound_tokens": 38448,
       "output_upper_bound_tokens": 0,
       "reserve_upper_bound_usd": "0.00076896",
@@ -413,7 +413,7 @@
       "endpoint": "embeddings",
       "model": "text-embedding-3-small",
       "request_sha256": "43308242d1e6383804613dc6c59b2cb30c9bdf4101892e9861e31f40a9ae540e",
-      "config_hash": "8d6900c3ed4303e06a69746f26a974552abf784cb2e0ff8192b7eaee3d17219b",
+      "config_hash": "55d47f3e853d6184b903d9891c19e9990be9abc81d25e805fae5b3faa059208e",
       "input_upper_bound_tokens": 40653,
       "output_upper_bound_tokens": 0,
       "reserve_upper_bound_usd": "0.00081306",
@@ -424,7 +424,7 @@
       "endpoint": "embeddings",
       "model": "text-embedding-3-small",
       "request_sha256": "474713d2edc8aaad03fc03a7f5aaf7a3a9ef984a4e8002d04d47691b8c1ab1b0",
-      "config_hash": "8d6900c3ed4303e06a69746f26a974552abf784cb2e0ff8192b7eaee3d17219b",
+      "config_hash": "55d47f3e853d6184b903d9891c19e9990be9abc81d25e805fae5b3faa059208e",
       "input_upper_bound_tokens": 39713,
       "output_upper_bound_tokens": 0,
       "reserve_upper_bound_usd": "0.00079426",
@@ -435,7 +435,7 @@
       "endpoint": "embeddings",
       "model": "text-embedding-3-small",
       "request_sha256": "0a6ace49be6d4ee0d228b9fcbe6a43e2ea097708eb23a0465efa0ab1ab3e1133",
-      "config_hash": "8d6900c3ed4303e06a69746f26a974552abf784cb2e0ff8192b7eaee3d17219b",
+      "config_hash": "55d47f3e853d6184b903d9891c19e9990be9abc81d25e805fae5b3faa059208e",
       "input_upper_bound_tokens": 45404,
       "output_upper_bound_tokens": 0,
       "reserve_upper_bound_usd": "0.00090808",
@@ -446,7 +446,7 @@
       "endpoint": "embeddings",
       "model": "text-embedding-3-small",
       "request_sha256": "5e03bd6f09ec35ded9011b99fd067a357b66782e04c302e301f464e2d3227476",
-      "config_hash": "8d6900c3ed4303e06a69746f26a974552abf784cb2e0ff8192b7eaee3d17219b",
+      "config_hash": "55d47f3e853d6184b903d9891c19e9990be9abc81d25e805fae5b3faa059208e",
       "input_upper_bound_tokens": 45640,
       "output_upper_bound_tokens": 0,
       "reserve_upper_bound_usd": "0.0009128",
@@ -457,7 +457,7 @@
       "endpoint": "embeddings",
       "model": "text-embedding-3-small",
       "request_sha256": "4dd68de47acd93b1545f0805b39d920116bec677dd3048be4dc8ff56215b5643",
-      "config_hash": "8d6900c3ed4303e06a69746f26a974552abf784cb2e0ff8192b7eaee3d17219b",
+      "config_hash": "55d47f3e853d6184b903d9891c19e9990be9abc81d25e805fae5b3faa059208e",
       "input_upper_bound_tokens": 46699,
       "output_upper_bound_tokens": 0,
       "reserve_upper_bound_usd": "0.00093398",
@@ -468,7 +468,7 @@
       "endpoint": "embeddings",
       "model": "text-embedding-3-small",
       "request_sha256": "213fa069f200fbb06aaa3bc18ea8571622984a4391d33927fea20ac6980e075c",
-      "config_hash": "8d6900c3ed4303e06a69746f26a974552abf784cb2e0ff8192b7eaee3d17219b",
+      "config_hash": "55d47f3e853d6184b903d9891c19e9990be9abc81d25e805fae5b3faa059208e",
       "input_upper_bound_tokens": 42842,
       "output_upper_bound_tokens": 0,
       "reserve_upper_bound_usd": "0.00085684",
@@ -479,7 +479,7 @@
       "endpoint": "embeddings",
       "model": "text-embedding-3-small",
       "request_sha256": "efbb27b32ce24119b25c6e2830ec02f882ee67997b92f156fa665dbc4acb3d6f",
-      "config_hash": "8d6900c3ed4303e06a69746f26a974552abf784cb2e0ff8192b7eaee3d17219b",
+      "config_hash": "55d47f3e853d6184b903d9891c19e9990be9abc81d25e805fae5b3faa059208e",
       "input_upper_bound_tokens": 39748,
       "output_upper_bound_tokens": 0,
       "reserve_upper_bound_usd": "0.00079496",
@@ -490,7 +490,7 @@
       "endpoint": "embeddings",
       "model": "text-embedding-3-small",
       "request_sha256": "77a9a26bd5a68ccb5e75ee81c4bbe0d37299be8d46198028aa1552faa521b100",
-      "config_hash": "8d6900c3ed4303e06a69746f26a974552abf784cb2e0ff8192b7eaee3d17219b",
+      "config_hash": "55d47f3e853d6184b903d9891c19e9990be9abc81d25e805fae5b3faa059208e",
       "input_upper_bound_tokens": 42136,
       "output_upper_bound_tokens": 0,
       "reserve_upper_bound_usd": "0.00084272",
@@ -501,7 +501,7 @@
       "endpoint": "embeddings",
       "model": "text-embedding-3-small",
       "request_sha256": "44635294872cd7b0f85f3957f33dd17b282038fba40f70d4c9219ec358380a4d",
-      "config_hash": "8d6900c3ed4303e06a69746f26a974552abf784cb2e0ff8192b7eaee3d17219b",
+      "config_hash": "55d47f3e853d6184b903d9891c19e9990be9abc81d25e805fae5b3faa059208e",
       "input_upper_bound_tokens": 45466,
       "output_upper_bound_tokens": 0,
       "reserve_upper_bound_usd": "0.00090932",
@@ -512,7 +512,7 @@
       "endpoint": "embeddings",
       "model": "text-embedding-3-small",
       "request_sha256": "e544a1b5a4a5ffd9d1bda165c07981745c1f8ca4751f83f6d3aed74f28bf8dde",
-      "config_hash": "8d6900c3ed4303e06a69746f26a974552abf784cb2e0ff8192b7eaee3d17219b",
+      "config_hash": "55d47f3e853d6184b903d9891c19e9990be9abc81d25e805fae5b3faa059208e",
       "input_upper_bound_tokens": 40243,
       "output_upper_bound_tokens": 0,
       "reserve_upper_bound_usd": "0.00080486",
@@ -523,7 +523,7 @@
       "endpoint": "embeddings",
       "model": "text-embedding-3-small",
       "request_sha256": "f90703c99e00a7d04bc4469f3a1f7b352af368140236d0fb4aecf6a6b04dbe29",
-      "config_hash": "8d6900c3ed4303e06a69746f26a974552abf784cb2e0ff8192b7eaee3d17219b",
+      "config_hash": "55d47f3e853d6184b903d9891c19e9990be9abc81d25e805fae5b3faa059208e",
       "input_upper_bound_tokens": 42214,
       "output_upper_bound_tokens": 0,
       "reserve_upper_bound_usd": "0.00084428",
@@ -534,7 +534,7 @@
       "endpoint": "embeddings",
       "model": "text-embedding-3-small",
       "request_sha256": "5684bfdb8b1ad4219a3052f4bcedd3ccca6b9aea5c7776d3ae95749dd203dfe5",
-      "config_hash": "8d6900c3ed4303e06a69746f26a974552abf784cb2e0ff8192b7eaee3d17219b",
+      "config_hash": "55d47f3e853d6184b903d9891c19e9990be9abc81d25e805fae5b3faa059208e",
       "input_upper_bound_tokens": 41552,
       "output_upper_bound_tokens": 0,
       "reserve_upper_bound_usd": "0.00083104",
@@ -545,7 +545,7 @@
       "endpoint": "embeddings",
       "model": "text-embedding-3-small",
       "request_sha256": "91c2e8430bfed2a2066332972f727a5d5ff234defe93548830d8974bf4aa1538",
-      "config_hash": "8d6900c3ed4303e06a69746f26a974552abf784cb2e0ff8192b7eaee3d17219b",
+      "config_hash": "55d47f3e853d6184b903d9891c19e9990be9abc81d25e805fae5b3faa059208e",
       "input_upper_bound_tokens": 40827,
       "output_upper_bound_tokens": 0,
       "reserve_upper_bound_usd": "0.00081654",
@@ -556,7 +556,7 @@
       "endpoint": "embeddings",
       "model": "text-embedding-3-small",
       "request_sha256": "2857fe556f6b328c31c977400a39940b4a526eb38b92bac906b11e8f6b557630",
-      "config_hash": "8d6900c3ed4303e06a69746f26a974552abf784cb2e0ff8192b7eaee3d17219b",
+      "config_hash": "55d47f3e853d6184b903d9891c19e9990be9abc81d25e805fae5b3faa059208e",
       "input_upper_bound_tokens": 38893,
       "output_upper_bound_tokens": 0,
       "reserve_upper_bound_usd": "0.00077786",
@@ -567,7 +567,7 @@
       "endpoint": "embeddings",
       "model": "text-embedding-3-small",
       "request_sha256": "a4abb0953e3f48d5dfa2d113e964c223694992e72a788a7ad48a27defa6e1560",
-      "config_hash": "8d6900c3ed4303e06a69746f26a974552abf784cb2e0ff8192b7eaee3d17219b",
+      "config_hash": "55d47f3e853d6184b903d9891c19e9990be9abc81d25e805fae5b3faa059208e",
       "input_upper_bound_tokens": 41608,
       "output_upper_bound_tokens": 0,
       "reserve_upper_bound_usd": "0.00083216",
@@ -578,7 +578,7 @@
       "endpoint": "embeddings",
       "model": "text-embedding-3-small",
       "request_sha256": "4a05f4f6a2a2d842af0c5e3a4fbe33017a5d524cec1dbaf4f41d9aaf93c62497",
-      "config_hash": "8d6900c3ed4303e06a69746f26a974552abf784cb2e0ff8192b7eaee3d17219b",
+      "config_hash": "55d47f3e853d6184b903d9891c19e9990be9abc81d25e805fae5b3faa059208e",
       "input_upper_bound_tokens": 40524,
       "output_upper_bound_tokens": 0,
       "reserve_upper_bound_usd": "0.00081048",
@@ -589,7 +589,7 @@
       "endpoint": "embeddings",
       "model": "text-embedding-3-small",
       "request_sha256": "16c3c49f905f56e868116a70fa040462b9124a61b0b1fba528306ba4cd9c94ca",
-      "config_hash": "8d6900c3ed4303e06a69746f26a974552abf784cb2e0ff8192b7eaee3d17219b",
+      "config_hash": "55d47f3e853d6184b903d9891c19e9990be9abc81d25e805fae5b3faa059208e",
       "input_upper_bound_tokens": 8684,
       "output_upper_bound_tokens": 0,
       "reserve_upper_bound_usd": "0.00017368",
@@ -600,7 +600,7 @@
     "extract": {
       "requests": 34,
       "reserved_upper_bound_usd": "0.37177990",
-      "uncached_reserve_upper_bound_usd": "0.36055325"
+      "uncached_reserve_upper_bound_usd": "0.0112202"
     },
     "embedding": {
       "requests": 20,
