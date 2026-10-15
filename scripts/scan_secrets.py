@@ -28,7 +28,7 @@ def scanner():
     return executable
 
 
-def scan(target, config=ROOT / ".gitleaks.toml"):
+def scan(target, config=ROOT / ".gitleaks.toml", include_file=False):
     executable = scanner()
     # No fingerprint ignore file or inline bypass comments. Scanner reports are
     # fully redacted before being written, and never printed in raw form.
@@ -49,7 +49,9 @@ def scan(target, config=ROOT / ".gitleaks.toml"):
             raise RuntimeError("Scanner failed; diagnostics suppressed")
         if bool(findings) != (result.returncode == 1):
             raise RuntimeError("Scanner result/report mismatch")
-        return [{"rule": f["RuleID"], "line": f["StartLine"]} for f in findings]
+        # File names are only for tests; command-line output never prints findings.
+        return [{"rule": f["RuleID"], "line": f["StartLine"],
+                 **({"file": f["File"]} if include_file else {})} for f in findings]
 
 
 def check_file_types(target):

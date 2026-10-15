@@ -33,6 +33,34 @@ regexes = [
     '''^cache_key"[ \t]*:[ \t]*"[0-9a-f]{64}"$''',
 ]
 
+[[rules.allowlists]]
+description = "SHA256 cache identifiers in generated experiment JSON"
+condition = "AND"
+regexTarget = "match"
+paths = [
+    '''(?:^|/)\.cache/hackapizza/experiments/[^/]+/measurement\.json$''',
+    '''(?:^|/)\.cache/hackapizza/(?:extraction|retrieval)\.json$''',
+    '''(?:^|/)\.cache/hackapizza/pilot/answer\.json$''',
+    '''(?:^|/)artifacts/experiments/pilot-v[0-9]+-failure\.json$''',
+]
+regexes = [
+    '''^cache_key"[ \t]*:[ \t]*"[0-9a-f]{64}"$''',
+]
+
+[[rules.allowlists]]
+description = "SHA256 cache identifiers and the two source-inventory file names in generated Public evidence"
+condition = "AND"
+regexTarget = "match"
+paths = [
+    '''(?:^|/)\.cache/hackapizza/experiments/[^/]+/evidence\.json$''',
+    '''(?:^|/)artifacts/experiments/attempts\.jsonl$''',
+    '''(?:^|/)artifacts/experiments/[A-Za-z0-9_-]+/public(?:\.replay)?\.json$''',
+    '''(?:^|/)artifacts/experiments/history/(?:[^/]+/)*[^/]+\.jsonl?$''',
+]
+regexes = [
+    '''^(?:cache_key|Datapizza\.pdf|scan_secrets\.py)"[ \t]*:[ \t]*"[0-9a-f]{64}"$''',
+]
+
 [[rules]]
 id = "watsonx-project-literal"
 description = "Watsonx project UUID in a configuration expression (including notebook JSON)"

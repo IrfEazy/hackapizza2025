@@ -19,6 +19,28 @@
       "regexes": [
         "^cache_key\"[ \\t]*:[ \\t]*\"[0-9a-f]{64}\"$"
       ]
+    },
+    {
+      "paths": [
+        "(?:^|/)\\.cache/hackapizza/experiments/[^/]+/measurement\\.json$",
+        "(?:^|/)\\.cache/hackapizza/(?:extraction|retrieval)\\.json$",
+        "(?:^|/)\\.cache/hackapizza/pilot/answer\\.json$",
+        "(?:^|/)artifacts/experiments/pilot-v[0-9]+-failure\\.json$"
+      ],
+      "regexes": [
+        "^cache_key\"[ \\t]*:[ \\t]*\"[0-9a-f]{64}\"$"
+      ]
+    },
+    {
+      "paths": [
+        "(?:^|/)\\.cache/hackapizza/experiments/[^/]+/evidence\\.json$",
+        "(?:^|/)artifacts/experiments/attempts\\.jsonl$",
+        "(?:^|/)artifacts/experiments/[A-Za-z0-9_-]+/public(?:\\.replay)?\\.json$",
+        "(?:^|/)artifacts/experiments/history/(?:[^/]+/)*[^/]+\\.jsonl?$"
+      ],
+      "regexes": [
+        "^(?:cache_key|Datapizza\\.pdf|scan_secrets\\.py)\"[ \\t]*:[ \\t]*\"[0-9a-f]{64}\"$"
+      ]
     }
   ],
   "custom_rules": [

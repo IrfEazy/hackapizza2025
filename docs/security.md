@@ -53,19 +53,49 @@ secret fields. Provider calls are absent. Local `.env` secrets are ignored by Gi
 but deliberately still flagged by this complete directory scan: keep them outside
 the tree/use shell variables when validating or committing.
 
-The default generic-key rule has two narrow exceptions for generated SHA256
-identifiers. Both require a matching path **and** an exact JSON field/value
-match: `key` or `cache_key` in `.cache/hackapizza/llm/<64 lowercase hex>.json`,
-or `cache_key` in `.cache/hackapizza/pilot/{measurement,extraction}.json` and
-`artifacts/experiments/pilot.json`,
-`artifacts/experiments/pilot-initial-failure.json` and
-`artifacts/experiments/cost-latency.json`. Values must be exactly 64 lowercase hex
-characters. The exceptions target the individual scanner match, never the whole
-line or extracted value. A neighboring `api_key`, `apikey`, `secret` or
-`OPENAI_API_KEY` still fails, including on the same line. Provider-specific,
-IBM-key and project-ID rules remain active on every generated file. No cache or
-artifact directory is skipped. These exceptions classify identifiers by context;
-they do not establish that arbitrary data placed in a checksum field is safe.
+The default generic-key rule has four narrow exceptions for generated SHA256
+identifiers. Each requires a matching path **and** an exact JSON field/value
+match, targets the individual scanner match (never the whole line or extracted
+value), and accepts only exactly 64 lowercase hex characters after the field:
+
+1. `key` or `cache_key` in `.cache/hackapizza/llm/<64 lowercase hex>.json`.
+2. `cache_key` in `.cache/hackapizza/pilot/{measurement,extraction}.json`,
+   `artifacts/experiments/pilot.json`,
+   `artifacts/experiments/pilot-initial-failure.json` and
+   `artifacts/experiments/cost-latency.json`.
+3. `cache_key` in `.cache/hackapizza/experiments/<config>/measurement.json`,
+   `.cache/hackapizza/{extraction,retrieval}.json`,
+   `.cache/hackapizza/pilot/answer.json` and
+   `artifacts/experiments/pilot-v<N>-failure.json`.
+4. The field names `cache_key`, `Datapizza.pdf` and `scan_secrets.py` only (the
+   two exact source-inventory file names observed in generated Public evidence,
+   which trigger the keyword `api`) in
+   `.cache/hackapizza/experiments/<config>/evidence.json`,
+   `artifacts/experiments/attempts.jsonl`,
+   `artifacts/experiments/<config>/public.json`,
+   `artifacts/experiments/<config>/public.replay.json` and
+   `artifacts/experiments/history/**/*.json[l]` (for example `public-round-N`).
+   `<config>` is a single `[A-Za-z0-9_-]+` directory under
+   `artifacts/experiments/`, or a single directory under
+   `.cache/hackapizza/experiments/`.
+
+Field names are an enumeration, not a pattern: extension-suffixed credential-like
+names such as `api_key.json`, `secret.txt`, `OPENAI_API_KEY.md`, `password.toml`
+or `token.lock`, and near misses (`my_scan_secrets.py`, `scan_secrets.py.bak`,
+`datapizza.pdf`), still fail in every allowed path. Uppercase hex, 63 or 65
+characters, trailing characters, nested or similarly named directories and
+other file extensions also fail. A neighboring `api_key`, `apikey`, `secret`
+or `OPENAI_API_KEY` still fails, including on the same line. Provider-specific,
+IBM-key and project-ID rules remain active on every generated file, and no cache
+or artifact directory is skipped.
+
+Accepted residual risk: a genuine credential that happens to be exactly 64
+lowercase hex characters under exactly one allowed field name in exactly one
+allowed path is suppressed, because these exceptions classify identifiers by
+context and cannot prove that data placed in a checksum field is safe. Provider
+token formats (for example `sk-` keys) are still detected by the default rules
+there, since the values would not match the exact hex pattern.
+
 `config/security-policy.json` owns the reviewed path/field pairings and custom
 detector definitions. The structural guard parses the complete TOML document,
 permits only the declared root and nested properties, and requires the exact
