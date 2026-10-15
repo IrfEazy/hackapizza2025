@@ -63,8 +63,9 @@ class PlannerNode(StrictModel):
 class PlannerPlan(StrictModel):
     """Native structured-output contract of the planner call (recursive via $ref).
 
-    Every payload valid here also validates as QueryPlan once the bounds in
-    `validate_plan_bounds` hold; those bounds and the Node invariants stay checked locally.
+    A schema-valid payload is not necessarily a valid QueryPlan: the bounds in
+    `validate_plan_bounds` and the Node/Condition invariants (child counts, operator and
+    value shapes) are checked locally, and a payload failing them is an invalid_plan.
     """
     supported: bool
     reason: str

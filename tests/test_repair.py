@@ -9,9 +9,9 @@ from unittest.mock import patch
 from pydantic import ValidationError
 
 from hackapizza.llm import LLMResult
-from hackapizza.qa.pipeline import answer_question
-from hackapizza.qa.plan import QueryPlan, UnsupportedPlan, compile_plan, validate_plan_bounds
-from hackapizza.qa.repair import assemble_repair, planner_catalogue, repair_slots
+from hackapizza.qa.pipeline import answer_question, answer_structured
+from hackapizza.qa.plan import QueryPlan, UnsupportedPlan, compile_plan, execute_plan, validate_plan_bounds
+from hackapizza.qa.repair import assemble_repair, planner_catalogue, repair_plan, repair_slots
 from hackapizza.store.sqlite import build_store, connect_readonly
 from test_qa import condition
 from test_qa import dataset
@@ -41,6 +41,29 @@ def patch_response():
                          "values": ["a"], "number": None},
                          "evidence": [{"value_index": 0, "source": "synthetic", "source_sha256": "abc",
                                        "page": 1, "quote": "alias A è noto anche come A."}]}]}
+
+
+def slot_repair_answer(question, gateway, connection, index, config=None):
+    """Slot-repair orchestration exercised directly; no variant dispatches it any more.
+
+    The native planner schema cannot emit `unsupported` slot nodes, so structured_fallback now answers
+    invalid_plan/unsupported statuses with hybrid retrieval (tests/test_fallback.py). repair.py stays a
+    tested library for plans that carry explicit slots.
+    """
+    answer = answer_structured(question, connection, gateway, config=config)
+    if answer["status"] not in {"unsupported", "invalid_plan"}:
+        return answer
+    primary = {key: answer[key] for key in ("status", "reason", "error_type", "plan", "calls") if key in answer}
+    try:
+        validate_plan_bounds(answer.get("plan"))
+        plan = QueryPlan.model_validate(answer["plan"])
+    except (ValueError, KeyError, TypeError):
+        return {**answer, "primary": primary, "repair": {"status": "ineligible", "attempts": 0}}
+    repaired, record, calls = repair_plan(question, plan, connection, index, gateway, config=config)
+    if repaired is None:
+        return {**answer, "primary": primary, "repair": record, "calls": answer["calls"] + calls}
+    return {**execute_plan(connection, repaired, config=config), "primary": primary,
+            "plan": repaired.model_dump(), "repair": record, "calls": answer["calls"] + calls}
 
 
 class FixtureGateway:
@@ -80,9 +103,7 @@ class RepairTests(unittest.TestCase):
     def answer(self, primary=None, secondary=None, **kwargs):
         gateway = FixtureGateway(primary if primary is not None else partial_plan(),
                                  secondary if secondary is not None else patch_response())
-        result = answer_question(QUESTION, variant="structured_fallback", gateway=gateway,
-                                 mapping={"Dish": 1, "Unknown": 2}, connection=self.db,
-                                 index=kwargs.pop("index", INDEX), **kwargs)
+        result = slot_repair_answer(QUESTION, gateway, self.db, kwargs.pop("index", INDEX), **kwargs)
         return result, gateway
 
     def test_success_preserves_nested_not_or_and_every_protected_leaf(self):

@@ -7,7 +7,7 @@ from hackapizza.extract.pipeline import MENU_INSTRUCTION, RULE_INSTRUCTION, chat
 from hackapizza.ingest.sources import load_distances
 from hackapizza.llm import OpenAIGateway
 from hackapizza.qa.plan import PlannerPlan, QueryPlan, UnsupportedPlan, execute_plan, validate_plan_bounds
-from hackapizza.qa.repair import RecordingGateway, planner_catalogue, repair_plan
+from hackapizza.qa.repair import RecordingGateway, planner_catalogue
 from hackapizza.qa.resolve import bounded_catalogue, resolution_policy
 from hackapizza.qa.retrieval import answer_retrieval, build_index
 from hackapizza.store.sqlite import STORE_VERSION, build_store, connect_readonly
@@ -48,30 +48,19 @@ def answer_question(question, *, variant, gateway, mapping, connection=None, ind
         return answer_retrieval(index, question, mapping, gateway, hybrid=variant == "hybrid", config=config)
     if variant not in {"structured", "structured_fallback"} or connection is None:
         raise ValueError("Unknown configuration or missing store")
+    if variant == "structured_fallback" and index is None:
+        raise ValueError("Retrieval index required")
     try:
         answer = answer_structured(question, connection, gateway, config=config)
-        if answer["status"] not in {"unsupported", "invalid_plan"} or variant == "structured":
-            return answer
     except (ValueError, KeyError, UnsupportedPlan) as error:
         answer = {"ids": [], "evidence": [], "status": "invalid_plan", "error_type": type(error).__name__, "method": "structured", "calls": []}
-        if variant == "structured":
-            return answer
-    # Recovery uses explicit entity slots, never a free rewrite of a failed plan.
+    # Deterministic trigger on the structured status only: partial, unknown and empty results are kept.
+    if variant == "structured" or answer["status"] not in {"invalid_plan", "unsupported"}:
+        return answer
+    # The failed structured attempt stays in the record; the answer is the plain hybrid retrieval answer.
     primary = {key: answer[key] for key in ("status", "reason", "error_type", "plan", "calls") if key in answer}
-    try:
-        validate_plan_bounds(answer.get("plan"))
-        plan = QueryPlan.model_validate(answer["plan"])
-    except (ValueError, KeyError, TypeError):
-        return {**answer, "primary": primary, "repair": {"status": "ineligible", "attempts": 0,
-                "rejection_reason": "Primary plan has no valid preservable skeleton"},
-                "fallback_blocked": "no_deterministic_full_constraint_proof"}
-    repaired, record, calls = repair_plan(question, plan, connection, index, gateway, config=config)
-    if repaired is None:
-        return {**answer, "primary": primary, "repair": record, "calls": answer["calls"] + calls,
-                "fallback_blocked": "no_deterministic_full_constraint_proof"}
-    return {**execute_plan(connection, repaired, config=config), "method": "structured_fallback", "primary": primary,
-            "plan": repaired.model_dump(), "repair": record, "calls": answer["calls"] + calls}
-
+    fallback = answer_retrieval(index, question, mapping, gateway, hybrid=True, config=config)
+    return {**fallback, "method": "hybrid_fallback", "primary": primary, "calls": answer.get("calls", []) + fallback["calls"]}
 
 
 def project_path(value):

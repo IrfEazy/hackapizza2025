@@ -11,7 +11,7 @@ from hackapizza.extract.pipeline import chat_json
 from hackapizza.extract.schema import StrictModel
 from hackapizza.qa.plan import Condition, QueryPlan, UnsupportedPlan, compile_plan, validate_plan_bounds
 from hackapizza.qa.resolve import bounded_catalogue, resolution_policy, store_vocabulary
-from hackapizza.qa.retrieval import DEFAULT_TOP_K, RETRIEVAL_VERSION, embed, retrieve
+from hackapizza.qa.retrieval import DEFAULT_TOP_K, EMBEDDING_VERSION, RETRIEVAL_VERSION, embed, retrieve
 from hackapizza.store.sqlite import inventory
 
 REPAIR_VERSION = "entity-slot-hybrid-repair-v1"
@@ -197,7 +197,7 @@ def repair_plan(question, plan, connection, index, gateway, *, config=None):
                              "index_hash": digest(index), "source_identity": index.get("source_identity"),
                              "top_k": config.get("top_k", DEFAULT_TOP_K), "rrf_k": config.get("rrf_k", 60)})
     try:
-        vectors, _ = embed(recording, [question], config={"embedding_version": RETRIEVAL_VERSION, "dimensions": 512})
+        vectors, _ = embed(recording, [question], config={"embedding_version": EMBEDDING_VERSION, "dimensions": 512})
         chunks = retrieve(index, question, vectors[0], hybrid=True, top_k=config.get("top_k", DEFAULT_TOP_K), rrf_k=config.get("rrf_k", 60))
         record["context_hash"] = digest(chunks)
         record["sources"] = [{key: chunk.get(key) for key in ("source", "source_sha256", "page", "start")} for chunk in chunks]

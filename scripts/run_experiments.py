@@ -31,7 +31,7 @@ from hackapizza.ingest.sources import sha256
 from hackapizza.ingest.sources import load_distances
 from hackapizza.extract.pipeline import extract_corpus
 from hackapizza.qa.pipeline import EXTRACTION_PIPELINE_VERSION, answer_question, gateway_from, prepare_assets
-from hackapizza.qa.retrieval import RETRIEVAL_VERSION, build_index, embed, make_chunks
+from hackapizza.qa.retrieval import EMBEDDING_VERSION, build_index, embed, make_chunks
 from hackapizza.qa.repair import repair_policy_path
 from hackapizza.store.sqlite import build_store, connect_readonly
 
@@ -279,7 +279,7 @@ def preflight(package):
     for start in range(0, len(chunks), 32):
         try:
             embed(gateway, [chunk["text"] for chunk in chunks[start:start + 32]],
-                  config={"embedding_version": RETRIEVAL_VERSION, "dimensions": 512})
+                  config={"embedding_version": EMBEDDING_VERSION, "dimensions": 512})
         except PreflightOnly:
             pass
     stages = {}

@@ -346,13 +346,15 @@ class SafetyRegressionTests(unittest.TestCase):
                     aliases = [f for f in result["evidence"][0]["facts"] if f["kind"] == "licence_alias"]
                     self.assertEqual(len(aliases), 1 if expected else 0)
 
-    def test_unsupported_fallback_never_certifies_generic_quote(self):
+    def test_unsupported_fallback_returns_hybrid_answer_without_certifying_structured_result(self):
         from unittest.mock import patch
         from hackapizza.qa.pipeline import answer_question
         unsupported = {"ids": [], "evidence": [], "status": "unsupported", "calls": []}
-        with patch("hackapizza.qa.pipeline.answer_structured", return_value=unsupported), patch("hackapizza.qa.pipeline.answer_retrieval") as retrieve_mock:
+        hybrid = {"ids": [1], "evidence": [], "calls": [], "method": "hybrid"}
+        with patch("hackapizza.qa.pipeline.answer_structured", return_value=unsupported), patch("hackapizza.qa.pipeline.answer_retrieval", return_value=hybrid) as retrieve_mock:
             result = answer_question("legal, dietary or licence unsupported", variant="structured_fallback", gateway=object(), mapping={"dish": 1}, connection=object(), index={})
-        self.assertEqual(result["ids"], [])
-        self.assertEqual(result["status"], "unsupported")
-        self.assertEqual(result["fallback_blocked"], "no_deterministic_full_constraint_proof")
-        retrieve_mock.assert_not_called()
+        self.assertEqual(result["ids"], [1])
+        self.assertEqual(result["method"], "hybrid_fallback")
+        self.assertEqual(result["primary"]["status"], "unsupported")
+        self.assertNotIn("fallback_blocked", result)
+        self.assertTrue(retrieve_mock.call_args.kwargs["hybrid"])
