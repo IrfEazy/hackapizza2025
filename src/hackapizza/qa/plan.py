@@ -5,9 +5,13 @@ from hackapizza.entities import normalize_name
 from hackapizza.extract.schema import StrictModel
 
 
+ConditionField = Literal["ingredient", "technique", "restaurant", "planet", "chef", "chef_licence", "required_licence", "family", "distance", "dietary", "legal_quantities", "chef_licensed"]
+ConditionOperator = Literal["has", "not_has", "only", "at_least", "exact", "within"]
+
+
 class Condition(StrictModel):
-    field: Literal["ingredient", "technique", "restaurant", "planet", "chef", "chef_licence", "required_licence", "family", "distance", "dietary", "legal_quantities", "chef_licensed"]
-    operator: Literal["has", "not_has", "only", "at_least", "exact", "within"] = "has"
+    field: ConditionField
+    operator: ConditionOperator = "has"
     values: list[str] = Field(default_factory=list, max_length=20)
     number: int | None = Field(default=None, ge=0, le=100000)
 
@@ -39,6 +43,32 @@ class QueryPlan(StrictModel):
     supported: bool
     reason: str = ""
     root: Node | None = None
+
+
+class PlannerCondition(StrictModel):
+    """Planner output leaf: the Condition vocabulary as native enums, without validator-only limits."""
+    field: ConditionField
+    operator: ConditionOperator
+    values: list[str]
+    number: int | None
+
+
+class PlannerNode(StrictModel):
+    """Planner output node; entity-repair slots are never requested from the planner."""
+    kind: Literal["all", "any", "not", "condition"]
+    conditions: list["PlannerNode"]
+    condition: PlannerCondition | None
+
+
+class PlannerPlan(StrictModel):
+    """Native structured-output contract of the planner call (recursive via $ref).
+
+    Every payload valid here also validates as QueryPlan once the bounds in
+    `validate_plan_bounds` hold; those bounds and the Node invariants stay checked locally.
+    """
+    supported: bool
+    reason: str
+    root: PlannerNode | None
 
 
 class UnsupportedPlan(ValueError):

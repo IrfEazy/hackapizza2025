@@ -45,6 +45,19 @@ class RetrievalAnswerTests(unittest.TestCase):
         self.assertEqual(result["rejected_by_reason"], {"malformed": 3, "unresolved_name": 1})
         self.assertEqual(result["rejected_answers"], 4)
 
+    def test_fuzzy_names_resolve_with_status_and_ambiguous_names_are_rejected(self):
+        mapping = {"pizza uno": 1, "pizza due": 2, "risotto lunare": 3, "risotto lunari": 4}
+        gateway = FakeGateway([{"name": "Pizza Uno"}, {"name": "pizza  uno"}, {"name": "Pizza Unoo"}, {"name": "Pizza Tre"}, {"name": "Risotto Lunar"}, "x"])
+        result = answer_retrieval(INDEX, "q", mapping, gateway)
+        self.assertEqual(result["ids"], [1])
+        self.assertEqual([e["resolution"] for e in result["evidence"]], ["normalized", "normalized", "fuzzy"])
+        self.assertEqual([(r["status"], r["resolved"]) for r in result["resolutions"]],
+                         [("normalized", "pizza uno"), ("normalized", "pizza uno"), ("fuzzy", "pizza uno"), ("below_threshold", None), ("ambiguous", None)])
+        self.assertEqual(result["rejected_by_reason"], {"malformed": 1, "unresolved_name": 2})
+        strict = answer_retrieval(INDEX, "q", mapping, FakeGateway([{"name": "Pizza Unoo"}]), config={"resolution": {"threshold": 0.99}})
+        self.assertEqual(strict["ids"], [])
+        self.assertEqual(strict["resolutions"][0]["status"], "below_threshold")
+
     def test_top_k_default_and_configurable(self):
         self.assertGreaterEqual(DEFAULT_TOP_K, 20)
         result, gateway = self.run_answers([])
@@ -55,7 +68,7 @@ class RetrievalAnswerTests(unittest.TestCase):
         self.assertEqual(result["top_k"], 5)
 
     def test_version_bumped_and_no_structured_facts_in_prompt(self):
-        self.assertNotEqual(RETRIEVAL_VERSION, "raw-source-rrf-v1")
+        self.assertNotIn(RETRIEVAL_VERSION, {"raw-source-rrf-v1", "raw-source-rrf-v2"})
         _, gateway = self.run_answers([])
         payload = json.loads(gateway.requests[-1]["messages"][1]["content"])
         self.assertEqual(set(payload), {"question", "canonical_dishes", "sources"})
