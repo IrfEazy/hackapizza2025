@@ -75,6 +75,11 @@ def write_once(value, payload):
         temporary.unlink()
 
 
+# The single approved model-size ablation: shared extraction/embeddings, planner and repair on the
+# ablation chat model named in config/models.json. Nothing else may override a model.
+ABLATION = {"name": "structured_mini", "variant": "structured", "planner_model": "ablation_chat_model"}
+
+
 def validate_configurations(package):
     pipeline = read_json(package["pipeline_config"])
     models = read_json(pipeline["models_config"])
@@ -84,9 +89,22 @@ def validate_configurations(package):
     if configurations != package["configuration_policy"]["permitted_configurations"]:
         raise ValueError("Unregistered configuration; optional stronger planner is disabled")
     for configuration in configurations:
-        if (configuration != {"name": configuration["variant"], "variant": configuration["variant"]}
+        if configuration == ABLATION:
+            if models.get(ABLATION["planner_model"]) not in models["models"] or \
+                    models[ABLATION["planner_model"]] == models["default_chat_model"]:
+                raise ValueError("Ablation chat model must be a distinct priced model in config/models.json")
+        elif (configuration != {"name": configuration["variant"], "variant": configuration["variant"]}
                 or configuration["variant"] not in {"original", "vector", "hybrid", "structured", "structured_fallback"}):
             raise ValueError("Optional stronger planner and answer overrides are disabled before dispatch")
+
+
+def answer_config(pipeline, configuration):
+    """Per-configuration answer settings; only the registered ablation changes the planner/repair model."""
+    config = {**pipeline, **configuration.get("answer_config", {}),
+              "repair_policy": str(repair_policy_path(pipeline, root=ROOT))}
+    if "planner_model" in configuration:
+        config["chat_model"] = read_json(pipeline["models_config"])[configuration["planner_model"]]
+    return config
 
 
 def holdout_started(package):
@@ -323,8 +341,7 @@ def pilot(package, online=False, configuration_name=None):
         index = build_index(manifest, gateway, out / "index.json") if configuration["variant"] != "structured" else None
         answer = answer_question(qs[row_id], variant=configuration["variant"], gateway=gateway, mapping=mapping,
                                  connection=connection, index=index,
-                                 config={**pipeline, **configuration.get("answer_config", {}),
-                                         "repair_policy": str(repair_policy_path(pipeline, root=ROOT))})
+                                 config=answer_config(pipeline, configuration))
         write_json(out / "answer.json", {"row_id": row_id, "question_sha256": digest(qs[row_id]), **answer})
         status = "complete"
     except Exception as error:
@@ -430,8 +447,7 @@ def generate(package, configuration, *, selected, online=False):
             raise ValueError("Assets changed during preparation")
         write_json(records_path, {"identity": identity, "execution_fingerprint": bound,
                                   "configuration": configuration, "records": list(records.values())})
-        answer_config = {**pipeline, **configuration.get("answer_config", {}),
-                         "repair_policy": str(repair_policy_path(pipeline, root=ROOT))}
+        config_for_answers = answer_config(pipeline, configuration)
         for row in sorted(selected):
             if row in records:
                 continue
@@ -440,7 +456,7 @@ def generate(package, configuration, *, selected, online=False):
                               "question_hash": digest(qs[row]), "status": "started"})
             row_started = time.perf_counter()
             answer = answer_question(qs[row], variant=configuration["variant"], gateway=gateway,
-                                     mapping=mapping, connection=connection, index=index, config=answer_config)
+                                     mapping=mapping, connection=connection, index=index, config=config_for_answers)
             ids = answer["ids"]
             if any(type(i) is not int for i in ids) or not set(ids) <= set(mapping.values()):
                 raise ValueError("Unknown or malformed prediction IDs")

@@ -28,7 +28,7 @@
   "selection": {
     "metric": "Public mean set Jaccard over all declared Public rows",
     "cheap_winner": "maximum score of four cheap variants; ties prefer structured, structured_fallback, hybrid, vector",
-    "optional_ablation": "disabled"
+    "optional_ablation": "structured_mini is the single approved model-size ablation (structured variant; query_plan and repair on config/models.json ablation_chat_model; extraction and embeddings shared on the default model). It is never a candidate for cheap_winner: it is evaluated on Public, frozen with the others and evaluated once on Private as an additional reported configuration, and must not replace the cheap winner"
   },
   "configurations": [
     {
@@ -50,6 +50,11 @@
     {
       "name": "structured_fallback",
       "variant": "structured_fallback"
+    },
+    {
+      "name": "structured_mini",
+      "variant": "structured",
+      "planner_model": "ablation_chat_model"
     }
   ],
   "question_policy": {
@@ -179,9 +184,14 @@
       {
         "name": "structured_fallback",
         "variant": "structured_fallback"
+      },
+      {
+        "name": "structured_mini",
+        "variant": "structured",
+        "planner_model": "ablation_chat_model"
       }
     ],
-    "optional_ablation": "disabled before dispatch; requires separately reviewed protocol revision"
+    "optional_ablation": "only structured_mini (planner_model ablation_chat_model) is permitted; any other model override stays disabled and requires a separately reviewed protocol revision"
   },
   "source_policy": {
     "directory": "data",

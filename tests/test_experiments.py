@@ -755,5 +755,76 @@ class ExperimentTests(unittest.TestCase):
         self.assertNotEqual(qa_pipeline.EXTRACTION_PIPELINE_VERSION, qa_pipeline.PLAN_VERSION)
 
 
+    def ablation_package(self):
+        names = ("original", "vector", "hybrid", "structured", "structured_fallback")
+        self.package["configurations"] = [{"name": n, "variant": n} for n in names] + [dict(runner.ABLATION)]
+        self.sync_policy()
+        return self.package
+
+    def test_structured_mini_is_the_only_accepted_model_override(self):
+        package = self.ablation_package()
+        runner.validate_configurations(package)
+        mini = package["configurations"][-1]
+        for changed in ({**mini, "variant": "structured_fallback"}, {**mini, "name": "other_mini"},
+                        {**mini, "planner_model": "default_chat_model"}, {**mini, "answer_config": {"chat_model": "x"}},
+                        {"name": "structured", "variant": "structured", "planner_model": "ablation_chat_model"}):
+            package["configurations"][-1] = changed
+            self.sync_policy()
+            with self.assertRaisesRegex(ValueError, "disabled"):
+                runner.validate_configurations(package)
+        package["configurations"][-1] = dict(mini)
+        self.sync_policy()
+        models = json.loads((self.root / "models.json").read_text())
+        models["ablation_chat_model"] = models["default_chat_model"]
+        self.write("models.json", json.dumps(models))
+        with self.assertRaisesRegex(ValueError, "distinct priced"):
+            runner.validate_configurations(package)
+
+    def test_planner_model_routes_only_for_structured_mini(self):
+        package = self.ablation_package()
+        pipeline = json.loads((self.root / "pipeline.json").read_text())
+        models = json.loads((self.root / "models.json").read_text())
+        seen = {}
+        def answer(question, **kwargs):
+            seen[kwargs["config"].get("chat_model")] = seen.get(kwargs["config"].get("chat_model"), 0) + 1
+            return {"ids": [1], "status": "complete", "evidence": [], "calls": []}
+        for configuration in package["configurations"][1:]:
+            with patch.object(runner, "prepare_assets", return_value=(None, {"dish": 1}, None, None)), \
+                    patch.object(runner, "answer_question", side_effect=answer):
+                runner.generate(package, configuration, selected={1})
+        self.assertEqual(seen, {pipeline["chat_model"]: 4, models["ablation_chat_model"]: 1})
+        self.assertEqual(runner.answer_config(pipeline, package["configurations"][3]).get("chat_model"), pipeline["chat_model"])
+        self.assertEqual(runner.answer_config(pipeline, package["configurations"][-1])["chat_model"],
+                         "gpt-5-mini-2025-08-07")
+        # The execution fingerprint binds the routing so a changed model cannot reuse a checkpoint.
+        mask = {1: "public", 2: "private"}
+        self.assertNotEqual(runner.fingerprint(package, package["configurations"][3], mask)["configuration"],
+                            runner.fingerprint(package, package["configurations"][-1], mask)["configuration"])
+
+    def test_mini_reserve_is_priced_by_the_shared_gateway(self):
+        gateway = self.gateway(True, lambda *a: self.fail("Transport reached"))
+        models = json.loads((self.root / "models.json").read_text())
+        def reserve(model):
+            request = {"model": model, "messages": [{"role": "user", "content": "x" * 400}],
+                       "max_completion_tokens": 4000, "reasoning_effort": "minimal",
+                       "response_format": {"type": "json_object"}}
+            return gateway._bounds("chat/completions", request)[3]
+        self.assertGreater(reserve(models["ablation_chat_model"]), reserve(models["default_chat_model"]) * 4)
+
+    def test_structured_mini_is_frozen_and_never_replaces_the_cheap_winner(self):
+        package = self.ablation_package()
+        package["selection"] = {}
+        scores = {"original": 0.1, "vector": 0.2, "hybrid": 0.3, "structured": 0.4,
+                  "structured_fallback": 0.4, "structured_mini": 0.99}
+        with patch.object(runner, "verified_public_corpus", return_value=(scores, {"synthetic": True})), \
+                patch.object(runner, "generate", side_effect=AssertionError("Private prediction before freeze")):
+            frozen = json.loads(runner.freeze_package(package).read_text())
+        self.assertEqual(frozen["selected_winner"], "structured")
+        self.assertEqual([e["configuration"]["name"] for e in frozen["entries"]][-1], "structured_mini")
+        self.assertEqual(len(frozen["entries"]), 6)
+        with sqlite3.connect(self.root / ".local/registry.sqlite") as connection:
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM runs WHERE state='frozen'").fetchone()[0], 6)
+
+
 if __name__ == "__main__":
     unittest.main()
