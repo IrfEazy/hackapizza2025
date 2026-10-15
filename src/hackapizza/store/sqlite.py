@@ -6,7 +6,7 @@ from hackapizza.entities import normalize_name
 from hackapizza.cache import digest
 from hackapizza.extract.schema import VALIDATION_VERSION
 
-STORE_VERSION = "section-facts-v4"
+STORE_VERSION = "metadata-rules-v5"
 
 SCHEMA = """
 CREATE TABLE metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL);
@@ -24,7 +24,17 @@ CREATE TABLE rules(kind TEXT,subject TEXT,value TEXT,grade INTEGER,amount REAL,u
 CREATE TABLE distances(origin TEXT,destination TEXT,distance INTEGER,PRIMARY KEY(origin,destination));
 CREATE TABLE fact_spans(dish_id INTEGER,kind TEXT,name TEXT,source TEXT,source_sha256 TEXT,page INTEGER,span_start INTEGER,span_end INTEGER,text TEXT,proposed INTEGER);
 CREATE TABLE vocabulary(kind TEXT,name TEXT,origins TEXT,PRIMARY KEY(kind,name));
+CREATE TABLE restaurant_metadata(restaurant_id INTEGER,field TEXT,value TEXT,source TEXT,source_sha256 TEXT,page INTEGER,span_start INTEGER,span_end INTEGER,text TEXT);
+CREATE TABLE licence_categories(name TEXT PRIMARY KEY,abbreviation TEXT,base_grade INTEGER,source TEXT,source_sha256 TEXT,quote TEXT,base_source TEXT,base_source_sha256 TEXT,base_quote TEXT);
+CREATE TABLE technique_categories(technique TEXT,category TEXT,chapter TEXT,subject_match TEXT,source TEXT,source_sha256 TEXT,quote TEXT,category_quote TEXT);
+CREATE TABLE licence_requirements(technique TEXT,licence TEXT,grade INTEGER,section TEXT,subject_match TEXT,source TEXT,source_sha256 TEXT,quote TEXT);
+CREATE TABLE quantity_rules(coefficient TEXT,comparator TEXT,lower REAL,upper REAL,limit_percent REAL,basis TEXT,source TEXT,source_sha256 TEXT,quote TEXT);
+CREATE TABLE regulated_substances(name TEXT,subject_match TEXT,category TEXT,coefficient TEXT,value REAL,source TEXT,source_sha256 TEXT,quote TEXT);
 """
+
+
+def _name(value):
+    return normalize_name(value) if value else None
 
 
 def build_store(extraction: dict, distances: dict, out: Path, *, mapping: dict | None = None) -> Path:
@@ -52,6 +62,11 @@ def build_store(extraction: dict, distances: dict, out: Path, *, mapping: dict |
         for rid, record in enumerate(extraction["menus"]):
             menu = record["value"]
             connection.execute("INSERT INTO restaurants VALUES (?,?,?,?,?,?,?,?)", (rid, normalize_name(menu["restaurant"]) if menu["restaurant"] else None, normalize_name(menu["planet"]) if menu["planet"] else None, normalize_name(menu["chef"]) if menu["chef"] else None, menu["licences_complete"], record["source"], record["source_sha256"], menu["metadata_quote"]))
+            for field, item in menu.get("metadata_evidence", {}).items():
+                start, end = item.get("span") or item["document_span"]
+                connection.execute("INSERT INTO restaurant_metadata VALUES (?,?,?,?,?,?,?,?,?)", (
+                    rid, field, _name(menu[field]), item.get("source", record["source"]),
+                    item.get("source_sha256", record["source_sha256"]), item.get("page"), start, end, item["text"]))
             for licence in menu["licences"]:
                 connection.execute("INSERT INTO licences VALUES (?,?,?,?)", (rid, normalize_name(licence["name"]), licence["grade"], licence["quote"]))
             for dish in menu["dishes"]:
@@ -90,6 +105,29 @@ def build_store(extraction: dict, distances: dict, out: Path, *, mapping: dict |
                 connection.execute("INSERT INTO coverage VALUES (?,?,?,?,?)", (coverage["kind"], normalize_name(coverage["subject"]), record["source"], record["source_sha256"], coverage["quote"]))
             for rule in record["value"]["rules"]:
                 connection.execute("INSERT INTO rules VALUES (?,?,?,?,?,?,?,?,?)", (rule["kind"], normalize_name(rule["subject"]), normalize_name(rule["value"]), rule["grade"], rule["amount"], normalize_name(rule["unit"]) if rule["unit"] else None, record["source"], record["source_sha256"], rule["quote"]))
+            origin = (record["source"], record["source_sha256"])
+            value = record["value"]
+            for row in value.get("licence_categories", []):
+                name = _name(row["name"])
+                connection.execute("INSERT OR IGNORE INTO licence_categories(name) VALUES (?)", (name,))
+                if row["base_grade"] is None:
+                    connection.execute("UPDATE licence_categories SET abbreviation=?,source=?,source_sha256=?,quote=? WHERE name=?",
+                                       (_name(row["abbreviation"]), *origin, row["quote"], name))
+                else:
+                    connection.execute("UPDATE licence_categories SET base_grade=?,base_source=?,base_source_sha256=?,base_quote=? WHERE name=?",
+                                       (row["base_grade"], *origin, row["quote"], name))
+            connection.executemany("INSERT INTO technique_categories VALUES (?,?,?,?,?,?,?,?)", [
+                (_name(row["technique"]), _name(row["category"]), _name(row["chapter"]), row["subject_match"], *origin,
+                 row["quote"], row["category_quote"]) for row in value.get("technique_categories", [])])
+            connection.executemany("INSERT INTO licence_requirements VALUES (?,?,?,?,?,?,?,?)", [
+                (_name(row["technique"]), _name(row["licence"]), row["grade"], _name(row["section"]), row["subject_match"],
+                 *origin, row["quote"]) for row in value.get("licence_requirements", [])])
+            connection.executemany("INSERT INTO quantity_rules VALUES (?,?,?,?,?,?,?,?,?)", [
+                (_name(row["coefficient"]), row["comparator"], row["lower"], row["upper"], row["limit_percent"],
+                 row["basis"], *origin, row["quote"]) for row in value.get("quantity_rules", [])])
+            connection.executemany("INSERT INTO regulated_substances VALUES (?,?,?,?,?,?,?,?)", [
+                (_name(row["name"]), row["subject_match"], _name(row["category"]), _name(row["coefficient"]), row["value"],
+                 *origin, row["quote"]) for row in value.get("regulated_substances", [])])
         connection.executemany("INSERT INTO distances VALUES (?,?,?)", [(normalize_name(a), normalize_name(b), value) for (a, b), value in distances.items()])
         distance_source = extraction.get("distance_source", {})
         axes = list(dict.fromkeys(a for a, _ in distances))

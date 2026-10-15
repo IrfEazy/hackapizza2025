@@ -1,11 +1,15 @@
 """Cached extraction without labels, automatic retries, or pickle loading."""
+import csv
+import hashlib
+import io
 import json
 from pathlib import Path
 from collections import Counter
 from pydantic import BaseModel
 from hackapizza.cache import digest
 from hackapizza.entities import normalize_name
-from hackapizza.extract.rules import salvage_rules
+from hackapizza.extract import metadata
+from hackapizza.extract.rules import salvage_rules, source_rules
 from hackapizza.extract.schema import Menu, Rules, strict_json_schema, VALIDATION_VERSION
 from hackapizza.extract.sections import build_vocabulary, validate_menu
 
@@ -40,11 +44,46 @@ def _location(pages, start, end):
     return {"document_span": [start, end]}
 
 
-def extract_corpus(manifest: dict, mapping: dict[str, int], gateway, out: Path, *, config=None) -> dict:
+DISTANCES = Path(__file__).resolve().parents[3] / "data/Misc/Distanze.csv"
+
+
+def planet_vocabulary(manifest: dict, path: Path = DISTANCES) -> list[str]:
+    """Closed planet vocabulary: the distance matrix axes, only if the file is the ingested one."""
+    expected = manifest.get("distance_source_sha256")
+    if not expected or not path.is_file():
+        return []
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != expected:
+        return []
+    return [name.strip() for name in next(csv.reader(io.StringIO(data.decode("utf-8"))))[1:] if name.strip()]
+
+
+def _fill_from_blog(doc, text, menus_by_restaurant, planets, counts):
+    """Fill a still-unknown planet/chef of the one restaurant a blog names, with blog evidence."""
+    found = metadata.blog_metadata(text, list(menus_by_restaurant), planets)
+    if found is None or len(menus_by_restaurant[found[0]]) != 1:
+        counts["blog_metadata_unbound"] += 1
+        return
+    record = menus_by_restaurant[found[0]][0]
+    for field, (value, start, end) in found[1].items():
+        if record["value"][field] is None:
+            record["value"][field] = value
+            record["value"]["metadata_evidence"][field] = {
+                "source": doc["source"], "source_sha256": doc["source_sha256"],
+                **_location(doc["pages"], start, end), "text": text[start:end]}
+            counts["blog_metadata_" + field] += 1
+
+
+def extract_corpus(manifest: dict, mapping: dict[str, int], gateway, out: Path, *, config=None,
+                   planets=None) -> dict:
     """Two passes: collect every cached/provider response, then validate per fact.
 
     The vocabulary needs all menu responses, so validation follows collection.
     Request identity is unchanged; validation is local and deterministic.
+    Everything derived (vocabulary, licence categories, rules) covers only the
+    documents in ``manifest``: the one-menu pilot manifest therefore yields that
+    menu's subset vocabulary and no manual/code rules, by design of the pilot.
+    ``planets`` defaults to the ingested distance matrix axes.
     """
     schema_hashes = {model.__name__: digest(strict_json_schema(model)) for model in (Menu, Rules)}
     config = {**(config or {}), "prompt_version": PROMPT_VERSION, "schema_hashes": schema_hashes}
@@ -82,28 +121,56 @@ def extract_corpus(manifest: dict, mapping: dict[str, int], gateway, out: Path, 
                   if isinstance(dish.get(field), list)
                   for fact in dish[field] if isinstance(fact, dict)]
     vocabulary = build_vocabulary(candidates, texts, mapping)
-    counts = Counter()
+    planets = planet_vocabulary(manifest) if planets is None else list(planets)
+    # Units are kept apart: provider ingredient/technique facts (a rejected dish
+    # counts every fact nested in it), other provider records and attributes, and
+    # source term mentions rejected by negation or hedge cues.
+    counts = {"facts": Counter(), "records": Counter(), "mentions": Counter()}
+    rule_counts = Counter()
     stored_dishes = set()
-    for doc in documents:
+    menus_by_restaurant = {}
+    # Menus first, so a blog post can fill metadata of the one restaurant it names.
+    ordered = sorted(documents, key=lambda doc: not doc["source"].startswith("Menu/"))
+    for doc in ordered:
         text = texts[doc["source"]]
         raw, config_hash = responses[doc["source"]]
         is_menu = doc["source"].startswith("Menu/")
         if is_menu:
-            parsed, rejects, diagnostics = validate_menu(raw, text, mapping, vocabulary)
-            counts.update(diagnostics["rejected_mentions"])
+            parsed, rejects, diagnostics = validate_menu(raw, text, mapping, vocabulary, planets)
+            counts["mentions"].update(diagnostics["rejected_mentions"])
             for dish in list(parsed.dishes):
                 if dish.dish_id in stored_dishes:
                     parsed.dishes.remove(dish)
-                    counts["duplicate_dish_across_menus"] += 1
+                    counts["records"]["duplicate_dish_across_menus"] += 1
                 stored_dishes.add(dish.dish_id)
             if raw is None and not parsed.dishes:
                 continue
-        elif raw is None:
-            continue
         else:
-            parsed, rejects = salvage_rules(raw, text)
+            parsed, source_counts = source_rules(text, vocabulary.licences, vocabulary.terms)
+            rule_counts.update(source_counts)
+            rejects = []
+            if raw is not None:
+                provider, rejects = salvage_rules(raw, text)
+                # Provider records are candidates: one restating a source-parsed rule
+                # of the same kind from the same source line is confirmed, not added.
+                for rule in provider.rules:
+                    if any(rule.kind == own.kind and rule.quote in own.quote for own in parsed.rules):
+                        rule_counts["provider_rule_confirmed"] += 1
+                    else:
+                        parsed.rules.append(rule)
+                parsed.coverage.extend(provider.coverage)
             diagnostics = None
-        counts.update(reject["reason"] for reject in rejects)
+            if doc["source"].startswith("Blogpost/"):
+                _fill_from_blog(doc, text, menus_by_restaurant, planets, rule_counts)
+            if raw is None and not any(getattr(parsed, field) for field in type(parsed).model_fields):
+                continue
+        for reject in rejects:
+            location = reject["location"]
+            unit = ("facts" if len(location) == 4 and location[0] == "dishes" and
+                    location[2] in ("ingredients", "techniques") else "records")
+            counts[unit][reject["reason"]] += 1
+            if reject.get("nested_facts"):
+                counts["facts"][reject["reason"]] += reject["nested_facts"]
         result["failures"].extend({"source": doc["source"], "source_sha256": doc["source_sha256"],
                                    "config_hash": config_hash, "error_type": "RejectedFact", **reject}
                                   for reject in rejects)
@@ -112,6 +179,12 @@ def extract_corpus(manifest: dict, mapping: dict[str, int], gateway, out: Path, 
         if is_menu:
             record["provider_response"] = raw is not None
             record["segmentation"] = diagnostics
+            record["value"]["metadata_evidence"] = {
+                field: {"source": doc["source"], "source_sha256": doc["source_sha256"],
+                        **_location(doc["pages"], *item["span"]), "text": item["text"]}
+                for field, item in parsed.metadata_evidence.items()}
+            if parsed.restaurant:
+                menus_by_restaurant.setdefault(parsed.restaurant, []).append(record)
 
         def locate(value):
             if isinstance(value, dict):
@@ -131,15 +204,24 @@ def extract_corpus(manifest: dict, mapping: dict[str, int], gateway, out: Path, 
                     elif key == "evidence":
                         value[key] = [{**_location(doc["pages"], *span["document_span"]), "text": span["text"]}
                                       for span in item]
-                    else:
+                    elif key != "metadata_evidence":
                         locate(item)
             elif isinstance(value, list):
                 for item in value:
                     locate(item)
         locate(record["value"])
         (result["menus"] if is_menu else result["rules"]).append(record)
+    menus = [record["value"] for record in result["menus"]]
+    result["metadata_counts"] = {
+        "menus": len(menus), **{field: sum(1 for menu in menus if menu[field]) for field in ("restaurant", "planet", "chef")},
+        "licences": sum(len(menu["licences"]) for menu in menus),
+        "unresolved": dict(sorted(Counter(reason for record in result["menus"]
+                                          for reason in record["segmentation"]["metadata_unresolved"]).items())),
+        "licence_unresolved": dict(sorted(Counter(reason for record in result["menus"]
+                                                  for reason in record["segmentation"]["licence_unresolved"]).items()))}
+    result["rule_counts"] = dict(sorted(rule_counts.items()))
     result["vocabulary"] = vocabulary.export()
-    result["rejection_counts"] = dict(sorted(counts.items()))
+    result["rejection_counts"] = {unit: dict(sorted(values.items())) for unit, values in counts.items()}
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return result

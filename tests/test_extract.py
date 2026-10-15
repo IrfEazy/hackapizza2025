@@ -15,6 +15,11 @@ MENU_FIXTURE = {"restaurant": "R", "planet": None, "chef": None, "metadata_quote
                     "unit": None, "quote": "A"}], "techniques": [{"name": "T", "count": 1,
                     "quote": "T"}], "ingredients_complete": False, "techniques_complete": False,
                     "dietary_labels": []}]}
+# Corpus fixtures: a one-word technique needs the manual, and a name seen once
+# must be a list line, so the source lists "A" alone and names a two-word technique.
+SECTION_TEXT = "R\nD\nA\nT U"
+SECTION_FIXTURE = json.loads(json.dumps(MENU_FIXTURE))
+SECTION_FIXTURE["dishes"][0]["techniques"][0].update(name="T U", quote="T U")
 
 
 class FixtureGateway:
@@ -98,7 +103,7 @@ class ExtractionTests(unittest.TestCase):
         self.assertNotIn("temperature", structured[0])
 
     def test_recorded_null_quotes_and_zero_counts_are_rejected_and_sanitized(self):
-        malformed = json.loads(json.dumps(MENU_FIXTURE))
+        malformed = json.loads(json.dumps(SECTION_FIXTURE))
         dish = malformed["dishes"][0]
         dish["ingredients"][0]["quote"] = None
         dish["techniques"][0].update(quote=None, count=0)
@@ -107,7 +112,7 @@ class ExtractionTests(unittest.TestCase):
             Menu.model_validate(malformed)
         gateway = FixtureGateway(malformed)
         manifest = {"documents": [{"source": "Menu/fixture.pdf", "source_sha256": "hash",
-                                  "pages": [{"page": 1, "text": "R D A T"}]}]}
+                                  "pages": [{"page": 1, "text": SECTION_TEXT}]}]}
         with tempfile.TemporaryDirectory() as directory:
             result = extract_corpus(manifest, {"d": 1}, gateway, Path(directory) / "extract.json")
         self.assertEqual(len(gateway.requests), 1)
@@ -115,7 +120,7 @@ class ExtractionTests(unittest.TestCase):
         # Malformed records are rejected per fact; the source section alone
         # still supports the names, with exact source evidence.
         self.assertEqual([(f["name"], f["quote"]) for f in retained["ingredients"]], [("A", "A")])
-        self.assertEqual([(f["name"], f["count"]) for f in retained["techniques"]], [("T", 1)])
+        self.assertEqual([(f["name"], f["count"]) for f in retained["techniques"]], [("T U", 1)])
         self.assertFalse(retained["ingredients_complete"])
         self.assertEqual(result["calls"][0]["cost_usd"], "0.002154")
         errors = [{"location": item["location"], "type": item["reason"]} for item in result["failures"]]
@@ -128,19 +133,19 @@ class ExtractionTests(unittest.TestCase):
 
     def test_valid_native_menu_replays_verified_disk_cache_offline(self):
         manifest = {"documents": [{"source": "Menu/fixture.pdf", "source_sha256": "hash",
-                                  "pages": [{"page": 2, "text": "R D A T"}]}]}
+                                  "pages": [{"page": 2, "text": SECTION_TEXT}]}]}
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             def no_transport(*args):
                 self.fail("Offline extraction must not dispatch")
             gateway = OpenAIGateway(root / "cache", root / "ledger.sqlite", offline=True, transport=no_transport)
-            capture = FixtureGateway(MENU_FIXTURE)
+            capture = FixtureGateway(SECTION_FIXTURE)
             capture.config = gateway.config
             first = extract_corpus(manifest, {"d": 1}, capture, root / "first.json")
             request, kwargs = capture.requests[0]
             key = gateway.cache.key("chat/completions", request,
                                     {"config_hash": kwargs["config_hash"], "model_config": digest(gateway.config)})
-            gateway.cache.put(key, {"response": {"choices": [{"message": {"content": json.dumps(MENU_FIXTURE)}}]},
+            gateway.cache.put(key, {"response": {"choices": [{"message": {"content": json.dumps(SECTION_FIXTURE)}}]},
                                     "metadata": first["calls"][0]})
             cache_path = root / "cache" / (key + ".json")
             before = cache_path.read_bytes()
@@ -156,12 +161,12 @@ class ExtractionTests(unittest.TestCase):
         self.assertEqual(replay["config"]["schema_hashes"]["Menu"], digest(request["response_format"]["json_schema"]["schema"]))
 
     def test_provider_quotes_never_become_evidence(self):
-        invented = json.loads(json.dumps(MENU_FIXTURE))
+        invented = json.loads(json.dumps(SECTION_FIXTURE))
         invented["dishes"][0]["ingredients"][0]["quote"] = "fabricated A"
         invented["dishes"][0]["ingredients"].append({"name": "B", "quantity": None, "unit": None, "quote": "B"})
         gateway = FixtureGateway(invented)
         manifest = {"documents": [{"source": "Menu/fixture.pdf", "source_sha256": "hash",
-                                  "pages": [{"page": 1, "text": "R D A T"}]}]}
+                                  "pages": [{"page": 1, "text": SECTION_TEXT}]}]}
         with tempfile.TemporaryDirectory() as directory:
             result = extract_corpus(manifest, {"d": 1}, gateway, Path(directory) / "extract.json")
         retained = result["menus"][0]["value"]["dishes"][0]
@@ -170,7 +175,8 @@ class ExtractionTests(unittest.TestCase):
         self.assertEqual(retained["ingredients"][0]["evidence"], [{"page": 1, "span": [4, 5], "text": "A"}])
         self.assertEqual(len(retained["techniques"]), 1)
         self.assertNotIn("fabricated", json.dumps(result["menus"]))
-        self.assertEqual(result["rejection_counts"], {"term_not_in_vocabulary": 1})
+        self.assertEqual(result["rejection_counts"],
+                         {"facts": {"term_not_in_vocabulary": 1}, "records": {}, "mentions": {}})
         self.assertEqual(result["failures"][0]["error_type"], "RejectedFact")
         self.assertEqual(len(result["calls"]), 1)
 
@@ -506,11 +512,11 @@ class ExtractionTests(unittest.TestCase):
 
     def test_cached_partial_response_replay_is_deterministic_and_free(self):
         from unittest.mock import patch
-        raw = json.loads(json.dumps(MENU_FIXTURE))
+        raw = json.loads(json.dumps(SECTION_FIXTURE))
         raw["metadata_quote"] = "fabricated header"
         raw["dishes"][0]["ingredients"].append({"name": "secret-value", "quote": None})
         manifest = {"documents": [{"source": "Menu/fixture.pdf", "source_sha256": "hash",
-                                  "pages": [{"page": 1, "text": "R D A T"}]}]}
+                                  "pages": [{"page": 1, "text": SECTION_TEXT}]}]}
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             gateway = OpenAIGateway(root / "cache", root / "ledger.sqlite", offline=True,
@@ -535,7 +541,9 @@ class ExtractionTests(unittest.TestCase):
             self.assertEqual(cache_before, (root / "cache" / (key + ".json")).read_bytes())
             self.assertFalse((root / "ledger.sqlite").exists())
         self.assertEqual(a["validation_version"], VALIDATION_VERSION)
-        self.assertIsNone(a["menus"][0]["value"]["restaurant"])
+        # Metadata is bound from the source header; the fabricated provider quote is not evidence.
+        self.assertEqual(a["menus"][0]["value"]["restaurant"], "R")
+        self.assertNotIn("fabricated", json.dumps(a["menus"]))
         self.assertEqual(a["calls"][0]["incremental_cost_usd"], "0")
         self.assertNotIn("secret-value", json.dumps(a["failures"]))
 

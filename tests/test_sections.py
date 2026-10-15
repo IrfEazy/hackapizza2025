@@ -22,6 +22,7 @@ Marinatura
 La marinatura spaziale.
 Marinatura Temporale Sincronizzata
 Come funziona: sfrutta una bolla temporale.
+Citati: Uova di Fenice, Pane di Luce, Salsa e Salsa.
 """
 
 MENU = """Ristorante Prova
@@ -99,8 +100,9 @@ class SegmentationTests(unittest.TestCase):
 class VocabularyTests(unittest.TestCase):
     def test_manual_headings_and_licence_categories(self):
         self.assertEqual(manual_techniques(MANUAL), ["Marinatura Temporale Sincronizzata"])
-        self.assertEqual(manual_licences(MANUAL), {"psionica": {"name": "Psionica", "abbreviation": "p"},
-                                                   "quantistica": {"name": "Quantistica", "abbreviation": "q"}})
+        self.assertEqual(manual_licences(MANUAL), {
+            "psionica": {"name": "Psionica", "abbreviation": "p", "aliases": []},
+            "quantistica": {"name": "Quantistica", "abbreviation": "q", "aliases": []}})
 
     def test_only_source_verified_specific_terms_enter_the_gazetteer(self):
         result = vocabulary()
@@ -187,9 +189,10 @@ class SectionFactTests(unittest.TestCase):
                "licences": [{"name": "Psionica IV", "grade": 4, "quote": "invented"},
                             {"name": "Psionica", "grade": 4, "quote": "invented too"}]}
         menu, rejected, _ = validate_menu(raw, MENU, MAPPING, vocabulary())
-        self.assertEqual([(item.name, item.grade) for item in menu.licences], [("Psionica", 4)])
-        self.assertEqual([item["reason"] for item in rejected if item["location"][0] == "licences"],
-                         ["duplicate_licence"])
+        # Header licences are read from source for every manual category; provider
+        # records only confirm them, so neither is duplicated nor rejected.
+        self.assertEqual([(item.name, item.grade) for item in menu.licences], [("Psionica", 4), ("Quantistica", 7)])
+        self.assertEqual([item["reason"] for item in rejected if item["location"][0] == "licences"], [])
 
 
 class RuleSalvageTests(unittest.TestCase):
@@ -265,9 +268,11 @@ class CorpusTests(unittest.TestCase):
             self.assertEqual([(f["source"], f["error_type"]) for f in result["failures"]
                               if f["error_type"] != "RejectedFact"], [("Menu/secondo.pdf", "RuntimeError")])
             self.assertEqual([record["source"] for record in result["rules"]], ["Misc/Manuale.pdf"])
-            self.assertEqual(result["rules"][0]["value"]["rules"], [])
-            self.assertEqual(result["rejection_counts"], {"negated_mention": 1, "not_in_dish_section": 2,
-                                                          "unsupported_metadata": 1, "unsupported_rule_evidence": 1})
+            # Only source-parsed licence aliases; the invented provider rule is rejected.
+            self.assertEqual({rule["kind"] for rule in result["rules"][0]["value"]["rules"]}, {"licence_alias"})
+            self.assertEqual(result["rejection_counts"], {"facts": {"not_in_dish_section": 2},
+                                                          "records": {"unsupported_rule_evidence": 1},
+                                                          "mentions": {"negated_mention": 1}})
             # A menu without a provider response keeps source-supported section facts.
             secondo = result["menus"][1]
             self.assertFalse(secondo["provider_response"])

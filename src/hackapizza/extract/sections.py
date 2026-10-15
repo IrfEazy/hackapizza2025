@@ -11,12 +11,14 @@ per-fact diagnostics, never sufficient evidence; rejection diagnostics carry
 reasons, never source values.
 """
 import bisect
+import difflib
 import functools
 import re
 import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
 from pydantic import Field, ValidationError
+from hackapizza.extract.metadata import menu_metadata, restaurant_title
 from hackapizza.extract.schema import (Dish, Ingredient, Licence, Technique,
                                        ValidatedMenu, salvage_menu)
 
@@ -32,6 +34,14 @@ POSITIVE_AFTER_NEGATION = frozenset({"solo", "soltanto", "unicamente", "only", "
 CUE_WINDOW = 3
 GUEST_CUES = re.compile(r"(?<!\w)(?:ospite|ospiti|guest|guests|invitat[oa]|visitatore)(?!\w)")
 ROMAN = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7, "viii": 8, "ix": 9, "x": 10}
+# Ordinals are grades only before a grade noun ("di quarto livello"), never alone
+# ("secondo la sua volontà"). Roman tokens need original upper case or a grade cue,
+# so the Italian article "i" is never read as grade 1.
+ORDINALS = {"zero": 0, "primo": 1, "prima": 1, "secondo": 2, "seconda": 2, "terzo": 3, "terza": 3,
+            "quarto": 4, "quarta": 4, "quinto": 5, "quinta": 5, "sesto": 6, "sesta": 6, "settimo": 7,
+            "settima": 7, "ottavo": 8, "ottava": 8, "nono": 9, "nona": 9, "decimo": 10, "decima": 10}
+GRADE_NOUNS = frozenset({"livello", "grado", "intensità", "level"})
+ROMAN_CUES = frozenset({"livello", "licenza", "level", "grado"})
 GRADE_WINDOW = 5
 HEADING_EDGE = re.compile(r"[\W_]*")
 HEADING_TAIL = re.compile(r"[\W_]*|[ \t]+[-–—:][ \t].*")
@@ -235,7 +245,19 @@ def manual_licences(text: str) -> dict[str, dict]:
         match = re.fullmatch(r"\s*([^\W\d][^\W\d ]*(?: [^\W\d][^\W\d ]*){0,3})\s*\(([^()\s]{1,5})\)\s*", line)
         if match:
             result[fold_term(match.group(1))] = {"name": _display(match.group(1)),
-                                                 "abbreviation": fold_term(match.group(2))}
+                                                 "abbreviation": fold_term(match.group(2)), "aliases": []}
+    # An explicit equivalence "<Phrase> III (LTK III)" names a category by a
+    # longer phrase. Its head noun varies in number (Grado/Gradi), so the phrase
+    # without its first word is matched as well.
+    flat = " ".join(unicodedata.normalize("NFC", text).split())
+    abbreviations = {entry["abbreviation"]: category for category, entry in result.items()}
+    for match in re.finditer(r"([A-ZÀ-Ý][^\W\d]*(?: [^\W\d]+){1,6}) (\w+\+?) \((\w+\+?) \2\)", flat):
+        category = abbreviations.get(fold_term(match.group(3)))
+        if category is not None:
+            phrase = fold_term(match.group(1))
+            for alias in (phrase, phrase.split(" ", 1)[1]):
+                if alias not in result[category]["aliases"]:
+                    result[category]["aliases"].append(alias)
     return result
 
 
@@ -247,7 +269,7 @@ def _display(value: str) -> str:
 class Vocabulary:
     terms: dict[str, dict]  # folded term -> {"name", "kind", "origins"}
     exclusions: Counter
-    licences: dict[str, dict]  # folded licence name -> {"name", "abbreviation"}
+    licences: dict[str, dict]  # folded licence name -> {"name", "abbreviation", "aliases"}
 
     def export(self) -> dict:
         return {"terms": [{"name": value["name"], "kind": value["kind"], "origins": value["origins"]}
@@ -264,6 +286,48 @@ def _named(text: str, folded: Folded, start: int, end: int) -> bool:
     return any(char.isupper() for char in text[a:b])
 
 
+CLOSE_MATCH = 0.9
+
+
+def close_match(key: str, candidates) -> str | None:
+    """The one candidate spelled closely like ``key`` (ratio >= 0.9, runner-up below), else None."""
+    scored = sorted(((difflib.SequenceMatcher(None, key, term).ratio(), term) for term in candidates), reverse=True)
+    if scored and scored[0][0] >= CLOSE_MATCH and (len(scored) == 1 or scored[1][0] < CLOSE_MATCH):
+        return scored[0][1]
+    return None
+
+
+def _standalone_line(text: str, start: int, end: int) -> bool:
+    line_start = text.rfind("\n", 0, start) + 1
+    line_end = text.find("\n", end)
+    return not text[line_start:start].strip() and not text[end:len(text) if line_end < 0 else line_end].strip()
+
+
+def _generic_candidate(term, kind, found, named, documents, folded_docs, restaurants, corpus) -> str | None:
+    """Reason a provider-only candidate is prose or a title rather than a fact name.
+
+    Techniques are multi-word procedures, so a single-word one needs the manual.
+    Restaurant titles are never facts. With a corpus (``corpus``: two or more
+    menus), a single word written mostly in lower case is a common noun
+    ("zuppa"), and a name seen once must be a list item on its own line; once in
+    prose it is a dish component ("Risotto Galattico"). A one-menu pilot manifest
+    has no corpus frequencies, so these two tests do not apply to it.
+    """
+    if term in restaurants:
+        return "restaurant_name"
+    if " " not in term and kind == "technique":
+        return "single_word_technique"
+    if not corpus:
+        return None
+    if " " not in term and 2 * len(named) <= len(found):
+        return "generic_word"
+    if len(found) == 1:
+        source, start, end = found[0]
+        if not _standalone_line(documents[source], *folded_docs[source].original(start, end)):
+            return "unlisted_singleton"
+    return None
+
+
 def build_vocabulary(candidates, documents: dict[str, str], mapping: dict[str, int]) -> Vocabulary:
     """Gazetteer from provider candidates verified in source text and manual headings.
 
@@ -271,10 +335,21 @@ def build_vocabulary(candidates, documents: dict[str, str], mapping: dict[str, i
     including records rejected later. A candidate is kept only if it occurs,
     boundary-aware, in some source document. The kind is the manual's when
     listed there, else the majority of provider votes; ties are excluded
-    rather than guessed. Excluded names are counted.
+    rather than guessed. Provider-only generic words, singletons in prose and
+    restaurant titles are excluded (``_generic_candidate``). Excluded names are
+    counted. The vocabulary covers exactly the documents passed: a one-menu
+    pilot manifest yields that menu's subset vocabulary, never the corpus one,
+    and skips the frequency-based exclusions.
     """
     dishes = canonical_names(mapping)
     folded_docs = {source: fold(text) for source, text in documents.items()}
+    restaurants = set()
+    corpus = sum(1 for source in documents if source.startswith("Menu/")) > 1
+    for source, text in documents.items():
+        if source.startswith("Menu/"):
+            title = restaurant_title(text[:segment(text, mapping).header_end])
+            if title:
+                restaurants.add(fold_term(title[0]))
     manual, licences = {}, {}
     for source, text in documents.items():
         if not source.startswith("Menu/"):
@@ -316,6 +391,13 @@ def build_vocabulary(candidates, documents: dict[str, str], mapping: dict[str, i
             kind = ranked[0][0]
             name = min(spellings[term].items(), key=lambda item: (-item[1], item[0]))[0]
         origins = (["manual"] if term in manual else []) + (["provider"] if term in votes else [])
+        if term not in manual:
+            # A spelling variant of a manual technique is merged below, never excluded.
+            reason = None if kind == "technique" and close_match(term, manual) else _generic_candidate(
+                term, kind, found, hits[term], documents, folded_docs, restaurants, corpus)
+            if reason:
+                exclusions[reason] += 1
+                continue
         terms[term] = {"name": name, "kind": kind, "origins": origins}
     # A provider term found mostly inside longer vocabulary terms is a fragment
     # of them ("Kraken" in "Carne di Kraken"), not a name in its own right.
@@ -338,6 +420,15 @@ def build_vocabulary(candidates, documents: dict[str, str], mapping: dict[str, i
     for term in fragments:
         del terms[term]
         exclusions["fragment"] += 1
+    # A provider spelling variant of one manual technique ("Elettro-" for
+    # "Eletro-") takes the manual name, so dish facts join the manual and code rules.
+    manual_names = {term: entry["name"] for term, entry in terms.items() if "manual" in entry["origins"]}
+    for term, entry in terms.items():
+        if entry["kind"] == "technique" and "manual" not in entry["origins"]:
+            best = close_match(term, manual_names)
+            if best:
+                entry["name"] = manual_names[best]
+                exclusions["merged_spelling_variant"] += 1
     return Vocabulary(terms, exclusions, licences)
 
 
@@ -362,6 +453,8 @@ class SectionDish(Dish):
 
 class SectionMenu(ValidatedMenu):
     dishes: list[SectionDish] = Field(default_factory=list)
+    # field -> {"span": [start, end], "text"}: the header source span of each bound value.
+    metadata_evidence: dict[str, dict] = Field(default_factory=dict)
 
 
 def _cue(folded: Folded, start: int) -> str | None:
@@ -412,10 +505,20 @@ def _explicit_number(number, quote: str) -> bool:
     return bool(tokens) and all(float(token.replace(",", ".")) == number for token in tokens)
 
 
-def _grade_token(token: str) -> int | None:
+def grade_value(token: str, before: str = "", after: str = "", original: str = "") -> int | None:
+    """Grade of one folded token given its neighbouring words and original spelling.
+
+    Digits are grades; a Roman numeral needs upper case in the original text or a
+    preceding grade cue (livello/licenza/grado or "("); an ordinal needs a following
+    grade noun. An open grade such as "VI+" is not a number and returns None.
+    """
     if token.isdigit():
         return int(token)
-    return ROMAN.get(token)
+    if token in ROMAN:
+        return ROMAN[token] if (original.isupper() or before in ROMAN_CUES or before == "(") else None
+    if token in ORDINALS and after in GRADE_NOUNS:
+        return ORDINALS[token]
+    return None
 
 
 def _sentence(folded: Folded, start: int, end: int) -> str:
@@ -434,46 +537,79 @@ def _uncertain_clause(sentence: str) -> bool:
     return bool(GUEST_CUES.search(sentence))
 
 
+def _licence_terms(licences: dict[str, dict]) -> dict[str, list[str]]:
+    """Folded header terms per category: name, multi-letter abbreviation, manual aliases."""
+    return {category: [category] + ([entry["abbreviation"]] if len(entry["abbreviation"]) >= 2 else []) +
+            list(entry.get("aliases", [])) for category, entry in licences.items()}
+
+
+def header_licences(header: str, licences: dict[str, dict]):
+    """Licence grades stated next to their category in a menu header, from source only.
+
+    Each mention of a category (manual name, multi-letter abbreviation or manual
+    alias) in a positive, guest-free sentence is read with the first grade within
+    a few following words, stopping at punctuation or another category. A category
+    binds only if exactly one distinct grade results. Returns ({category: (grade,
+    start, end)}, {category: reason}) with spans into ``header``.
+    """
+    folded = fold(header)
+    terms = _licence_terms(licences)
+    bound, reasons = {}, {}
+    for category, names in terms.items():
+        others = [term_pattern(term) for other, values in terms.items() if other != category for term in values]
+        grades, quotes = set(), {}
+        for term in names:
+            for match in term_pattern(term).finditer(folded.text):
+                if _uncertain_clause(_sentence(folded, match.start(), match.end())):
+                    continue
+                tail = re.split(r"[.;,]", folded.text[match.end():match.end() + 80])[0]
+                cut = min((m.start() for pattern in others for m in [pattern.search(tail)] if m), default=len(tail))
+                tokens = list(re.finditer(r"\w+\+?", tail[:cut]))
+                for i, token in enumerate(tokens[:GRADE_WINDOW]):
+                    if token.group().endswith("+"):
+                        break
+                    previous = tail[tokens[i - 1].start():tokens[i - 1].end()] if i else ""
+                    if tail[:token.start()].rstrip().endswith("("):
+                        previous = "("
+                    following = tokens[i + 1].group() if i + 1 < len(tokens) else ""
+                    a, b = folded.original(match.end() + token.start(), match.end() + token.end())
+                    grade = grade_value(token.group(), previous, following, header[a:b])
+                    if grade is not None:
+                        grades.add(grade)
+                        quotes.setdefault(grade, folded.original(match.start(), match.end() + token.end()))
+                        break
+        if len(grades) > 1:
+            reasons[category] = "ambiguous_licence_grade"
+        elif grades:
+            grade = grades.pop()
+            bound[category] = (grade, *quotes[grade])
+    return bound, reasons
+
+
+def licence_category(name: str, licences: dict[str, dict]) -> str | None:
+    """The one manual category named inside a provider licence name, else None."""
+    folded = fold_term(name)
+    categories = {category for category, values in _licence_terms(licences).items()
+                  if any(term_pattern(term).search(folded) for term in values)}
+    return categories.pop() if len(categories) == 1 else None
+
+
 def licence_from_header(licence: Licence, header: str, licences: dict[str, dict]):
-    """Bind a provider licence to a grade stated next to its category in the header.
+    """Bind a provider licence to the grade ``header_licences`` reads for its category.
 
     The category must be the one manual licence name (or a multi-letter
-    abbreviation) inside the provider name. Each header mention of that
-    category in a positive, guest-free sentence is read with the first grade
-    within a few following words, stopping at punctuation or another category.
-    Exactly one distinct grade must result. Returns (Licence | None, reason).
+    abbreviation or alias) inside the provider name, and the provider grade must
+    equal the single source grade. Returns (Licence | None, reason).
     """
-    name = fold_term(licence.name)
-    categories = {category for category, entry in licences.items()
-                  if term_pattern(category).search(name) or
-                  (len(entry["abbreviation"]) >= 2 and term_pattern(entry["abbreviation"]).search(name))}
-    if len(categories) != 1:
+    category = licence_category(licence.name, licences)
+    if category is None:
         return None, "unknown_licence"
-    category = categories.pop()
-    folded = fold(header)
-    abbreviation = licences[category]["abbreviation"]
-    names = [category] + ([abbreviation] if len(abbreviation) >= 2 else [])
-    others = [term_pattern(other) for other in licences if other != category]
-    grades, quotes = set(), {}
-    for term in names:
-        for match in term_pattern(term).finditer(folded.text):
-            if _uncertain_clause(_sentence(folded, match.start(), match.end())):
-                continue
-            tail = re.split(r"[.;,]", folded.text[match.end():match.end() + 80])[0]
-            cut = min((m.start() for pattern in others for m in [pattern.search(tail)] if m), default=len(tail))
-            for token in re.finditer(r"\w+\+?", tail[:cut]):
-                if len(re.findall(r"\w+", tail[:token.start()])) >= GRADE_WINDOW:
-                    break
-                grade = _grade_token(token.group())
-                if grade is not None:
-                    grades.add(grade)
-                    quotes.setdefault(grade, folded.original(match.start(), match.end() + token.end()))
-                    break
-    if len(grades) > 1:
-        return None, "ambiguous_licence_grade"
-    if grades != {licence.grade}:
+    bound, reasons = header_licences(header, licences)
+    if category in reasons:
+        return None, reasons[category]
+    if category not in bound or bound[category][0] != licence.grade:
         return None, "unsupported_holder_or_grade"
-    start, end = quotes[licence.grade]
+    _, start, end = bound[category]
     return Licence(name=licences[category]["name"], grade=licence.grade, quote=header[start:end]), None
 
 
@@ -488,47 +624,59 @@ def _parse(model, value, location, reject):
         return None
 
 
-def validate_menu(raw, text: str, mapping: dict[str, int], vocabulary: Vocabulary):
+def validate_menu(raw, text: str, mapping: dict[str, int], vocabulary: Vocabulary, planets=()):
     """Section-anchored menu validation; ``raw`` is None when no response exists.
 
     Returns (SectionMenu, provider-record rejections, section diagnostics).
-    Metadata keeps the strict header salvage; licences may also bind via the
-    header section; dish facts come only from the dish's own section.
+    Restaurant, planet and chef are bound from the header section alone
+    (``menu_metadata``); provider metadata is never evidence, so its salvage
+    rejections are superseded rather than reported. Licences are read from the
+    header for every manual category (``header_licences``); a provider licence
+    adds only a category the header leaves unread, and only through the strict
+    holder salvage. Dish facts come only from the dish's own section. A rejected
+    dish record carries the number of facts nested in it (``nested_facts``).
     """
     rejected = []
 
-    def reject(location, reason):
-        rejected.append({"location": location, "reason": reason})
+    def reject(location, reason, nested_facts=0):
+        rejected.append({"location": location, "reason": reason, **({"nested_facts": nested_facts} if nested_facts else {})})
 
     segmentation = segment(text, mapping)
     header = text[:segmentation.header_end] if segmentation.sections else text
-    menu = SectionMenu()
+    values, evidence, unresolved = menu_metadata(text, len(header), planets)
+    menu = SectionMenu(**values, metadata_evidence=evidence)
+    if evidence:
+        menu.metadata_quote = text[min(e["span"][0] for e in evidence.values()):max(e["span"][1] for e in evidence.values())]
+    bound, licence_reasons = header_licences(header, vocabulary.licences)
+    menu.licences = [Licence(name=vocabulary.licences[category]["name"], grade=grade, quote=header[a:b])
+                     for category, (grade, a, b) in sorted(bound.items())]
     raw_dishes = []
     if raw is not None and not isinstance(raw, dict):
         reject([], "model_type")
     elif raw is not None:
         meta, meta_rejects = salvage_menu({**raw, "dishes": []}, text, mapping)
-        menu = SectionMenu(**{**meta.model_dump(), "dishes": []})
         for item in meta_rejects:
             location = item["location"]
             if location[:1] == ["licences"] and len(location) == 2 and item["reason"] == "unsupported_holder_or_grade":
                 licence = _parse(Licence, raw["licences"][location[1]], location, reject)
-                bound, reason = licence_from_header(licence, header, vocabulary.licences) if licence else (None, None)
-                if bound is not None:
-                    menu.licences.append(bound)
-                elif reason:
+                _, reason = licence_from_header(licence, header, vocabulary.licences) if licence else (None, None)
+                if reason:
                     reject(location, reason)
-            else:
+            elif location not in (["restaurant"], ["planet"], ["chef"], ["metadata_quote"]):
                 rejected.append(item)
-        seen, unique = set(), []
-        for licence in menu.licences:
-            key = (fold_term(licence.name), licence.grade)
-            if key in seen:
+        categories = {fold_term(licence.name) for licence in menu.licences}
+        for licence in meta.licences:
+            category = licence_category(licence.name, vocabulary.licences)
+            if category in bound:
+                if bound[category][0] != licence.grade:
+                    reject(["licences"], "conflicting_licence_grade")
+                continue
+            name = vocabulary.licences[category]["name"] if category else licence.name
+            if fold_term(name) in categories:
                 reject(["licences"], "duplicate_licence")
                 continue
-            seen.add(key)
-            unique.append(licence)
-        menu.licences = unique
+            categories.add(fold_term(name))
+            menu.licences.append(Licence(name=name, grade=licence.grade, quote=licence.quote))
         raw_dishes = raw.get("dishes", [])
         if not isinstance(raw_dishes, list):
             reject(["dishes"], "list_type")
@@ -545,11 +693,12 @@ def validate_menu(raw, text: str, mapping: dict[str, int], vocabulary: Vocabular
             reject(location, "model_type")
             continue
         key = fold_term(value["name"]) if isinstance(value.get("name"), str) else ""
+        nested = sum(len(value[field]) for field in ("ingredients", "techniques") if isinstance(value.get(field), list))
         if key not in names:
-            reject(location, "untrusted_dish_identity")
+            reject(location, "untrusted_dish_identity", nested)
             continue
         if key not in by_key:
-            reject(location, "dish_section_not_found")
+            reject(location, "dish_section_not_found", nested)
             continue
         index = by_key[key]
         section = segmentation.sections[index]
@@ -626,18 +775,28 @@ def validate_menu(raw, text: str, mapping: dict[str, int], vocabulary: Vocabular
         dish = SectionDish(name=" ".join(text[section.start:section.heading_end].split()),
                            quote=text[section.start:section.heading_end], dish_id=section.dish_id,
                            section=[section.start, section.end], dietary_labels=labels[i])
+        merged = {}
         for term, spans in sorted(accepted[i].items(), key=lambda item: item[1][0]):
             entry = vocabulary.terms[term]
             start, end = spans[0]
             proposed = term in proposals[i][entry["kind"]]
             attributes = proposals[i][entry["kind"]].get(term, {})
-            common = {"name": entry["name"], "quote": text[start:end], "proposed": proposed,
-                      "evidence": [{"document_span": [a, b], "text": text[a:b]} for a, b in spans]}
+            evidence = [{"document_span": [a, b], "text": text[a:b]} for a, b in spans]
+            previous = merged.get((entry["kind"], entry["name"]))
+            if previous is not None:  # spelling variants of one name share a fact
+                previous.evidence.extend(evidence)
+                previous.proposed = previous.proposed or proposed
+                continue
+            common = {"name": entry["name"], "quote": text[start:end], "proposed": proposed, "evidence": evidence}
             if entry["kind"] == "ingredient":
                 dish.ingredients.append(IngredientUse(**common, quantity=attributes.get("quantity"),
                                                       unit=attributes.get("unit")))
             else:
                 dish.techniques.append(TechniqueUse(**common, count=attributes.get("count", 1)))
+            merged[(entry["kind"], entry["name"])] = (dish.ingredients if entry["kind"] == "ingredient"
+                                                      else dish.techniques)[-1]
         menu.dishes.append(dish)
     diagnostics["rejected_mentions"] = dict(sorted(mentions.items()))
+    diagnostics["metadata_unresolved"] = sorted(unresolved)
+    diagnostics["licence_unresolved"] = sorted(licence_reasons.values())
     return menu, rejected, diagnostics
