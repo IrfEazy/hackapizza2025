@@ -66,12 +66,58 @@ def validate_plan_bounds(raw):
         stack.extend((child, depth + 1) for child in children)
 
 
-def compile_plan(plan: QueryPlan):
-    """Project SQL TRUE/FALSE/NULL for every canonical dish; never filter early."""
+def canonicalise_plan(plan: QueryPlan) -> QueryPlan:
+    """Rewrite not[ingredient/technique has V] (no number) to the closed-world `not_has` form.
+
+    Both spellings mean "none of V"; without this the `not` form would inherit the abstaining
+    membership semantics and disagree with `not_has`. `only`, `at_least`, `exact` and numeric
+    `has` are never rewritten. Leaf order is unchanged, so leaf ordinals stay valid.
+    """
+    def visit(node):
+        if node.kind == "not" and len(node.conditions) == 1:
+            child = node.conditions[0]
+            leaf = child.condition
+            if child.kind == "condition" and leaf.field in {"ingredient", "technique"} and leaf.operator == "has" and leaf.number is None:
+                return child.model_copy(update={"condition": leaf.model_copy(update={"operator": "not_has"})})
+        if node.conditions:
+            return node.model_copy(update={"conditions": [visit(child) for child in node.conditions]})
+        return node
+
+    if plan.root is None:
+        return plan
+    return plan.model_copy(update={"root": visit(plan.root)})
+
+
+# Frozen treatment of dishes whose root evaluates UNKNOWN (SQL NULL). `true_only`: the predicted set is
+# exactly the dishes evaluating TRUE; UNKNOWN dishes are never predicted, but are counted and listed as
+# `unknown_ids` so the TRUE set is the lower bound and TRUE + UNKNOWN the upper bound of the answer.
+UNKNOWN_POLICIES = ("true_only",)
+DEFAULT_UNKNOWN_POLICY = "true_only"
+
+
+def unknown_policy(config=None):
+    name = (config or {}).get("unknown_policy", DEFAULT_UNKNOWN_POLICY)
+    if name not in UNKNOWN_POLICIES:
+        raise ValueError(f"Unknown outcome policy {name!r} is not one of {UNKNOWN_POLICIES}")
+    return name
+
+
+def compile_plan(plan: QueryPlan, *, unresolved=frozenset(), sections=True, variants=None):
+    """Project SQL TRUE/FALSE/NULL for every canonical dish; never filter early.
+
+    `unresolved` lists depth-first leaf ordinals whose entity values did not resolve:
+    they compile to NULL (abstain). `sections` enables closed-world ingredient and
+    technique exclusion for dishes with a parsed menu section (`fact_spans`). `variants` maps
+    a not_has leaf ordinal to near-spelling-variant vocabulary terms: a dish holding one of them
+    (and none of the excluded terms) evaluates UNKNOWN for that leaf instead of TRUE.
+    """
+    variants = variants or {}
     if not plan.supported or plan.root is None:
         raise UnsupportedPlan("Unsupported or missing plan")
+    plan = canonicalise_plan(plan)
     parameters = []
     nodes = 0
+    leaves = 0
 
     def bind(value):
         parameters.append(value)
@@ -88,7 +134,7 @@ def compile_plan(plan: QueryPlan):
         return f"(CASE WHEN EXISTS (SELECT 1 FROM {table} f WHERE f.dish_id=d.id AND ({fact})=0) THEN 0 WHEN d.{complete}=1 AND EXISTS (SELECT 1 FROM {table} f WHERE f.dish_id=d.id) AND NOT EXISTS (SELECT 1 FROM {table} f WHERE f.dish_id=d.id AND ({fact}) IS NULL) THEN 1 ELSE NULL END)"
 
     def visit(node, depth=0):
-        nonlocal nodes
+        nonlocal nodes, leaves
         nodes += 1
         if depth > 6 or nodes > 60:
             raise UnsupportedPlan("Plan exceeds execution bound")
@@ -100,6 +146,9 @@ def compile_plan(plan: QueryPlan):
             join = " AND " if node.kind == "all" else " OR "
             return "(" + join.join(visit(c, depth + 1) for c in node.conditions) + ")"
         c = node.condition
+        leaf, leaves = leaves, leaves + 1
+        if leaf in unresolved:  # blank/duplicate/unresolved values: unknown, never a plan rejection
+            return "NULL"
         values = [normalize_name(v) for v in c.values]
         if any(not value for value in values) or len(set(values)) != len(values):
             raise UnsupportedPlan("Empty or duplicate predicate values")
@@ -119,7 +168,17 @@ def compile_plan(plan: QueryPlan):
                     match = f"EXISTS (SELECT 1 FROM techniques f WHERE f.dish_id=d.id AND f.name IN ({slots}) AND f.count >= {bind(c.number)})"
                 return membership(match, f"d.{complete}")
             if c.operator == "not_has":
-                return f"(NOT {membership(match, f'd.{complete}')})"
+                # Closed world for a dish with complete lists or its own parsed section (a fact_spans
+                # row, proposed or not: every span is source text located in the dish section). A
+                # resolved term with no stored fact is absent. Extraction drops negated and hedged
+                # mentions, so a hedged mention is NOT recorded and counts as absent (documented
+                # limitation, deviates from the PM rule pending an extract/store follow-up). Dishes
+                # without a section row abstain, including sections that yielded no accepted fact. A dish
+                # holding only a near spelling variant of the term abstains too (variant_unknown).
+                section = "EXISTS (SELECT 1 FROM fact_spans s WHERE s.dish_id=d.id)" if sections else "0"
+                near = variants.get(leaf)
+                variant = f"EXISTS (SELECT 1 FROM {table} f WHERE f.dish_id=d.id AND f.name IN ({','.join(bind(v) for v in near)}))" if near else "0"
+                return f"(CASE WHEN {match} THEN 0 WHEN {variant} THEN NULL WHEN d.{complete}=1 OR {section} THEN 1 ELSE NULL END)"
             if c.operator == "at_least" and c.number is not None:
                 count = f"(SELECT COUNT(DISTINCT f.name) FROM {table} f WHERE f.dish_id=d.id AND f.name IN ({slots})) >= {bind(c.number)}"
                 return membership(count, f"d.{complete}")
@@ -180,19 +239,30 @@ def compile_plan(plan: QueryPlan):
     return "SELECT c.id,c.name,d.quote,d.ingredients_complete,d.techniques_complete,r.licences_complete,r.source,r.source_sha256,r.quote AS restaurant_quote,(" + expression + ") AS truth FROM canonical_dishes c LEFT JOIN dishes d ON d.id=c.id LEFT JOIN restaurants r ON d.restaurant_id=r.id ORDER BY c.id", parameters
 
 
-def execute_plan(connection, plan: QueryPlan) -> dict:
+def execute_plan(connection, plan: QueryPlan, *, config=None) -> dict:
     from hackapizza.qa.evidence import collect_evidence
+    from hackapizza.qa.resolve import resolution_policy, resolve_plan, store_vocabulary
 
-    sql, parameters = compile_plan(plan)
+    if not plan.supported or plan.root is None:
+        raise UnsupportedPlan("Unsupported or missing plan")
+    policy = unknown_policy(config)
+    plan, unresolved, resolution = resolve_plan(canonicalise_plan(plan), store_vocabulary(connection), resolution_policy(config))
+    variants = {record["leaf"]: record["variant_unknown"] for record in resolution if record.get("variant_unknown")}
+    sections = connection.execute("SELECT 1 FROM sqlite_master WHERE name='fact_spans'").fetchone() is not None
+    sql, parameters = compile_plan(plan, unresolved=unresolved, sections=sections, variants=variants)
     rows = [dict(row) for row in connection.execute(sql, parameters)]
     ids = [row["id"] for row in rows if row["truth"] == 1]
     excluded = [row["id"] for row in rows if row["truth"] == 0]
-    unresolved = [row["id"] for row in rows if row["truth"] is None]
+    unresolved_ids = [row["id"] for row in rows if row["truth"] is None]
     metadata = dict(connection.execute("SELECT key,value FROM metadata"))
     diagnostics = []
     if metadata.get("universe_complete") != "1":
         diagnostics.append("canonical_universe_not_provided")
-    return {"ids": ids, "excluded_ids": excluded, "unresolved_ids": unresolved,
-            "status": "partial" if unresolved or diagnostics else "complete",
-            "diagnostics": diagnostics, "evidence": collect_evidence(connection, plan, rows),
+    unknown = {"policy": policy, "predicted": "root TRUE only", "unknown_ids": unresolved_ids,
+               "lower_bound": len(ids), "upper_bound": len(ids) + len(unresolved_ids)}
+    return {"ids": ids, "excluded_ids": excluded, "unresolved_ids": unresolved_ids, "unknown_ids": unresolved_ids,
+            "unknown_policy": policy, "unknown": unknown,
+            "status": "partial" if unresolved_ids or diagnostics else "complete",
+            "diagnostics": diagnostics, "resolution": resolution,
+            "evidence": collect_evidence(connection, plan, rows, unresolved=unresolved, sections=sections, resolution=resolution, unknown_policy=policy),
             "sql_template": sql, "parameters": parameters}

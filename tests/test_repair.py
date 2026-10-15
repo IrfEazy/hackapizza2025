@@ -14,7 +14,7 @@ from hackapizza.qa.plan import QueryPlan, UnsupportedPlan, compile_plan, validat
 from hackapizza.qa.repair import assemble_repair, planner_catalogue, repair_slots
 from hackapizza.store.sqlite import build_store, connect_readonly
 from test_qa import condition
-from test_store import dataset
+from test_qa import dataset
 
 
 QUESTION = "con alias A oppure T, senza B, entro limiti legali"
@@ -137,10 +137,10 @@ class RepairTests(unittest.TestCase):
         self.assertEqual(result["unresolved_ids"], [1, 2])
 
     def test_valid_complete_empty_and_partial_do_not_trigger_repair(self):
-        for field, values, status in [("restaurant", ["missing"], "complete"),
-                                      ("ingredient", ["missing"], "partial")]:
-            with self.subTest(field=field):
-                result, gateway = self.answer({"supported": True, "root": condition(field, values=values)})
+        absent_planet = {"kind": "not", "conditions": [condition("planet", values=["Asgard"])]}
+        for root, status in [(absent_planet, "complete"), (condition("ingredient", values=["missing"]), "partial")]:
+            with self.subTest(root=root["kind"]):
+                result, gateway = self.answer({"supported": True, "root": root})
                 self.assertEqual(result["ids"], [])
                 self.assertEqual(result["status"], status)
                 self.assertEqual(len(gateway.requests), 1)

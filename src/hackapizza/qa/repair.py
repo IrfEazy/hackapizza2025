@@ -10,7 +10,8 @@ from hackapizza.entities import normalize_name
 from hackapizza.extract.pipeline import chat_json
 from hackapizza.extract.schema import StrictModel
 from hackapizza.qa.plan import Condition, QueryPlan, UnsupportedPlan, compile_plan, validate_plan_bounds
-from hackapizza.qa.retrieval import RETRIEVAL_VERSION, embed, retrieve
+from hackapizza.qa.resolve import bounded_catalogue, resolution_policy, store_vocabulary
+from hackapizza.qa.retrieval import DEFAULT_TOP_K, RETRIEVAL_VERSION, embed, retrieve
 from hackapizza.store.sqlite import inventory
 
 REPAIR_VERSION = "entity-slot-hybrid-repair-v1"
@@ -52,12 +53,11 @@ class PlanPatches(StrictModel):
 
 
 def planner_catalogue(connection):
-    catalogue = inventory(connection)
-    catalogue["chefs"] = [r[0] for r in connection.execute("SELECT DISTINCT chef FROM restaurants WHERE chef IS NOT NULL ORDER BY chef")]
-    catalogue["families"] = [r[0] for r in connection.execute("SELECT DISTINCT value FROM rules WHERE kind='family' AND value IS NOT NULL ORDER BY value")]
-    catalogue["planets"] = sorted(set(catalogue["planets"]) | {
-        r[0] for r in connection.execute("SELECT DISTINCT planet FROM restaurants WHERE planet IS NOT NULL")})
-    return catalogue
+    """Full store vocabulary (facts, extracted terms and metadata); bounding happens at prompt time."""
+    vocabulary = store_vocabulary(connection)
+    return {**{key: vocabulary[key] for key in ("ingredients", "techniques", "restaurants", "planets", "licences")},
+            "chefs": vocabulary["chefs"], "families": vocabulary["families"],
+            "rules": inventory(connection)["rules"]}
 
 
 def repair_slots(plan):
@@ -195,10 +195,10 @@ def repair_plan(question, plan, connection, index, gateway, *, config=None):
     record.update(status="rejected", attempts=1, catalogue_hash=digest(catalogue), policy_hash=digest(policy),
                   retrieval={"hybrid": True, "version": RETRIEVAL_VERSION,
                              "index_hash": digest(index), "source_identity": index.get("source_identity"),
-                             "top_k": config.get("top_k", 10), "rrf_k": config.get("rrf_k", 60)})
+                             "top_k": config.get("top_k", DEFAULT_TOP_K), "rrf_k": config.get("rrf_k", 60)})
     try:
         vectors, _ = embed(recording, [question], config={"embedding_version": RETRIEVAL_VERSION, "dimensions": 512})
-        chunks = retrieve(index, question, vectors[0], hybrid=True, top_k=config.get("top_k", 10), rrf_k=config.get("rrf_k", 60))
+        chunks = retrieve(index, question, vectors[0], hybrid=True, top_k=config.get("top_k", DEFAULT_TOP_K), rrf_k=config.get("rrf_k", 60))
         record["context_hash"] = digest(chunks)
         record["sources"] = [{key: chunk.get(key) for key in ("source", "source_sha256", "page", "start")} for chunk in chunks]
         repair_config = {"repair_version": REPAIR_VERSION, "primary_plan_hash": record["primary_plan_hash"],
@@ -206,7 +206,7 @@ def repair_plan(question, plan, connection, index, gateway, *, config=None):
                          "policy_hash": record["policy_hash"],
                          "chat_model": config.get("chat_model", gateway.config["default_chat_model"])}
         raw, _ = chat_json(recording, REPAIR_INSTRUCTION, json.dumps({"question": question, "slots": slots,
-                           "catalogue": catalogue, "alias_policy": policy, "sources": chunks}, ensure_ascii=False),
+                           "catalogue": bounded_catalogue(catalogue, question, resolution_policy(config))[0], "alias_policy": policy, "sources": chunks}, ensure_ascii=False),
                            config=repair_config, stage="query_plan_repair", max_tokens=4000)
         record["patch_response"] = raw
         assembled, patches = assemble_repair(plan, raw, catalogue, chunks, policy=policy)

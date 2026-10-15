@@ -1,12 +1,19 @@
 import tempfile
 import unittest
 from pathlib import Path
-from test_store import dataset
+from test_store import dataset as store_dataset
 from hackapizza.qa.plan import QueryPlan, UnsupportedPlan, compile_plan, execute_plan
 from hackapizza.qa.pipeline import answer_structured
 from hackapizza.qa.retrieval import retrieve
 from hackapizza.llm import LLMResult
 from hackapizza.store.sqlite import build_store, connect_readonly
+
+
+def dataset():
+    """Store fixture whose vocabulary also names ingredients no dish uses."""
+    data = store_dataset()
+    data["vocabulary"] = {"terms": [{"kind": "ingredient", "name": name} for name in ("B", "missing")]}
+    return data
 
 
 def condition(field, operator="has", values=None, number=None):
@@ -125,7 +132,7 @@ class SafetyRegressionTests(unittest.TestCase):
     def test_sql_three_valued_nested_boolean_and_not(self):
         unknown = condition("ingredient", values=["missing"])
         true = condition("planet", values=["Asgard"])
-        false = condition("planet", values=["Elsewhere"])
+        false = {"kind": "not", "conditions": [true]}  # resolvable value, proven false for both dishes
         cases = [
             ({"kind": "any", "conditions": [unknown, true]}, [1, 2], []),
             ({"kind": "all", "conditions": [unknown, false]}, [], []),

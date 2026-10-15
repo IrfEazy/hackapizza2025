@@ -1,7 +1,6 @@
 import json
 import unittest
 from hackapizza.llm import LLMResult
-from hackapizza.qa import retrieval
 from hackapizza.qa.retrieval import DEFAULT_TOP_K, RETRIEVAL_VERSION, answer_retrieval
 
 CHUNKS = [{"source": "Menu/a.pdf", "source_sha256": "h%d" % i, "page": 1, "start": i, "text": "Piatto %d: Pizza Uno con basilico" % i} for i in range(30)]

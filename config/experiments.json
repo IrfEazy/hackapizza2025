@@ -8,7 +8,9 @@
   "store": ".cache/hackapizza/store.sqlite",
   "index": ".cache/hackapizza/retrieval.json",
   "mapping": "data/Misc/dish_mapping.json",
-  "top_k": 10,
+  "top_k": 24,
   "rrf_k": 60,
+  "unknown_policy": "true_only",
+  "resolution": {"threshold": 0.88, "margin": 0.05, "catalogue_max_bytes": 60000, "catalogue_max_terms": 60},
   "variants": ["vector", "hybrid", "structured", "structured_fallback"]
 }
