@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "configuration_id": "9e5985a74f75ee73e38b3ec478af48f59d34366e1d6279db6eeaa20a5a03e66e",
+  "configuration_id": "15577164d51923f74a77b4a137be2a5f13c1f73b516fda1429ae4320ff5ecf3c",
   "configuration": {
     "name": "hybrid",
     "protocol": "public-development-v1",
@@ -26,8 +26,15 @@
         "store": ".cache/hackapizza/store.sqlite",
         "index": ".cache/hackapizza/retrieval.json",
         "mapping": "data/Misc/dish_mapping.json",
-        "top_k": 10,
+        "top_k": 24,
         "rrf_k": 60,
+        "unknown_policy": "true_only",
+        "resolution": {
+          "threshold": 0.88,
+          "margin": 0.05,
+          "catalogue_max_bytes": 60000,
+          "catalogue_max_terms": 60
+        },
         "variants": [
           "vector",
           "hybrid",
@@ -39,11 +46,11 @@
       "files": {
         "artifacts/audit/question-labels.csv": "b38498d035b04eadf39decc1487c27879c061c3b2b8b5bd0e81fea3f7fdd1ec1",
         "config/audit-policy.json": "0bc4b11953bd33b77a026172655e16e487e1deb1ab3295a00444647b7f97c17f",
-        "config/experiments.json": "755d2129165ec4872d736db439132929d31c83df3fe888e2cec57b446790d8d8",
+        "config/experiments.json": "e5ea0c400fa8856eda900a8254c2e12e3fbcc1b2650b3c56d538fed753660791",
         "config/models.json": "a08fc0dbdbe4cf17a894758aeed154efdab6acfd2b5972d6118e10a2c8168ef4",
         "config/repair-policy.json": "e3434ce810e1e4c86f3f7f3f74a2a5007e666f0c3372a3fbf196914b228e2a1f",
         "config/runs/package.json": "a46b6dbe0bc2e3e49dec30a11cd19d7e40eeb0148fad4c2800490062252a5788",
-        "config/security-policy.json": "26421c22870fd76f57b4df607719636826e604f2b2be4974289c37beb5600ea8",
+        "config/security-policy.json": "1f669c9dfb226740f0626bd5d738daee00a3f7b80259d8d07f60114dbc5b8fdc",
         "data/Misc/Distanze.csv": "7009d8eb7d1aad7e12803cc1068e0f45ad83f220c2fd5e5efcbf61e3b9765de4",
         "data/Misc/dish_mapping.json": "98542442affaeab2a8c41f4816ec50927c9ad7e625ff15ea241f1771a72e26cc",
         "data/domande.csv": "09c0f82be025f21bc12d7d27a50ccbd5c655fcec642d8cdf9156b1a8e9341ee2",
@@ -53,9 +60,9 @@
         "scripts/check_project.py": "080da010779acc0b04cea51bf15cc0c15afbfe1acf2af7165d8b5277c99ec1ce",
         "scripts/check_security.py": "bb7b1d45b8a5e1c660b689ce1f4a85a19951b8c80aad65ec3c19242ff017639f",
         "scripts/replay.py": "f8dd7d3ff7218cd6789bd353978e0de1b9f288afb230b6ed4071751acf410137",
-        "scripts/report_results.py": "deae141b652ac16dfba839d15a9ff437f6e9a8466f2617a3242fba78db812941",
-        "scripts/run_experiments.py": "9c56eea91c47020c602d63698d06d880f0898b8022c2fa3c459fe3d971dd1fe0",
-        "scripts/scan_secrets.py": "39e3a221386b518fe62b5aa75fe211ca18836af551e48dbfe8983090a8b0418f",
+        "scripts/report_results.py": "93f707953964bd90861355b798c7b6c9b525121ea47bf934d9dff4509143869e",
+        "scripts/run_experiments.py": "e2b82e7319ff74b7e05c4c586aeb4cfa95888fd327dd17d05eb151ea74270dbd",
+        "scripts/scan_secrets.py": "e159830a8254ec0ce923dcfb534a8caaa3bba9d02236de9e0eba21322615d525",
         "src/hackapizza/__init__.py": "613be6f2eeb9777e94e8c38dc2b343df3299d923ba5c045c72f757b4fa98f2ba",
         "src/hackapizza/__main__.py": "e1534662dded7ece3bce138d8c59b537f2384036a4d0ecfcc7aef3f0ed55584a",
         "src/hackapizza/budget.py": "24b35cafc56c35ab975abf2621f4c7b112a959a86325112e462cd3a2cd859897",
@@ -63,28 +70,33 @@
         "src/hackapizza/cli.py": "57736739d670cdb7c80a35a2a8bf224e5c2a6555fa6f729d4903d3958cabae91",
         "src/hackapizza/entities.py": "855b0a7e3b5a6037b4ea68318f20c66f351bad5aae58a827505b2f32108f9daf",
         "src/hackapizza/eval/__init__.py": "bdf42fca5573737a46e2eb32b64a0120c21c179add5fd608b1b0116474cbc50e",
-        "src/hackapizza/eval/replay.py": "59f5e311c7582a8c04ecbcf9680d9f1dc910f1562585d5ecc2d8f369c0ed829b",
+        "src/hackapizza/eval/history.py": "439fb0cee947da3c1856284f34c8a4a21c0e1b83451d49e87df8c5001656b2a2",
+        "src/hackapizza/eval/replay.py": "4e9a2345d5e13ba0cfb60be0ba25bc17ed47516ea2c1ce9f9896403f38376123",
         "src/hackapizza/eval/scorer.py": "b851aa69672ddbfea561e956d6609a69b0a8f3100c3e8135ca241de1bea991a4",
         "src/hackapizza/extract/__init__.py": "dfb3f1820af17b8702a23179c079869e80a7d6179ef07b1036e748585b8b34f5",
-        "src/hackapizza/extract/pipeline.py": "c6c3190641a281b40b8a60a14d1306e2f3dfcb26ebcc19245d6c0b16de170809",
-        "src/hackapizza/extract/schema.py": "8e31b0bbb2ae3bc8dfeba6cbabfeca656a2f63f716ab2b61bc77ad52a4869252",
+        "src/hackapizza/extract/metadata.py": "6706580dd3e247c14ffeed1d15fdb373785afb64c213273550aad8d41eeb9e03",
+        "src/hackapizza/extract/pipeline.py": "5cb4928999092999176c6a56db3f1161b533d2fb8c7268f66df3609625aa3ccf",
+        "src/hackapizza/extract/rules.py": "183c247e796e0c511b6982af075af300adcff578cf951fee385a300f8aae22ad",
+        "src/hackapizza/extract/schema.py": "20375602b958e862d45a1c4c9b437bfb932b1519e561b87f54e8962e2f085cba",
+        "src/hackapizza/extract/sections.py": "774e59789a709c9ce70cb528809c88fcb9d7a865573db1ee6ada1549fcc1433e",
         "src/hackapizza/ingest/__init__.py": "b0830f96daacbdce1787f9dc4c7d775bcfd2b53a44c15697ccf68deb7af466bd",
         "src/hackapizza/ingest/sources.py": "cab22029fad042b13a9f079455430678fcba4f1da424624d3bc9739940349da3",
         "src/hackapizza/llm.py": "591ec71f5030ae6576b7b5a133573ce35c51971b2898228c5171896fcfba54a8",
         "src/hackapizza/qa/__init__.py": "764311c0adb8284030fda13d26e777c1cb92b6f0c1a1d22eb7bc962af34b227c",
-        "src/hackapizza/qa/evidence.py": "392670a8409c09808a89994fd5419be6bbaf4c9f9311d232fe01645d3b00e19c",
-        "src/hackapizza/qa/pipeline.py": "c74a6baed15032a6d2c5ea9ba17057fe1305ac7b3c1f2af488c90e08dfc50089",
-        "src/hackapizza/qa/plan.py": "fb842a65314ee0fe7f8944edce2e26334beb8e4335806c945ce5a1d9ea33ea1c",
-        "src/hackapizza/qa/repair.py": "cf4192ab9d41ac4991d54255fb5de1505ff3d39c27865c08fd8c8a5179e88960",
-        "src/hackapizza/qa/retrieval.py": "9fe3102d91a7a4daeb4d8fefd6996f67900e5ef7599830551d1859e5571c5818",
+        "src/hackapizza/qa/evidence.py": "0907948fe32853563feb7ff47dd28199f97cb7c9fc49d8c43877b072fc6a35c0",
+        "src/hackapizza/qa/pipeline.py": "efb575ee5f4df459c4f338cc1ae37d6edda441729a695982a6a4f9c0cb2e5807",
+        "src/hackapizza/qa/plan.py": "dcb918f0e6c164c47af60b5377b2a4a39f71b07cc2733704bc82d464f2160002",
+        "src/hackapizza/qa/repair.py": "42860c1f3085bb295b042f77486383533f9480b9a8df6502efda39fd2c300b69",
+        "src/hackapizza/qa/resolve.py": "ae2b5c9b9df30910e90ca0a5ee643a57841ca4a10b443c6fd30ecaa8872afba7",
+        "src/hackapizza/qa/retrieval.py": "a131e39efa919a9f6f601322dbd70bf988638d9500462254a73d37dd0c731f70",
         "src/hackapizza/store/__init__.py": "ea6f119d5fce513578f12b0e11d80b9b25ca4e7744eab52e0e5655065092b061",
-        "src/hackapizza/store/sqlite.py": "d92839b09af83bcf0205d49aec8d2bc1e9178cfdf15ad100cf40b8701cf53423",
+        "src/hackapizza/store/sqlite.py": "61b7a8bb88f163280221c4ff67c3643667857b0020b08fe2e56f37bc6a6007bf",
         "uv.lock": "5b84a5a9392ccf52c22c95e660a8b94c093b6c247e0064d48977fead555da934"
       },
       "assets": {
         "ingested": "e7e4100622dfe24121d22dc210148fabe30f44e9b21f12662d4a6f140578debc",
-        "extraction": "07385c359f036e42129e8104556404b73f44ff302e69363d846bf88f951f674d",
-        "store": "23a63c00f4ac4f05f90f4c6fb64b0449a48d7915aab490c386bf599c96b7b68c",
+        "extraction": "7acd657345878cdb6293cc5a7f17816360f8dc2bc14179c855e00db5c98b08e8",
+        "store": "599fcd0908ba91f70ee57577086bdfaaadb13ed6072f9eb7fa5f5dc51c3ec688",
         "index": "063884dc293f2e87e10bb9c87d2ce9bcd6e3e2c9a354d3fe27c77f663f838c64"
       },
       "sources": {
@@ -311,10 +323,10 @@
     {
       "row_id": 4,
       "jaccard": 0.0,
-      "predicted_count": 0,
+      "predicted_count": 1,
       "expected_count": 1,
       "intersection_count": 0,
-      "union_count": 1,
+      "union_count": 2,
       "question_types": [
         "ingredient"
       ]
@@ -322,10 +334,10 @@
     {
       "row_id": 6,
       "jaccard": 0.0,
-      "predicted_count": 0,
+      "predicted_count": 6,
       "expected_count": 1,
       "intersection_count": 0,
-      "union_count": 1,
+      "union_count": 7,
       "question_types": [
         "ingredient"
       ]
@@ -343,11 +355,11 @@
     },
     {
       "row_id": 10,
-      "jaccard": 0.0,
-      "predicted_count": 1,
+      "jaccard": 0.14285714285714285,
+      "predicted_count": 5,
       "expected_count": 3,
-      "intersection_count": 0,
-      "union_count": 4,
+      "intersection_count": 1,
+      "union_count": 7,
       "question_types": [
         "technique"
       ]
@@ -355,10 +367,10 @@
     {
       "row_id": 12,
       "jaccard": 0.0,
-      "predicted_count": 0,
+      "predicted_count": 3,
       "expected_count": 2,
       "intersection_count": 0,
-      "union_count": 2,
+      "union_count": 5,
       "question_types": [
         "ingredient"
       ]
@@ -390,10 +402,10 @@
     {
       "row_id": 18,
       "jaccard": 0.0,
-      "predicted_count": 1,
+      "predicted_count": 0,
       "expected_count": 4,
       "intersection_count": 0,
-      "union_count": 5,
+      "union_count": 4,
       "question_types": [
         "ingredient",
         "technique",
@@ -403,10 +415,10 @@
     {
       "row_id": 20,
       "jaccard": 0.0,
-      "predicted_count": 0,
+      "predicted_count": 4,
       "expected_count": 2,
       "intersection_count": 0,
-      "union_count": 2,
+      "union_count": 6,
       "question_types": [
         "ingredient"
       ]
@@ -414,10 +426,10 @@
     {
       "row_id": 22,
       "jaccard": 0.0,
-      "predicted_count": 0,
+      "predicted_count": 2,
       "expected_count": 1,
       "intersection_count": 0,
-      "union_count": 1,
+      "union_count": 3,
       "question_types": [
         "ingredient",
         "technique"
@@ -426,10 +438,10 @@
     {
       "row_id": 24,
       "jaccard": 0.0,
-      "predicted_count": 1,
+      "predicted_count": 5,
       "expected_count": 1,
       "intersection_count": 0,
-      "union_count": 2,
+      "union_count": 6,
       "question_types": [
         "ingredient",
         "technique"
@@ -449,10 +461,10 @@
     {
       "row_id": 28,
       "jaccard": 0.0,
-      "predicted_count": 0,
+      "predicted_count": 1,
       "expected_count": 7,
       "intersection_count": 0,
-      "union_count": 7,
+      "union_count": 8,
       "question_types": [
         "ingredient",
         "negation"
@@ -474,10 +486,10 @@
     {
       "row_id": 32,
       "jaccard": 0.0,
-      "predicted_count": 0,
+      "predicted_count": 5,
       "expected_count": 5,
       "intersection_count": 0,
-      "union_count": 5,
+      "union_count": 10,
       "question_types": [
         "ingredient",
         "technique",
@@ -500,10 +512,10 @@
     {
       "row_id": 36,
       "jaccard": 0.0,
-      "predicted_count": 0,
+      "predicted_count": 1,
       "expected_count": 3,
       "intersection_count": 0,
-      "union_count": 3,
+      "union_count": 4,
       "question_types": [
         "ingredient",
         "technique",
@@ -525,10 +537,10 @@
     {
       "row_id": 40,
       "jaccard": 0.0,
-      "predicted_count": 1,
+      "predicted_count": 25,
       "expected_count": 7,
       "intersection_count": 0,
-      "union_count": 8,
+      "union_count": 32,
       "question_types": [
         "ingredient",
         "technique",
@@ -563,10 +575,10 @@
     {
       "row_id": 46,
       "jaccard": 0.0,
-      "predicted_count": 0,
+      "predicted_count": 2,
       "expected_count": 1,
       "intersection_count": 0,
-      "union_count": 1,
+      "union_count": 3,
       "question_types": [
         "ingredient"
       ]
@@ -574,10 +586,10 @@
     {
       "row_id": 48,
       "jaccard": 0.0,
-      "predicted_count": 0,
+      "predicted_count": 9,
       "expected_count": 1,
       "intersection_count": 0,
-      "union_count": 1,
+      "union_count": 10,
       "question_types": [
         "ingredient",
         "technique"
@@ -612,10 +624,10 @@
     {
       "row_id": 54,
       "jaccard": 0.0,
-      "predicted_count": 1,
+      "predicted_count": 7,
       "expected_count": 2,
       "intersection_count": 0,
-      "union_count": 3,
+      "union_count": 9,
       "question_types": [
         "technique",
         "multi_hop"
@@ -623,11 +635,11 @@
     },
     {
       "row_id": 56,
-      "jaccard": 0.2,
-      "predicted_count": 4,
+      "jaccard": 0.0,
+      "predicted_count": 0,
       "expected_count": 2,
-      "intersection_count": 1,
-      "union_count": 5,
+      "intersection_count": 0,
+      "union_count": 2,
       "question_types": [
         "ingredient",
         "multi_hop"
@@ -649,10 +661,10 @@
     {
       "row_id": 60,
       "jaccard": 0.0,
-      "predicted_count": 1,
+      "predicted_count": 4,
       "expected_count": 1,
       "intersection_count": 0,
-      "union_count": 2,
+      "union_count": 5,
       "question_types": [
         "technique",
         "licence_legal",
@@ -674,10 +686,10 @@
     {
       "row_id": 64,
       "jaccard": 0.0,
-      "predicted_count": 2,
+      "predicted_count": 0,
       "expected_count": 2,
       "intersection_count": 0,
-      "union_count": 4,
+      "union_count": 2,
       "question_types": [
         "ingredient",
         "technique",
@@ -687,10 +699,10 @@
     {
       "row_id": 66,
       "jaccard": 0.0,
-      "predicted_count": 1,
+      "predicted_count": 0,
       "expected_count": 6,
       "intersection_count": 0,
-      "union_count": 7,
+      "union_count": 6,
       "question_types": [
         "ingredient",
         "planet_distance",
@@ -713,10 +725,10 @@
     {
       "row_id": 70,
       "jaccard": 0.0,
-      "predicted_count": 0,
+      "predicted_count": 1,
       "expected_count": 6,
       "intersection_count": 0,
-      "union_count": 6,
+      "union_count": 7,
       "question_types": [
         "ingredient",
         "technique",
@@ -751,10 +763,10 @@
     {
       "row_id": 76,
       "jaccard": 0.0,
-      "predicted_count": 0,
+      "predicted_count": 3,
       "expected_count": 2,
       "intersection_count": 0,
-      "union_count": 2,
+      "union_count": 5,
       "question_types": [
         "ingredient"
       ]
@@ -762,10 +774,10 @@
     {
       "row_id": 78,
       "jaccard": 0.0,
-      "predicted_count": 0,
+      "predicted_count": 4,
       "expected_count": 5,
       "intersection_count": 0,
-      "union_count": 5,
+      "union_count": 9,
       "question_types": [
         "ingredient",
         "technique",
@@ -802,11 +814,11 @@
     },
     {
       "row_id": 84,
-      "jaccard": 0.0,
-      "predicted_count": 0,
+      "jaccard": 0.07692307692307693,
+      "predicted_count": 8,
       "expected_count": 6,
-      "intersection_count": 0,
-      "union_count": 6,
+      "intersection_count": 1,
+      "union_count": 13,
       "question_types": [
         "ingredient",
         "technique",
@@ -817,10 +829,10 @@
     {
       "row_id": 86,
       "jaccard": 0.0,
-      "predicted_count": 0,
+      "predicted_count": 2,
       "expected_count": 10,
       "intersection_count": 0,
-      "union_count": 10,
+      "union_count": 12,
       "question_types": [
         "ingredient",
         "technique",
@@ -832,10 +844,10 @@
     {
       "row_id": 88,
       "jaccard": 0.0,
-      "predicted_count": 0,
+      "predicted_count": 2,
       "expected_count": 2,
       "intersection_count": 0,
-      "union_count": 2,
+      "union_count": 4,
       "question_types": [
         "ingredient",
         "technique",
@@ -873,10 +885,10 @@
     {
       "row_id": 94,
       "jaccard": 0.0,
-      "predicted_count": 0,
+      "predicted_count": 5,
       "expected_count": 8,
       "intersection_count": 0,
-      "union_count": 8,
+      "union_count": 13,
       "question_types": [
         "ingredient",
         "negation",
@@ -887,10 +899,10 @@
     {
       "row_id": 96,
       "jaccard": 0.0,
-      "predicted_count": 0,
+      "predicted_count": 7,
       "expected_count": 2,
       "intersection_count": 0,
-      "union_count": 2,
+      "union_count": 9,
       "question_types": [
         "licence_legal",
         "multi_hop"
@@ -912,10 +924,10 @@
     {
       "row_id": 100,
       "jaccard": 0.0,
-      "predicted_count": 0,
+      "predicted_count": 1,
       "expected_count": 3,
       "intersection_count": 0,
-      "union_count": 3,
+      "union_count": 4,
       "question_types": [
         "ingredient",
         "technique",
@@ -925,12 +937,12 @@
     }
   ],
   "question_count": 50,
-  "mean_jaccard": 0.004,
-  "zero_score_count": 49,
+  "mean_jaccard": 0.004395604395604396,
+  "zero_score_count": 48,
   "by_type": {
     "ingredient": {
       "rows": 36,
-      "mean_jaccard": 0.005555555555555556
+      "mean_jaccard": 0.002136752136752137
     },
     "licence_legal": {
       "rows": 12,
@@ -938,11 +950,11 @@
     },
     "multi_hop": {
       "rows": 24,
-      "mean_jaccard": 0.008333333333333333
+      "mean_jaccard": 0.0032051282051282055
     },
     "negation": {
       "rows": 15,
-      "mean_jaccard": 0.0
+      "mean_jaccard": 0.005128205128205128
     },
     "planet_distance": {
       "rows": 9,
@@ -950,10 +962,10 @@
     },
     "technique": {
       "rows": 30,
-      "mean_jaccard": 0.0
+      "mean_jaccard": 0.007326007326007326
     }
   },
-  "prediction_sha256": "cf30d461772150d23f8a8990f100edb7f250437df07bffd883ccc92eac3f9e51",
+  "prediction_sha256": "76629d240f4f7f03ecd76c54a9e0d11c1a5759510222fccfe0eaa59f9d3e096f",
   "ground_truth_sha256": "ed401d718e44163e802bbd40c31f6cec00208b115c9a860857fab560f01c8efb",
   "ground_truth_source": "https://raw.githubusercontent.com/corramr/hackapizza/main/solution/ground_truth_mapped.csv",
   "provenance_note": "External corramr/hackapizza labels; provenance and licence unverified; local development only",

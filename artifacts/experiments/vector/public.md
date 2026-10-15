@@ -1,7 +1,7 @@
 # Evaluation: vector
 
-Split: public; questions: 50; mean Jaccard: 0.005079.
+Split: public; questions: 50; mean Jaccard: 0.009579.
 
 External corramr/hackapizza labels; provenance and licence unverified; local development only.
 
-Configuration: `375cc37f2ee80f5b00145193b88c8315942f9ccee5cfb7012b9631f02b0bcdf4`. Historical API cost and latency are unknown unless recorded.
+Configuration: `24b20b9a6db04a1b363f7d893952f209df0c55fdd38a7c538c3836a3c29080c9`. Historical API cost and latency are unknown unless recorded.

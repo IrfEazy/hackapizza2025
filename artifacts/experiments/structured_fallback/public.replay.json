@@ -1,6 +1,6 @@
 {
-  "score_artifact_sha256": "e94de18c8107b143f546be2bbcb88490142ba90715a1d9f7ac543b1d000b7476",
-  "prediction_sha256": "0fc21375d64b57675ec59a8c9f0dcbc91f3cefb0c6b529183c9d925ff0a875cb",
+  "score_artifact_sha256": "0c51990d8ec17722b706c074b85393baf43260e8d52b9a9bbde85c835f1dd3e4",
+  "prediction_sha256": "fc096ea26ac7aa4a5a3a68ab3066a0578568b0674134735a99c2acbe7d1c399d",
   "counts": [
     {
       "row_id": 2,
@@ -9,12 +9,12 @@
     },
     {
       "row_id": 4,
-      "intersection": 0,
+      "intersection": 1,
       "union": 1
     },
     {
       "row_id": 6,
-      "intersection": 0,
+      "intersection": 1,
       "union": 1
     },
     {
@@ -39,7 +39,7 @@
     },
     {
       "row_id": 16,
-      "intersection": 0,
+      "intersection": 10,
       "union": 10
     },
     {
@@ -79,7 +79,7 @@
     },
     {
       "row_id": 32,
-      "intersection": 0,
+      "intersection": 5,
       "union": 5
     },
     {
@@ -115,7 +115,7 @@
     {
       "row_id": 46,
       "intersection": 0,
-      "union": 2
+      "union": 1
     },
     {
       "row_id": 48,
@@ -159,7 +159,7 @@
     },
     {
       "row_id": 64,
-      "intersection": 0,
+      "intersection": 2,
       "union": 2
     },
     {
@@ -189,8 +189,8 @@
     },
     {
       "row_id": 76,
-      "intersection": 0,
-      "union": 2
+      "intersection": 2,
+      "union": 3
     },
     {
       "row_id": 78,
