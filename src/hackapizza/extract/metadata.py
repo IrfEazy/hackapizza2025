@@ -11,9 +11,10 @@ stay None and are counted by reason, never guessed:
   quoted tokens on that line. Another role clause naming a disjoint person makes
   the chef ambiguous;
 * planet: only names of the closed planet vocabulary (the distance matrix axes),
-  capitalised in the header. One distinct planet binds; several bind only if
-  exactly one of them is in a locative clause (``su``/``sul pianeta``/``nel
-  cuore di`` ...).
+  capitalised in the header. Exactly one planet in a locative clause
+  (``su``/``sul pianeta``/``nel cuore di`` ...) binds; else exactly one in the
+  restaurant's opening sentence. A planet named only elsewhere in the narrative
+  is a weak mention and stays unbound (``planet_weak_mention``).
 
 A blog post may fill a still-unknown planet or chef of the one restaurant it
 names, under the same rules and only when that is unambiguous.
@@ -97,24 +98,48 @@ def chef_from_text(text: str):
     return (name, start, end), None
 
 
+def _opening(text: str) -> tuple[int, int]:
+    """Span of the restaurant's own opening sentence: the first prose sentence after the chef line.
+
+    Without a role clause it follows the title line. A mention here ("Sotto le lune di X, ...")
+    situates the restaurant itself, unlike a planet named later in the narrative.
+    """
+    role = ROLE.search(text)
+    anchor = text.find("\n", role.end() if role else 0)
+    if anchor < 0:
+        return 0, 0
+    stop = re.search(r"[.!?]", text[anchor:])
+    return anchor, len(text) if stop is None else anchor + stop.end()
+
+
 def planet_from_text(text: str, planets):
-    """(planet, start, end) or (None, reason) from the closed planet vocabulary."""
+    """(planet, start, end) or (None, reason) from the closed planet vocabulary.
+
+    Evidence tiers, strongest first: a locative clause ("sul pianeta X", "su X", "nel cuore di X");
+    else a mention inside the restaurant's own opening sentence. A tier naming exactly one planet
+    binds at its earliest span; several make it ambiguous. A planet mentioned only elsewhere in
+    the narrative ("spezie rare nei mercati di X") is a weak mention and stays unbound.
+    """
     found = {}
     for planet in planets:
         for match in re.finditer(r"(?<!\w)" + re.escape(planet) + r"(?!\w)", text):
             found.setdefault(planet, []).append(match.span())
     if not found:
         return None, "planet_not_stated"
-    if len(found) > 1:
-        located = {planet: spans for planet, spans in found.items()
-                   if any(LOCATIVE.search(text[max(0, start - 40):start]) for start, _ in spans)}
-        if len(located) != 1:
+    opening = _opening(text)
+    tiers = ({planet: [span for span in spans if LOCATIVE.search(text[max(0, span[0] - 40):span[0]])]
+              for planet, spans in found.items()},
+             {planet: [span for span in spans if opening[0] <= span[0] < opening[1]]
+              for planet, spans in found.items()})
+    for tier in tiers:
+        bound = {planet: spans for planet, spans in tier.items() if spans}
+        if len(bound) > 1:
             return None, "ambiguous_planet"
-        found = located
-    (planet, spans), = found.items()
-    located = [span for span in spans if LOCATIVE.search(text[max(0, span[0] - 40):span[0]])]
-    start, end = (located or spans)[0]
-    return (planet, start, end), None
+        if bound:
+            (planet, spans), = bound.items()
+            start, end = min(spans)
+            return (planet, start, end), None
+    return None, "ambiguous_planet" if len(found) > 1 else "planet_weak_mention"
 
 
 def menu_metadata(text: str, header_end: int, planets) -> tuple[dict, dict, list[str]]:

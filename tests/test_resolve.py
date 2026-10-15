@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from test_qa import condition, plan
 from hackapizza.qa.plan import UnsupportedPlan, compile_plan, execute_plan, unknown_policy
-from hackapizza.qa.resolve import bounded_catalogue, is_near_variant, near_variants, resolution_policy, resolve_value, store_vocabulary
+from hackapizza.qa.resolve import bounded_catalogue, chef_aliases, is_near_variant, near_variants, resolution_policy, resolve_value, store_vocabulary
 from hackapizza.store.sqlite import build_store, connect_readonly
 
 POLICY = resolution_policy()
@@ -216,6 +216,90 @@ class VariantTests(unittest.TestCase):
         # farina lunare / farina solare differ in a whole suffix word: not variants, nothing extra unknown
         self.assertEqual(other["resolution"][0]["variant_unknown"], [])
         self.assertEqual((other["ids"], other["unknown_ids"]), ([1, 2], [3]))
+
+
+class HedgedMentionTests(unittest.TestCase):
+    def test_hedged_mention_makes_not_has_unknown_and_is_stored_with_its_span(self):
+        data = dataset()
+        data["menus"][0]["value"]["dishes"][1]["hedged"] = [{"name": "Farina Lunare", "kind": "ingredient", "cue": "hedged_mention",
+                                                             "evidence": [{"document_span": [5, 18], "text": "tracce di Farina"}]}]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "s.sqlite"
+            build_store(data, {("Asgard", "Asgard"): 0}, path)
+            db = connect_readonly(path)
+            try:
+                row = tuple(db.execute("SELECT dish_id,kind,name,cue,span_start,span_end,text FROM hedged_mentions").fetchone())
+                absent = execute_plan(db, plan(condition("ingredient", "not_has", ["Farina Lunare"])))
+                wrapped = execute_plan(db, plan({"kind": "not", "conditions": [condition("ingredient", values=["Farina Lunare"])]}))
+                other = execute_plan(db, plan(condition("ingredient", "not_has", ["Farina Solare"])))
+            finally:
+                db.close()
+        self.assertEqual(row, (2, "ingredient", "farina lunare", "hedged_mention", 5, 18, "tracce di Farina"))
+        # dish 2 may contain the term: UNKNOWN, never TRUE; dish 3 still has no section.
+        self.assertEqual((absent["ids"], absent["unknown_ids"], absent["excluded_ids"]), ([1], [2, 3], []))
+        self.assertEqual(wrapped["unknown_ids"], [2, 3])
+        self.assertEqual((other["ids"], other["unknown_ids"]), ([1, 2], [3]))
+        predicate = absent["evidence"][1]["predicates"][0]
+        self.assertEqual(predicate["diagnostic"], "hedged_mention")
+        self.assertEqual(predicate["hedged_mention"], {"terms": ["farina lunare"]})
+
+
+class ChefNicknameTests(unittest.TestCase):
+    CHEFS = ['aurelio "starweaver" celestini', "bo ra", "ada lux", 'ada "nova" lux', 'ada "luna" lux']
+
+    def test_nickname_free_spelling_resolves_to_the_unique_chef(self):
+        aliases = chef_aliases(self.CHEFS)
+        self.assertEqual(resolve_value("Aurelio Celestini", self.CHEFS, POLICY, aliases)[0], 'aurelio "starweaver" celestini')
+        self.assertEqual(resolve_value('aurelio "starweaver" celestini', self.CHEFS, POLICY, aliases),
+                         ('aurelio "starweaver" celestini', "exact"))
+        self.assertEqual(resolve_value("bo ra", self.CHEFS, POLICY, aliases), ("bo ra", "exact"))
+
+    def test_shared_variants_are_ambiguous_never_picked(self):
+        aliases = chef_aliases(self.CHEFS)
+        self.assertEqual(aliases["ada lux"], ['ada "luna" lux', 'ada "nova" lux', "ada lux"])
+        self.assertEqual(resolve_value("ada lux", self.CHEFS, POLICY, aliases), (None, "ambiguous"))
+        self.assertEqual(resolve_value("ada lux", self.CHEFS, POLICY), ("ada lux", "exact"))  # no aliases: unchanged
+
+    def test_store_vocabulary_exposes_aliases_and_chef_leaves_resolve(self):
+        data = dataset()
+        data["menus"][0]["value"]["chef"] = 'Aurelio "Starweaver" Celestini'
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "s.sqlite"
+            build_store(data, {("Asgard", "Asgard"): 0}, path)
+            db = connect_readonly(path)
+            try:
+                self.assertEqual(store_vocabulary(db)["chef_aliases"], {"aurelio celestini": ['aurelio "starweaver" celestini']})
+                result = execute_plan(db, plan(condition("chef", values=["Aurelio Celestini"])))
+            finally:
+                db.close()
+        self.assertEqual(result["ids"], [1, 2, 3])
+        self.assertEqual(result["resolution"][0]["values"][0]["resolved"], 'aurelio "starweaver" celestini')
+
+
+class FamilyCoverageTests(unittest.TestCase):
+    def run_plans(self, coverage):
+        data = dataset()
+        rules = [{"kind": "family", "subject": "Cottura al Vapore", "value": value, "grade": None, "amount": None,
+                  "unit": None, "quote": "q"} for value in ("Cottura", "Preparazione")]
+        rules.append({**rules[0], "subject": "Taglio Classico Lunare", "value": "Taglio"})
+        data["rules"] = [{"source": "m", "source_sha256": "h", "value": {"rules": rules, "coverage": coverage}}]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "s.sqlite"
+            build_store(data, {("Asgard", "Asgard"): 0}, path)
+            db = connect_readonly(path)
+            try:
+                return [execute_plan(db, plan({"kind": "not", "conditions": [condition("family", values=[family])]}))
+                        for family in ("Taglio", "Cottura")]
+            finally:
+                db.close()
+
+    def test_not_family_is_true_only_for_dishes_whose_techniques_are_all_covered(self):
+        covered = [{"kind": "family", "subject": "Cottura al Vapore", "quote": "q"}]
+        taglio, cottura = self.run_plans(covered)
+        self.assertEqual((taglio["ids"], taglio["unknown_ids"]), ([1], [2, 3]))  # incomplete lists abstain
+        self.assertEqual((cottura["ids"], cottura["excluded_ids"]), ([], [1]))
+        uncovered_taglio, _ = self.run_plans([])
+        self.assertEqual((uncovered_taglio["ids"], uncovered_taglio["unknown_ids"]), ([], [1, 2, 3]))
 
 
 class BlankAndDuplicateLeafTests(unittest.TestCase):

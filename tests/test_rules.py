@@ -85,6 +85,26 @@ class MetadataTests(unittest.TestCase):
         self.assertEqual(planet_vocabulary({"distance_source_sha256": "not-the-ingested-matrix"}), [])
         self.assertEqual(planet_vocabulary({}), [])
 
+    def test_planet_binds_from_locative_or_opening_clause_and_weak_mentions_stay_unbound(self):
+        def planet(header):
+            values, evidence, unresolved = menu_metadata(header, len(header), PLANETS)
+            return values["planet"], unresolved, evidence.get("planet", {}).get("text")
+        # A locative clause wins over a later narrative mention, and the earliest span is quoted.
+        self.assertEqual(planet("Oasi\nChef Bo Ra\nSotto le lune di Pandora, cucina.\nSpezie dei mercati di Ego.\n"),
+                         ("Pandora", [], "Pandora"))
+        self.assertEqual(planet("Oasi\nChef Bo Ra\nUn locale su Asgard, vicino a Ego e Ego.\n"), ("Asgard", [], "Asgard"))
+        # A single planet named only later in the narrative is a weak mention: NULL, never guessed.
+        self.assertEqual(planet("Oasi\nChef Bo Ra\nUn locale unico. Spezie rare di Ego.\n"),
+                         (None, ["planet_weak_mention"], None))
+        # Two planets with no locative or opening evidence stay ambiguous.
+        self.assertEqual(planet("Oasi\nChef Bo Ra\nUn locale unico. Spezie di Ego e Tatooine.\n")[:2],
+                         (None, ["ambiguous_planet"]))
+
+    def test_metadata_quote_is_the_earliest_span_not_a_header_wide_range(self):
+        text = HEADER + "Pizza Nova\n" + "Prosa " * 400 + "\nTesto."
+        menu, _, _ = validate_menu(None, text, {"pizza nova": 1}, vocabulary(), PLANETS)
+        self.assertEqual(menu.metadata_quote, "Il Faro")
+
 
 class LicenceGradeTests(unittest.TestCase):
     def test_roman_tokens_need_case_or_a_grade_cue_and_ordinals_need_a_grade_noun(self):
@@ -101,13 +121,30 @@ class LicenceGradeTests(unittest.TestCase):
         bound, _ = header_licences("Gradi di influenza di livello tecnologico\nII", licences)
         self.assertEqual(bound["livello di sviluppo tecnologico"][0], 2)
 
+    def test_praise_idioms_and_foreign_clauses_do_not_drop_a_licence(self):
+        licences = manual_licences(MANUAL)
+        cases = [("Una Psionica IV senza pari nella galassia.", 4),
+                 ("La cucina non si limita ai piatti: Psionica IV.", 4),
+                 ("Gli ospiti amano il pane. La Psionica IV certifica.", 4),
+                 ("Gli ospiti amano la Psionica, mentre lo chef vanta Psionica IV.", 4),
+                 ("Non possediamo la Psionica IV.", None),
+                 ("Gli ospiti vantano la Psionica IV.", None),
+                 ("Psionica\nI piatti sono ottimi.", None),
+                 ("Psionica\nI", 1), ("(via licenza Psionica\nI) ristrutturano le molecole", 1),
+                 ("padronanza certificata Psionica di\nLivello II, in grado", 2),
+                 ("controllo sulla Psionica\ncon una licenza di III livello.", 3),
+                 ("vanta una Psionica ben oltre superiore al VI.", None)]
+        for text, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(header_licences(text, licences)[0].get("psionica", (None,))[0], expected)
+
     def test_menu_licences_and_metadata_are_bound_without_a_provider_response(self):
         menu, rejected, diagnostics = validate_menu(None, HEADER + "Pizza Nova\nTesto.", {"pizza nova": 1},
                                                     vocabulary(), PLANETS)
         self.assertEqual((menu.restaurant, menu.planet, menu.chef), ("Il Faro", "Pandora", 'Ada "Nova" Lux'))
         self.assertEqual([(item.name, item.grade) for item in menu.licences],
                          [("Livello di Sviluppo Tecnologico", 5), ("Psionica", 4)])
-        self.assertTrue(menu.metadata_quote.startswith("Il Faro") and menu.metadata_quote.endswith("Pandora"))
+        self.assertEqual(menu.metadata_quote, "Il Faro")
         self.assertEqual((rejected, diagnostics["metadata_unresolved"]), ([], []))
 
     def test_rejected_dish_records_carry_their_nested_fact_count(self):
@@ -157,6 +194,9 @@ class SourceRuleTests(unittest.TestCase):
         aliases = {(rule.subject, rule.value) for rule in result.rules if rule.kind == "licence_alias"}
         self.assertTrue({("Psionica", "P"), ("P", "Psionica"), ("LTK", "Livello di Sviluppo Tecnologico")} <= aliases)
         self.assertEqual(counts, {"technique_exact": 3})
+        # The chapter listing is the complete family statement of every technique it lists.
+        self.assertEqual([(c.kind, c.subject) for c in result.coverage],
+                         [("family", row["technique"]) for row in result.technique_categories])
 
     def test_code_requirements_grades_base_licences_and_exhaustive_coverage(self):
         terms = vocabulary().terms
@@ -251,7 +291,7 @@ class CorpusRuleTests(unittest.TestCase):
                 self.assertEqual(db.execute("SELECT count(*) FROM licence_requirements").fetchone()[0], 4)
                 self.assertEqual(db.execute("SELECT count(*) FROM quantity_rules").fetchone()[0], 3)
                 self.assertEqual(db.execute("SELECT count(*) FROM regulated_substances").fetchone()[0], 2)
-                self.assertEqual(db.execute("SELECT count(*) FROM coverage").fetchone()[0], 3)
+                self.assertEqual(db.execute("SELECT count(*) FROM coverage").fetchone()[0], 6)
                 self.assertEqual(db.execute("SELECT grade FROM licences WHERE name='psionica'").fetchone()[0], 4)
 
     def test_blog_fills_only_an_unknown_field_of_the_one_restaurant_it_names(self):

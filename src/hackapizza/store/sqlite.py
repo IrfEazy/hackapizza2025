@@ -6,7 +6,7 @@ from hackapizza.entities import normalize_name
 from hackapizza.cache import digest
 from hackapizza.extract.schema import VALIDATION_VERSION
 
-STORE_VERSION = "metadata-rules-v5"
+STORE_VERSION = "metadata-rules-v6"
 
 SCHEMA = """
 CREATE TABLE metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL);
@@ -29,6 +29,7 @@ CREATE TABLE licence_categories(name TEXT PRIMARY KEY,abbreviation TEXT,base_gra
 CREATE TABLE technique_categories(technique TEXT,category TEXT,chapter TEXT,subject_match TEXT,source TEXT,source_sha256 TEXT,quote TEXT,category_quote TEXT);
 CREATE TABLE licence_requirements(technique TEXT,licence TEXT,grade INTEGER,section TEXT,subject_match TEXT,source TEXT,source_sha256 TEXT,quote TEXT);
 CREATE TABLE quantity_rules(coefficient TEXT,comparator TEXT,lower REAL,upper REAL,limit_percent REAL,basis TEXT,source TEXT,source_sha256 TEXT,quote TEXT);
+CREATE TABLE hedged_mentions(dish_id INTEGER,kind TEXT,name TEXT,cue TEXT,source TEXT,source_sha256 TEXT,page INTEGER,span_start INTEGER,span_end INTEGER,text TEXT);
 CREATE TABLE regulated_substances(name TEXT,subject_match TEXT,category TEXT,coefficient TEXT,value REAL,source TEXT,source_sha256 TEXT,quote TEXT);
 """
 
@@ -95,6 +96,13 @@ def build_store(extraction: dict, distances: dict, out: Path, *, mapping: dict |
                                 dish_id, kind, normalize_name(fact["name"]), record["source"], record["source_sha256"],
                                 location.get("page"), start, end, location.get("text", fact["quote"]),
                                 int(bool(fact.get("proposed")))))
+                # Hedged mentions ("può contenere X") are not facts but the term may be present.
+                for hedged in dish.get("hedged", []):
+                    for location in hedged["evidence"]:
+                        start, end = location.get("span") or location["document_span"]
+                        connection.execute("INSERT INTO hedged_mentions VALUES (?,?,?,?,?,?,?,?,?,?)", (
+                            dish_id, hedged["kind"], normalize_name(hedged["name"]), hedged["cue"], record["source"],
+                            record["source_sha256"], location.get("page"), start, end, location["text"]))
                 for label in dish["dietary_labels"]:
                     connection.execute("INSERT INTO dietary VALUES (?,?)", (dish_id, normalize_name(label)))
         vocabulary = extraction.get("vocabulary", {}).get("terms", [])

@@ -102,14 +102,16 @@ def unknown_policy(config=None):
     return name
 
 
-def compile_plan(plan: QueryPlan, *, unresolved=frozenset(), sections=True, variants=None):
+def compile_plan(plan: QueryPlan, *, unresolved=frozenset(), sections=True, variants=None, hedged=False):
     """Project SQL TRUE/FALSE/NULL for every canonical dish; never filter early.
 
     `unresolved` lists depth-first leaf ordinals whose entity values did not resolve:
     they compile to NULL (abstain). `sections` enables closed-world ingredient and
     technique exclusion for dishes with a parsed menu section (`fact_spans`). `variants` maps
     a not_has leaf ordinal to near-spelling-variant vocabulary terms: a dish holding one of them
-    (and none of the excluded terms) evaluates UNKNOWN for that leaf instead of TRUE.
+    (and none of the excluded terms) evaluates UNKNOWN for that leaf instead of TRUE. `hedged` enables the
+    `hedged_mentions` table: a dish whose section hedges an excluded term ("può contenere X") evaluates
+    UNKNOWN for that not_has leaf, because the hedged term may be present.
     """
     variants = variants or {}
     if not plan.supported or plan.root is None:
@@ -170,15 +172,16 @@ def compile_plan(plan: QueryPlan, *, unresolved=frozenset(), sections=True, vari
             if c.operator == "not_has":
                 # Closed world for a dish with complete lists or its own parsed section (a fact_spans
                 # row, proposed or not: every span is source text located in the dish section). A
-                # resolved term with no stored fact is absent. Extraction drops negated and hedged
-                # mentions, so a hedged mention is NOT recorded and counts as absent (documented
-                # limitation, deviates from the PM rule pending an extract/store follow-up). Dishes
-                # without a section row abstain, including sections that yielded no accepted fact. A dish
-                # holding only a near spelling variant of the term abstains too (variant_unknown).
+                # resolved term with no stored fact is absent. Extraction drops negated mentions (absent) and
+                # keeps hedged ones apart (`hedged_mentions`): a hedged mention counts as present for the
+                # exclusion, so the leaf is UNKNOWN (hedged_mention), never TRUE. Dishes without a section
+                # row abstain, including sections that yielded no accepted fact. A dish holding only a
+                # near spelling variant of the term abstains too (variant_unknown).
                 section = "EXISTS (SELECT 1 FROM fact_spans s WHERE s.dish_id=d.id)" if sections else "0"
                 near = variants.get(leaf)
                 variant = f"EXISTS (SELECT 1 FROM {table} f WHERE f.dish_id=d.id AND f.name IN ({','.join(bind(v) for v in near)}))" if near else "0"
-                return f"(CASE WHEN {match} THEN 0 WHEN {variant} THEN NULL WHEN d.{complete}=1 OR {section} THEN 1 ELSE NULL END)"
+                hedge = f"EXISTS (SELECT 1 FROM hedged_mentions h WHERE h.dish_id=d.id AND h.kind='{c.field}' AND h.name IN ({','.join(bind(v) for v in values)}))" if hedged else "0"
+                return f"(CASE WHEN {match} THEN 0 WHEN {hedge} THEN NULL WHEN {variant} THEN NULL WHEN d.{complete}=1 OR {section} THEN 1 ELSE NULL END)"
             if c.operator == "at_least" and c.number is not None:
                 count = f"(SELECT COUNT(DISTINCT f.name) FROM {table} f WHERE f.dish_id=d.id AND f.name IN ({slots})) >= {bind(c.number)}"
                 return membership(count, f"d.{complete}")
@@ -249,7 +252,8 @@ def execute_plan(connection, plan: QueryPlan, *, config=None) -> dict:
     plan, unresolved, resolution = resolve_plan(canonicalise_plan(plan), store_vocabulary(connection), resolution_policy(config))
     variants = {record["leaf"]: record["variant_unknown"] for record in resolution if record.get("variant_unknown")}
     sections = connection.execute("SELECT 1 FROM sqlite_master WHERE name='fact_spans'").fetchone() is not None
-    sql, parameters = compile_plan(plan, unresolved=unresolved, sections=sections, variants=variants)
+    hedged = connection.execute("SELECT 1 FROM sqlite_master WHERE name='hedged_mentions'").fetchone() is not None
+    sql, parameters = compile_plan(plan, unresolved=unresolved, sections=sections, variants=variants, hedged=hedged)
     rows = [dict(row) for row in connection.execute(sql, parameters)]
     ids = [row["id"] for row in rows if row["truth"] == 1]
     excluded = [row["id"] for row in rows if row["truth"] == 0]
@@ -264,5 +268,5 @@ def execute_plan(connection, plan: QueryPlan, *, config=None) -> dict:
             "unknown_policy": policy, "unknown": unknown,
             "status": "partial" if unresolved_ids or diagnostics else "complete",
             "diagnostics": diagnostics, "resolution": resolution,
-            "evidence": collect_evidence(connection, plan, rows, unresolved=unresolved, sections=sections, resolution=resolution, unknown_policy=policy),
+            "evidence": collect_evidence(connection, plan, rows, unresolved=unresolved, sections=sections, resolution=resolution, unknown_policy=policy, hedged=hedged),
             "sql_template": sql, "parameters": parameters}

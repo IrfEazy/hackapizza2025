@@ -19,7 +19,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pydantic import Field, ValidationError
 from hackapizza.extract.metadata import menu_metadata, restaurant_title
-from hackapizza.extract.schema import (Dish, Ingredient, Licence, Technique,
+from hackapizza.extract.schema import (Dish, Ingredient, Licence, StrictModel, Technique,
                                        ValidatedMenu, salvage_menu)
 
 APOSTROPHES = {"\u2019": "'", "\u2018": "'", "\u02bc": "'", "`": "'", "\u00b4": "'"}
@@ -31,6 +31,13 @@ HEDGE_CUES = frozenset({"potrebbe", "potrebbero", "forse", "opzionale", "opziona
                         "alternativa", "ipotetico", "ipotetica", "ipotesi", "optional", "could", "might"})
 # Positive idioms such as "non solo X" keep the mention positive.
 POSITIVE_AFTER_NEGATION = frozenset({"solo", "soltanto", "unicamente", "only", "just"})
+# Hedges written as a phrase ("può contenere X", "tracce di X"): the mention may be present.
+HEDGE_PHRASES = ("può contenere", "puo contenere", "può anche contenere", "possono contenere",
+                 "possono anche contenere", "tracce di", "traccia di")
+# Praise idioms carry a negation word without negating anything ("senza pari", "non si limita a").
+PRAISE_IDIOMS = re.compile(r"(?<!\w)(?:senza (?:pari|eguali|uguali|rivali|precedenti|limiti|confini|fine)|"
+                           r"non (?:si limita|è solo|è soltanto|solo|soltanto))(?!\w)")
+CLAUSE_BREAK = r"[.!?;:,]"
 CUE_WINDOW = 3
 GUEST_CUES = re.compile(r"(?<!\w)(?:ospite|ospiti|guest|guests|invitat[oa]|visitatore)(?!\w)")
 ROMAN = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7, "viii": 8, "ix": 9, "x": 10}
@@ -43,6 +50,8 @@ ORDINALS = {"zero": 0, "primo": 1, "prima": 1, "secondo": 2, "seconda": 2, "terz
 GRADE_NOUNS = frozenset({"livello", "grado", "intensità", "level"})
 ROMAN_CUES = frozenset({"livello", "licenza", "level", "grado"})
 GRADE_WINDOW = 5
+# An open bound ("LTK ben oltre superiore al VI") states no exact grade, like the "VI+" notation.
+OPEN_BOUND = frozenset({"oltre", "superiore", "superiori", "sopra", "beyond", "above"})
 HEADING_EDGE = re.compile(r"[\W_]*")
 HEADING_TAIL = re.compile(r"[\W_]*|[ \t]+[-–—:][ \t].*")
 
@@ -444,11 +453,20 @@ class TechniqueUse(Technique):
     evidence: list[dict] = Field(default_factory=list)
 
 
+class HedgedMention(StrictModel):
+    """A source mention of a vocabulary term worded as possible ("può contenere", "tracce di")."""
+    name: str
+    kind: str
+    cue: str
+    evidence: list[dict] = Field(default_factory=list)
+
+
 class SectionDish(Dish):
     dish_id: int
     section: list[int] = Field(min_length=2, max_length=2)
     ingredients: list[IngredientUse] = Field(default_factory=list)
     techniques: list[TechniqueUse] = Field(default_factory=list)
+    hedged: list[HedgedMention] = Field(default_factory=list)
 
 
 class SectionMenu(ValidatedMenu):
@@ -467,23 +485,27 @@ def _cue(folded: Folded, start: int) -> str | None:
             return "negated_mention"
         if token in HEDGE_CUES:
             return "hedged_mention"
-    return None
+    joined = " " + " ".join(tokens) + " "
+    return "hedged_mention" if any(f" {phrase} " in joined for phrase in HEDGE_PHRASES) else None
 
 
 def section_terms(text: str, segmentation: Segmentation, vocabulary: Vocabulary):
-    """Accepted and rejected term mentions per section index.
+    """Accepted, weak, rejected and hedged term mentions per section index.
 
     Canonical dish names mask the terms inside them, so a dish title never
     supports its own ingredient. An uncapitalised single word is prose unless
     the provider proposed it for that dish, so it is returned separately as a
     weak mention. Nested terms both count ("Filetto di Carne di Xenodonte" also
-    mentions "Carne di Xenodonte"); fragments were removed from the vocabulary.
+    mentions "Carne di Xenodonte"); fragments were removed from the vocabulary. A hedged
+    mention ("può contenere X") is rejected as a fact but its source spans are returned
+    per term, because the term may be present.
     """
     folded = fold(text)
     masks = segmentation.dish_spans
     accepted = [{} for _ in segmentation.sections]
     weak = [{} for _ in segmentation.sections]
     rejected = [Counter() for _ in segmentation.sections]
+    hedged = [{} for _ in segmentation.sections]
     starts = [section.start for section in segmentation.sections]
     for a, b, term in sorted(occurrences(folded, vocabulary.terms)):
         if any(a < y and x < b for x, y, _ in masks):
@@ -495,9 +517,11 @@ def section_terms(text: str, segmentation: Segmentation, vocabulary: Vocabulary)
         cue = _cue(folded, a)
         if cue:
             rejected[index][(term, cue)] += 1
+            if cue == "hedged_mention":
+                hedged[index].setdefault(term, []).append((start, end))
         else:
             (accepted if _named(text, folded, a, b) else weak)[index].setdefault(term, []).append((start, end))
-    return accepted, weak, rejected
+    return accepted, weak, rejected, hedged
 
 
 def _explicit_number(number, quote: str) -> bool:
@@ -521,10 +545,11 @@ def grade_value(token: str, before: str = "", after: str = "", original: str = "
     return None
 
 
-def _sentence(folded: Folded, start: int, end: int) -> str:
-    before = re.split(r"[.!?;]", folded.text[:start])[-1]
-    after = re.split(r"[.!?;]", folded.text[end:])[0]
-    return before + folded.text[start:end] + after
+def _clause(folded: Folded, start: int, end: int) -> str:
+    """The clause around a mention (up to the nearest punctuation), without praise idioms."""
+    before = re.split(CLAUSE_BREAK, folded.text[:start])[-1]
+    after = re.split(CLAUSE_BREAK, folded.text[end:])[0]
+    return PRAISE_IDIOMS.sub(" ", before + folded.text[start:end] + after)
 
 
 def _uncertain_clause(sentence: str) -> bool:
@@ -547,8 +572,11 @@ def header_licences(header: str, licences: dict[str, dict]):
     """Licence grades stated next to their category in a menu header, from source only.
 
     Each mention of a category (manual name, multi-letter abbreviation or manual
-    alias) in a positive, guest-free sentence is read with the first grade within
-    a few following words, stopping at punctuation or another category. A category
+    alias) in a positive, guest-free clause (negation, hedge and guest cues apply
+    only to the clause holding the category; praise idioms such as "senza pari"
+    are not negations) is read with the first grade within a few following
+    words, stopping at punctuation, another category, or a line break that starts
+    a new sentence ("Luce\\nI piatti" is not grade 1). A category
     binds only if exactly one distinct grade results. Returns ({category: (grade,
     start, end)}, {category: reason}) with spans into ``header``.
     """
@@ -560,19 +588,30 @@ def header_licences(header: str, licences: dict[str, dict]):
         grades, quotes = set(), {}
         for term in names:
             for match in term_pattern(term).finditer(folded.text):
-                if _uncertain_clause(_sentence(folded, match.start(), match.end())):
+                if _uncertain_clause(_clause(folded, match.start(), match.end())):
                     continue
                 tail = re.split(r"[.;,]", folded.text[match.end():match.end() + 80])[0]
                 cut = min((m.start() for pattern in others for m in [pattern.search(tail)] if m), default=len(tail))
                 tokens = list(re.finditer(r"\w+\+?", tail[:cut]))
+                previous_end = folded.original(match.start(), match.end())[1]
                 for i, token in enumerate(tokens[:GRADE_WINDOW]):
-                    if token.group().endswith("+"):
+                    if token.group().endswith("+") or token.group() in OPEN_BOUND:
                         break
+                    a, b = folded.original(match.end() + token.start(), match.end() + token.end())
+                    # After a line break a capitalised word that is neither a grade cue nor closed by
+                    # punctuation or the line end ("Luce\nI piatti") opens a new sentence and ends the window;
+                    # a lowercase continuation or "Magnetica\nI)" keeps it.
+                    line_end = header.find("\n", b)
+                    rest = header[b:len(header) if line_end < 0 else line_end]
+                    closed = not rest.strip(" \t)+.,;:") or rest[:1] in ").,;:"
+                    cued = token.group() in ROMAN_CUES | GRADE_NOUNS or (i > 0 and tokens[i - 1].group() in ROMAN_CUES | GRADE_NOUNS)
+                    if "\n" in header[previous_end:a] and header[a].isupper() and not closed and not cued:
+                        break
+                    previous_end = b
                     previous = tail[tokens[i - 1].start():tokens[i - 1].end()] if i else ""
                     if tail[:token.start()].rstrip().endswith("("):
                         previous = "("
                     following = tokens[i + 1].group() if i + 1 < len(tokens) else ""
-                    a, b = folded.original(match.end() + token.start(), match.end() + token.end())
                     grade = grade_value(token.group(), previous, following, header[a:b])
                     if grade is not None:
                         grades.add(grade)
@@ -646,7 +685,9 @@ def validate_menu(raw, text: str, mapping: dict[str, int], vocabulary: Vocabular
     values, evidence, unresolved = menu_metadata(text, len(header), planets)
     menu = SectionMenu(**values, metadata_evidence=evidence)
     if evidence:
-        menu.metadata_quote = text[min(e["span"][0] for e in evidence.values()):max(e["span"][1] for e in evidence.values())]
+        # The earliest bound span (the title line), never a min-max span across the header prose.
+        first = min(evidence.values(), key=lambda item: tuple(item["span"]))
+        menu.metadata_quote = text[first["span"][0]:first["span"][1]]
     bound, licence_reasons = header_licences(header, vocabulary.licences)
     menu.licences = [Licence(name=vocabulary.licences[category]["name"], grade=grade, quote=header[a:b])
                      for category, (grade, a, b) in sorted(bound.items())]
@@ -682,7 +723,7 @@ def validate_menu(raw, text: str, mapping: dict[str, int], vocabulary: Vocabular
             reject(["dishes"], "list_type")
             raw_dishes = []
 
-    accepted, weak, mention_rejects = section_terms(text, segmentation, vocabulary)
+    accepted, weak, mention_rejects, hedged = section_terms(text, segmentation, vocabulary)
     names = canonical_names(mapping)
     by_key = {section.key: i for i, section in enumerate(segmentation.sections)}
     proposals = [{"ingredient": {}, "technique": {}} for _ in segmentation.sections]
@@ -795,6 +836,15 @@ def validate_menu(raw, text: str, mapping: dict[str, int], vocabulary: Vocabular
                 dish.techniques.append(TechniqueUse(**common, count=attributes.get("count", 1)))
             merged[(entry["kind"], entry["name"])] = (dish.ingredients if entry["kind"] == "ingredient"
                                                       else dish.techniques)[-1]
+        hedged_by_name = {}
+        for term, spans in sorted(hedged[i].items(), key=lambda item: item[1][0]):
+            entry = vocabulary.terms[term]
+            mention = hedged_by_name.get((entry["kind"], entry["name"]))
+            if mention is None:  # spelling variants of one name share a mention
+                mention = hedged_by_name[(entry["kind"], entry["name"])] = HedgedMention(
+                    name=entry["name"], kind=entry["kind"], cue="hedged_mention")
+                dish.hedged.append(mention)
+            mention.evidence.extend({"document_span": [a, b], "text": text[a:b]} for a, b in spans)
         menu.dishes.append(dish)
     diagnostics["rejected_mentions"] = dict(sorted(mentions.items()))
     diagnostics["metadata_unresolved"] = sorted(unresolved)

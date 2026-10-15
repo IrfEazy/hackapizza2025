@@ -321,7 +321,8 @@ def source_rules(text: str, licences: dict[str, dict], terms: dict[str, dict]) -
     """Rules parsed from a manual or legal-code text without any provider output.
 
     * licence categories "Name (Abbr)" (manual) with ope legis base grades (code);
-    * technique -> category/chapter (manual structure), as ``family`` rules;
+    * technique -> category/chapter (manual structure), as ``family`` rules, with ``family``
+      coverage for each listed technique (the chapter listing is its complete family statement);
     * per technique licence requirements "<Technique> richiede una licenza <name>
       (<abbr>) di livello <grade>[, ...] e un grado tecnologico LTK di livello <g>"
       within numbered sections, as ``licence_requirement`` rules valued with the
@@ -358,6 +359,9 @@ def source_rules(text: str, licences: dict[str, dict], terms: dict[str, dict]) -
         count("technique_" + row["subject_match"])
         for value in dict.fromkeys((row["category"], row["chapter"])):
             rule("family", row["technique"], value, row["quote"])
+        # The manual's chapter listing assigns every technique its category and chapter, so the
+        # families of a listed technique are enumerated completely by these rules.
+        result.coverage.append(RuleCoverage(kind="family", subject=row["technique"], quote=row["quote"]))
 
     exhaustive = next(((start, end, line) for start, end, line in lines if EXHAUSTIVE.search(line)), None)
     scope = enclosing_heading(headings, exhaustive[0], exhaustive[1]) if exhaustive else None
@@ -397,15 +401,15 @@ def source_rules(text: str, licences: dict[str, dict], terms: dict[str, dict]) -
                 "section": category_name(heading["title"]) if heading else None, "quote": line})
             rule("licence_requirement", technique, licence, line, grade)
         if scope is not None and scope["start"] <= start and end <= scope["end"] and technique not in {
-                coverage.subject for coverage in result.coverage}:
+                coverage.subject for coverage in result.coverage if coverage.kind == "licence_requirement"}:
             result.coverage.append(RuleCoverage(kind="licence_requirement", subject=technique, quote=exhaustive[2]))
 
-    if result.coverage:
+    if any(coverage.kind == "licence_requirement" for coverage in result.coverage):
         # The list is exhaustive for every methodology: a manual technique it does
         # not name requires no licence beyond the ope legis grades.
         for entry in terms.values():
             if entry["kind"] == "technique" and "manual" in entry.get("origins", []) and entry["name"] not in {
-                    coverage.subject for coverage in result.coverage}:
+                    coverage.subject for coverage in result.coverage if coverage.kind == "licence_requirement"}:
                 result.coverage.append(RuleCoverage(kind="licence_requirement", subject=entry["name"],
                                                     quote=exhaustive[2]))
                 count("coverage_unlisted_technique")

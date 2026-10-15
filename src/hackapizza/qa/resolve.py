@@ -19,6 +19,7 @@ VOCABULARY_FIELD = {"ingredient": "ingredients", "technique": "techniques", "res
                     "chef_licence": "licences", "required_licence": "licences"}
 COUNTING_OPERATORS = {"at_least", "exact"}
 VARIANT_MIN_LENGTH, VARIANT_MAX_DISTANCE = 6, 2
+NICKNAME = re.compile(r"\s*[\"“”«»]([^\"“”«»]{1,40})[\"“”«»]\s*")
 ENTITY_LISTS = ("ingredients", "techniques", "restaurants", "planets", "chefs", "families", "licences")
 
 
@@ -33,18 +34,42 @@ def _column(connection, sql):
         return []
 
 
+def strip_nickname(name):
+    """The name without its quoted nicknames ('aurelio "starweaver" celestini' -> 'aurelio celestini')."""
+    return " ".join(NICKNAME.sub(" ", name).split())
+
+
+def chef_aliases(chefs):
+    """Nickname-stripped variant -> sorted stored chefs it can denote.
+
+    A variant identical to another stored chef's own name, or shared by chefs with different
+    nicknames, denotes several chefs, so resolution treats it as ambiguous; it never picks one.
+    """
+    owners = {}
+    for chef in chefs:
+        stripped = strip_nickname(chef)
+        if stripped and stripped != chef:
+            owners.setdefault(stripped, set()).add(chef)
+    for chef in chefs:
+        if chef in owners:
+            owners[chef].add(chef)
+    return {variant: sorted(chefs_) for variant, chefs_ in owners.items()}
+
+
 def store_vocabulary(connection):
     """Entity lists from facts, the extracted vocabulary and metadata that may be absent."""
     def terms(*queries):
         return sorted({normalize_name(v) for q in queries for v in _column(connection, q)} - {""})
 
+    chefs = terms("SELECT chef FROM restaurants")
     return {
+        "chef_aliases": chef_aliases(chefs),
         "ingredients": terms("SELECT name FROM ingredients", "SELECT name FROM vocabulary WHERE kind='ingredient'"),
         "techniques": terms("SELECT name FROM techniques", "SELECT name FROM vocabulary WHERE kind='technique'"),
         "restaurants": terms("SELECT name FROM restaurants"),
         "planets": terms("SELECT origin FROM distances", "SELECT destination FROM distances",
                          "SELECT planet FROM restaurants"),
-        "chefs": terms("SELECT chef FROM restaurants"),
+        "chefs": chefs,
         "families": terms("SELECT value FROM rules WHERE kind='family'"),
         "licences": terms("SELECT name FROM licences", "SELECT value FROM rules WHERE kind='licence_requirement'",
                           "SELECT subject FROM rules WHERE kind='licence_alias'",
@@ -52,20 +77,38 @@ def store_vocabulary(connection):
     }
 
 
-def resolve_value(value, terms, policy):
-    """Return (term or None, status) for one plan value against sorted store terms."""
-    if value in terms:
-        return value, "exact"
+def resolve_value(value, terms, policy, aliases=None):
+    """Return (term or None, status) for one plan value against sorted store terms.
+
+    ``aliases`` maps extra accepted spellings (nickname-stripped chef names) to the stored terms they
+    can denote. An alias resolves to its one stored term, or is ambiguous when it denotes several; two
+    spellings of the same stored term never make a fuzzy match ambiguous.
+    """
+    aliases = aliases or {}
+    owners = {t: aliases.get(t, [t]) if t not in terms else sorted({t, *aliases.get(t, [])}) for t in [*terms, *aliases]}
+
+    def settle(term, status):
+        denoted = owners.get(term, [term])
+        return (denoted[0], status) if len(denoted) == 1 else (None, "ambiguous")
+
+    candidates = sorted({*terms, *aliases})
+    if value in candidates:
+        return settle(value, "exact")
     key = normalize_name(value)
     if not key:
         return None, "empty"
-    matches = [t for t in terms if normalize_name(t) == key]
+    matches = [t for t in candidates if normalize_name(t) == key]
     if len(matches) == 1:
-        return matches[0], "normalized"
+        return settle(matches[0], "normalized")
     if matches:
         return None, "ambiguous"
-    scored = sorted(((difflib.SequenceMatcher(None, key, normalize_name(t)).ratio(), t) for t in terms),
-                    key=lambda item: (-item[0], item[1]))
+    best = {}
+    for t in candidates:
+        score = difflib.SequenceMatcher(None, key, normalize_name(t)).ratio()
+        for owner in owners[t]:
+            if (-score, t) < best.get(owner, (1, "")):
+                best[owner] = (-score, t)
+    scored = sorted(((-negative, owner) for owner, (negative, _) in best.items()), key=lambda item: (-item[0], item[1]))
     if not scored or scored[0][0] < policy["threshold"]:
         return None, "below_threshold" if scored else "empty_vocabulary"
     if len(scored) > 1 and scored[0][0] - scored[1][0] <= policy["margin"]:
@@ -134,7 +177,7 @@ def resolve_plan(plan, vocabulary, policy):
         terms = vocabulary.get(collection, [])
         resolved, details = [], []
         for given in condition.values:
-            term, status = resolve_value(given, terms, policy)
+            term, status = resolve_value(given, terms, policy, vocabulary.get("chef_aliases") if collection == "chefs" else None)
             detail = {"given": given, "resolved": term, "status": status}
             if term is not None and term in resolved:
                 # Two given values naming one term: harmless for ANY/none-of operators, but it changes

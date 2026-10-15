@@ -4,7 +4,7 @@ import json
 from hackapizza.entities import normalize_name
 
 
-def collect_evidence(connection, plan, rows, *, unresolved=frozenset(), sections=True, resolution=(), unknown_policy=None):
+def collect_evidence(connection, plan, rows, *, unresolved=frozenset(), sections=True, resolution=(), unknown_policy=None, hedged=False):
     from hackapizza.qa.plan import QueryPlan, compile_plan
 
     leaves = []
@@ -20,7 +20,7 @@ def collect_evidence(connection, plan, rows, *, unresolved=frozenset(), sections
     variants = {record["leaf"]: record["variant_unknown"] for record in resolution if record.get("variant_unknown")}
     evaluations = []
     for ordinal, leaf in enumerate(leaves):
-        sql, params = compile_plan(QueryPlan(supported=True, root=leaf), unresolved={0} if ordinal in unresolved else (), sections=sections, variants={0: variants[ordinal]} if ordinal in variants else None)
+        sql, params = compile_plan(QueryPlan(supported=True, root=leaf), unresolved={0} if ordinal in unresolved else (), sections=sections, variants={0: variants[ordinal]} if ordinal in variants else None, hedged=hedged)
         evaluations.append((leaf.condition.model_dump(), {r["id"]: r["truth"] for r in connection.execute(sql, params)}))
 
     def fact(kind, record, source=None, source_hash=None):
@@ -59,6 +59,12 @@ def collect_evidence(connection, plan, rows, *, unresolved=frozenset(), sections
                     predicate["variant_unknown"] = {"terms": variants[ordinal], "present": present}
                     if present and predicate["truth"] is None and predicate["diagnostic"] != "entity_unresolved":
                         predicate["diagnostic"] = "variant_unknown"
+                if hedged and ordinal not in unresolved and condition["values"]:
+                    mentioned = sorted(r[0] for r in connection.execute(f"SELECT DISTINCT name FROM hedged_mentions WHERE dish_id=? AND kind=? AND name IN ({','.join('?' * len(condition['values']))})", (row["id"], kind, *condition["values"])))
+                    if mentioned:
+                        predicate["hedged_mention"] = {"terms": mentioned}
+                        if predicate["truth"] is None:
+                            predicate["diagnostic"] = "hedged_mention"
         row["diagnostics"] = []
         if row["quote"] is None:
             row["diagnostics"].append("canonical_dish_not_extracted")
@@ -71,6 +77,10 @@ def collect_evidence(connection, plan, rows, *, unresolved=frozenset(), sections
             for record in connection.execute(f"SELECT * FROM {table} WHERE dish_id=?", (row["id"],)):
                 subjects.add(record["name"])
                 facts.append(fact(table, record, row["source"], row["source_sha256"]))
+        if hedged:
+            for record in connection.execute("SELECT * FROM hedged_mentions WHERE dish_id=?", (row["id"],)):
+                subjects.add(record["name"])
+                facts.append({"kind": "hedged_mention", **dict(record)})
         for record in connection.execute("SELECT l.* FROM licences l JOIN dishes d ON l.restaurant_id=d.restaurant_id WHERE d.id=?", (row["id"],)):
             subjects.add(record["name"])
             facts.append(fact("licence", record, row["source"], row["source_sha256"]))
@@ -117,7 +127,7 @@ def collect_evidence(connection, plan, rows, *, unresolved=frozenset(), sections
                 continue
             field = predicate["condition"]["field"]
             missing = list(row["diagnostics"])
-            if predicate["diagnostic"] in {"entity_unresolved", "variant_unknown"}:
+            if predicate["diagnostic"] in {"entity_unresolved", "variant_unknown", "hedged_mention"}:
                 missing.append(predicate["diagnostic"])
             for name, flag in (("ingredients", "ingredients_complete"), ("techniques", "techniques_complete"), ("licences", "licences_complete")):
                 if row[flag] != 1:

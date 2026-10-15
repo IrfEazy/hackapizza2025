@@ -152,6 +152,20 @@ class SectionFactTests(unittest.TestCase):
         self.assertEqual(reasons[("dishes", 3)], "dish_section_not_found")
         self.assertFalse(pizza.ingredients_complete or pizza.techniques_complete)
 
+    def test_hedged_phrases_are_kept_apart_from_facts_with_source_spans(self):
+        text = ("Menu\nPizza Cosmica\nCon Pane di Luce. Può contenere tracce di Carne di Drago. Forse Uova di Fenice.\n"
+                "Cosmic Harmony Infusion\nSolo Baccacedro, senza Carne di Drago.")
+        menu, _, diagnostics = validate_menu(None, text, MAPPING, vocabulary())
+        pizza, infusion = menu.dishes
+        self.assertEqual([f.name for f in pizza.ingredients], ["Pane di Luce"])
+        self.assertEqual([(h.name, h.kind, h.cue) for h in pizza.hedged],
+                         [("Carne di Drago", "ingredient", "hedged_mention"), ("Uova di Fenice", "ingredient", "hedged_mention")])
+        for mention in pizza.hedged:
+            span = mention.evidence[0]["document_span"]
+            self.assertEqual(text[span[0]:span[1]], mention.evidence[0]["text"])
+        self.assertEqual(infusion.hedged, [])  # negated, not hedged
+        self.assertEqual(diagnostics["rejected_mentions"]["hedged_mention"], 2)
+
     def test_positive_idiom_and_substring_terms(self):
         text = "Menu\nPizza Cosmica\nNon solo Carne di Drago, ma Carne di Dragone e Pane di Lucerna."
         menu, _, _ = validate_menu(None, text, MAPPING, vocabulary())
