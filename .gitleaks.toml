@@ -61,6 +61,17 @@ regexes = [
     '''^(?:cache_key|Datapizza\.pdf|scan_secrets\.py)"[ \t]*:[ \t]*"[0-9a-f]{64}"$''',
 ]
 
+[[rules.allowlists]]
+description = "SHA256 source-inventory file names in the frozen experiment record"
+condition = "AND"
+regexTarget = "match"
+paths = [
+    '''(?:^|/)artifacts/experiments/frozen\.json$''',
+]
+regexes = [
+    '''^(?:Datapizza\.pdf|scan_secrets\.py)"[ \t]*:[ \t]*"[0-9a-f]{64}"$''',
+]
+
 [[rules]]
 id = "watsonx-project-literal"
 description = "Watsonx project UUID in a configuration expression (including notebook JSON)"

@@ -1,6 +1,7 @@
 """Only generated synthetic credentials; never repository/history secrets."""
 
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -10,10 +11,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 from scan_secrets import scan, scanner, scan_staged, check_file_types
+import check_security
 from check_security import check_config
 
 
@@ -47,6 +50,9 @@ class DetectionTests(unittest.TestCase):
             "artifacts/experiments/history/public-round-2/hybrid/public.json",
             "artifacts/experiments/history/public-round-2/attempts.jsonl",
         )
+
+    def frozen_paths(self):
+        return ("artifacts/experiments/frozen.json",)
 
     def generated_paths(self):
         return (self.cache_identifier_paths() + self.cache_key_only_experiment_paths()
@@ -178,6 +184,8 @@ class DetectionTests(unittest.TestCase):
             "artifacts/experiments/vector/public.json/other.json",
             "artifacts/experiments/vector/xpublic.json",
             "artifacts/experiments/vector/public.replay.json.bak",
+            "artifacts/experiments/frozen.json.bak",
+            "artifacts/experiments/nested/frozen.json",
             "artifacts/experiments/histories/public-round-2/public.json",
             "artifacts/experiments/history/public-round-2/public.jsonx",
             "artifacts/experiments/history/public-round-2/public.json.bak",
@@ -198,7 +206,70 @@ class DetectionTests(unittest.TestCase):
                   "token.lock", "api_key.py", "secret.pdf", "access_token.csv",
                   "scan_secrets.pyc", "scan_secrets.py.bak", "my_scan_secrets.py",
                   "Datapizza.pdf.bak", "datapizza.pdf")
-        self.assert_detected(self.generated_paths(), [{field: identifier} for field in fields])
+        self.assert_detected(self.generated_paths() + self.frozen_paths(),
+                             [{field: identifier} for field in fields])
+
+    def test_frozen_record_allows_only_source_inventory_names(self):
+        identifier = hashlib.sha256(b"synthetic frozen record").hexdigest()
+        self.assert_allowed(self.frozen_paths(), [{"Menu/Datapizza.pdf": identifier,
+                                                   "scripts/scan_secrets.py": identifier}])
+        self.assert_detected(self.frozen_paths(), [
+            {"cache_key": identifier}, {"api_key": identifier}, {"secret": identifier},
+            {"Datapizza.pdf": identifier[:-1]}, {"scan_secrets.py": identifier + "a"},
+            {"scan_secrets.py": identifier.upper()}])
+
+    def test_chunk_cut_hash_needs_the_complete_approved_line(self):
+        identifier = hashlib.sha256(b"synthetic chunk boundary").hexdigest()
+        evidence = ".cache/hackapizza/experiments/vector/evidence.json"
+
+        def scan_cut(name=evidence, field="cache_key", value=identifier, before="", after='"'):
+            # No blank lines: Gitleaks 8.24.2 cuts its first chunk at byte 125000
+            # (100 kB plus 25 kB look-ahead), here 55 characters into the value.
+            head = f'{before}    "{field}": "'
+            filler = '    "pad": "' + "." * 80 + '",\n'
+            size = 125000 - len(head) - 55
+            count = size // len(filler) - 1
+            pad = '"' + "." * (size - count * len(filler) - 4) + '",\n'
+            text = filler * count + pad + head + value + after
+            self.assertEqual(text.index(value), 125000 - 55)
+            with tempfile.TemporaryDirectory() as scratch:
+                path = Path(scratch) / name
+                path.parent.mkdir(parents=True)
+                path.write_text(text)
+                return [finding["rule"] for finding in scan(scratch)]
+
+        for field in ("cache_key", "Datapizza.pdf", "scan_secrets.py"):
+            for after in ('"', '",\n    "pad": "."\n'):
+                with self.subTest(field=field, after=after):
+                    self.assertEqual(scan_cut(field=field, after=after), [])
+        # Without the line check the same cut is a finding.
+        with patch("scan_secrets.drop_chunk_cuts", lambda target, findings: findings):
+            self.assertEqual(scan_cut(), ["generic-api-key"])
+        cases = {
+            "63 characters": {"value": identifier[:63]},
+            "65 characters": {"value": identifier + "a"},
+            "non-hex": {"value": identifier[:60] + "zzzz"},
+            "uppercase": {"value": identifier[:55] + "ABCDEF012"},
+            "unterminated": {"after": ""},
+            "disallowed field": {"field": "api_key"},
+            "text before": {"before": '"a": 1, '},
+            "text after": {"after": '", "a": 1'},
+            "frozen": {"name": "artifacts/experiments/frozen.json", "field": "scan_secrets.py"},
+            "public": {"name": "artifacts/experiments/vector/public.json"},
+            "nested": {"name": ".cache/hackapizza/experiments/vector/x/evidence.json"},
+            "similar name": {"name": evidence + ".bak"},
+            "prefixed path": {"name": "copy/" + evidence},
+            "other directory": {"name": ".cache/hackapizza/other/vector/evidence.json"},
+            "below evidence": {"name": evidence + "/x.json"},
+        }
+        for label, case in cases.items():
+            with self.subTest(label):
+                self.assertEqual(scan_cut(**case), ["generic-api-key"])
+        secret = hashlib.sha256(b"synthetic adjacent secret").hexdigest()
+        adjacent = f'    "api_key": "{secret}"'
+        for case in ({"before": adjacent + ",\n"}, {"after": '",\n' + adjacent}):
+            with self.subTest(adjacent=list(case)):
+                self.assertEqual(scan_cut(**case), ["generic-api-key"])
 
     def test_experiment_artifact_allowlist_requires_hash_and_known_field(self):
         identifier = hashlib.sha256(b"synthetic experiment context").hexdigest()
@@ -224,9 +295,10 @@ class DetectionTests(unittest.TestCase):
             "huggingface-access-token": "hf_" + "".join(rng.choices(string.ascii_letters, k=34)),
             "gcp-api-key": "AIza" + value(35),
         }
-        for name in self.generated_paths():
+        for name in self.generated_paths() + self.frozen_paths():
             # Even the permitted metadata field cannot hide a provider token.
-            document = {"metadata": [{"cache_key": text} for text in credentials.values()],
+            document = {"metadata": [{field: text} for text in credentials.values()
+                                     for field in ("cache_key", "scan_secrets.py")],
                         "apikey": value(44),
                         "project_id": "-".join(("12345678", "90ab", "4cde", "8fab", "123456789abc"))}
             with self.subTest(path=name):
@@ -498,6 +570,33 @@ class DetectionTests(unittest.TestCase):
         with patch("scan_secrets.shutil.which", return_value=None):
             with self.assertRaises(RuntimeError):
                 scanner()
+
+    def check_security_stderr(self):
+        stderr = io.StringIO()
+        with patch("sys.argv", ["check_security.py"]), redirect_stderr(stderr):
+            self.assertNotEqual(check_security.main(), 0)
+        return stderr.getvalue()
+
+    def test_check_reports_missing_scanner_before_tests(self):
+        with patch("scan_secrets.shutil.which", return_value=None), \
+                patch("scan_secrets.subprocess.run") as run:
+            message = self.check_security_stderr()
+        run.assert_not_called()
+        self.assertEqual(message, "Gitleaks 8.24.2 is required but missing; see docs/security.md\n")
+
+    def test_check_reports_other_scanner_version_before_tests(self):
+        cases = ((0, b"8.30.1\n", "8.30.1"),
+                 (0, b"synthetic raw output", "an unrecognized version"),
+                 (1, b"8.24.2\n", "an unrecognized version"))
+        for code, output, shown in cases:
+            with self.subTest(shown=shown, code=code), \
+                    patch("scan_secrets.shutil.which", return_value="/synthetic/gitleaks"), \
+                    patch("scan_secrets.subprocess.run", return_value=subprocess.CompletedProcess(
+                        [], code, output, b"synthetic diagnostics")) as run:
+                message = self.check_security_stderr()
+                self.assertEqual(run.call_count, 1)
+                self.assertEqual(message, f"Gitleaks 8.24.2 is required but found {shown}; "
+                                          "see docs/security.md\n")
 
     def test_scanner_runtime_failure_fails_closed(self):
         with patch("scan_secrets.scanner", return_value="/no/such/scanner"):

@@ -9,7 +9,7 @@ import json
 import subprocess
 import sys
 
-from scan_secrets import ROOT
+from scan_secrets import ROOT, ScannerVersionError, scanner
 
 try:
     import tomllib
@@ -150,6 +150,7 @@ def main():
     parser.add_argument("--staged", action="store_true")
     args = parser.parse_args()
     try:
+        scanner()  # Fail once here rather than in every scanning test.
         check_notebooks()
         check_config()
         tests = subprocess.run([sys.executable, "-B", "-m", "unittest", "discover",
@@ -161,6 +162,9 @@ def main():
         if tree:
             return tree
         return subprocess.run(command + ["--staged"], cwd=ROOT).returncode if args.staged else 0
+    except ScannerVersionError as error:
+        print(error, file=sys.stderr)
+        return 2
     except Exception:
         print("Security structural check failed; raw diagnostics suppressed", file=sys.stderr)
         return 2

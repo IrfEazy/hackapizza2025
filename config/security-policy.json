@@ -41,6 +41,14 @@
       "regexes": [
         "^(?:cache_key|Datapizza\\.pdf|scan_secrets\\.py)\"[ \\t]*:[ \\t]*\"[0-9a-f]{64}\"$"
       ]
+    },
+    {
+      "paths": [
+        "(?:^|/)artifacts/experiments/frozen\\.json$"
+      ],
+      "regexes": [
+        "^(?:Datapizza\\.pdf|scan_secrets\\.py)\"[ \\t]*:[ \\t]*\"[0-9a-f]{64}\"$"
+      ]
     }
   ],
   "custom_rules": [

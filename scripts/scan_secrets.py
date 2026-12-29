@@ -16,16 +16,58 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "8.24.2"
+# A complete approved hash on its own line, as written in evidence JSON.
+EVIDENCE_LINE = re.compile(
+    rb'[ \t]*"(?:cache_key|Datapizza\.pdf|scan_secrets\.py)"[ \t]*:[ \t]*"[0-9a-f]{64}",?\r?\n?')
+
+
+class ScannerVersionError(RuntimeError):
+    """Safe to print: built only from constants and a validated version number."""
 
 
 def scanner():
     executable = shutil.which("gitleaks")
     if not executable:
-        raise RuntimeError("Pinned Gitleaks is missing; see docs/security.md")
+        raise ScannerVersionError(
+            f"Gitleaks {VERSION} is required but missing; see docs/security.md")
     result = subprocess.run([executable, "version"], capture_output=True, timeout=30)
-    if result.returncode or result.stdout.decode().strip() != VERSION:
-        raise RuntimeError("Gitleaks version differs from the pinned release")
+    found = result.stdout.decode(errors="replace").strip()
+    if result.returncode or found != VERSION:
+        # Never echo tool output unless it is a bare version number.
+        if result.returncode or not re.fullmatch(r"v?[0-9]{1,4}(\.[0-9]{1,4}){2}", found):
+            found = "an unrecognized version"
+        raise ScannerVersionError(
+            f"Gitleaks {VERSION} is required but found {found}; see docs/security.md")
     return executable
+
+
+def drop_chunk_cuts(target, findings):
+    """Drop evidence findings whose full source line is an approved hash.
+
+    Gitleaks reads large files in chunks and can cut a hash in two; the file
+    itself, not the reported match, proves that the value is complete.
+    """
+    root = Path(target)
+    wanted = {}
+    for f in findings:
+        path = Path(f["File"])
+        parts = path.relative_to(root).parts
+        if (f["RuleID"] == "generic-api-key" and len(parts) == 5
+                and parts[:3] == (".cache", "hackapizza", "experiments")
+                and parts[4] == "evidence.json"
+                and not any(root.joinpath(*parts[:i]).is_symlink() for i in range(1, 6))):
+            wanted.setdefault(f["File"], set()).add(f["StartLine"])
+    complete = set()
+    for name, lines in wanted.items():
+        last = max(lines)
+        with open(name, "rb") as source:
+            for number, line in enumerate(source, 1):
+                if number in lines and EVIDENCE_LINE.fullmatch(line):
+                    complete.add((name, number))
+                if number >= last:
+                    break
+    return [f for f in findings if f["RuleID"] != "generic-api-key"
+            or (f["File"], f["StartLine"]) not in complete]
 
 
 def scan(target, config=ROOT / ".gitleaks.toml", include_file=False):
@@ -51,7 +93,8 @@ def scan(target, config=ROOT / ".gitleaks.toml", include_file=False):
             raise RuntimeError("Scanner result/report mismatch")
         # File names are only for tests; command-line output never prints findings.
         return [{"rule": f["RuleID"], "line": f["StartLine"],
-                 **({"file": f["File"]} if include_file else {})} for f in findings]
+                 **({"file": f["File"]} if include_file else {})}
+                for f in drop_chunk_cuts(target, findings)]
 
 
 def check_file_types(target):

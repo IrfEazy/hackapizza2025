@@ -29,6 +29,8 @@ For Linux x64, verify the archive SHA256 against the upstream checksums:
 `fa0500f6b7e41d28791ebc680f5dd9899cd42b58629218a5f041efa899151a8e`.
 Other platforms require their corresponding upstream archive/checksum. Put the
 verified executable on `PATH`; the checks reject missing or different versions.
+`check_security.py` verifies this first and stops, naming the expected and found
+version, before running any test.
 Python 3.10 or later is required. The guard parses TOML with standard-library
 `tomllib` on Python 3.11+, or the explicitly pinned `tomli==2.5.0` development
 dependency on Python 3.10. Keep the environment and cache outside the scanned tree:
@@ -53,7 +55,7 @@ secret fields. Provider calls are absent. Local `.env` secrets are ignored by Gi
 but deliberately still flagged by this complete directory scan: keep them outside
 the tree/use shell variables when validating or committing.
 
-The default generic-key rule has four narrow exceptions for generated SHA256
+The default generic-key rule has five narrow exceptions for generated SHA256
 identifiers. Each requires a matching path **and** an exact JSON field/value
 match, targets the individual scanner match (never the whole line or extracted
 value), and accepts only exactly 64 lowercase hex characters after the field:
@@ -78,6 +80,19 @@ value), and accepts only exactly 64 lowercase hex characters after the field:
    `<config>` is a single `[A-Za-z0-9_-]+` directory under
    `artifacts/experiments/`, or a single directory under
    `.cache/hackapizza/experiments/`.
+5. `Datapizza.pdf` and `scan_secrets.py` only (not `cache_key`) in
+   `artifacts/experiments/frozen.json`.
+
+Gitleaks reads large files in chunks and can cut a complete hash in two, which
+no closed regex matches. For this, `scan_secrets.py` (not the Gitleaks config,
+so a direct `gitleaks` run still reports it) re-reads the source file and drops
+a finding only if the rule is `generic-api-key`, the file is exactly
+`.cache/hackapizza/experiments/<config>/evidence.json` under the scanned root
+(no symlinks), and the whole line at the reported start line is optional
+indentation, one of the three field names of exception 4 in quotes, a colon,
+64 lowercase hex characters in quotes and an optional comma. A short, long,
+unterminated or otherwise accompanied value stays reported; a read error fails
+the scan. Line content is never printed.
 
 Field names are an enumeration, not a pattern: extension-suffixed credential-like
 names such as `api_key.json`, `secret.txt`, `OPENAI_API_KEY.md`, `password.toml`
