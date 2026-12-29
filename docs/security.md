@@ -20,6 +20,7 @@ Face keys, plus a watsonx project ID) were revoked, and the providers reject the
 keys. On 2026-12-29 they were also removed from the Git history (see
 [below](#history-rewrite)). If a credential is exposed again, revoke it first,
 then clean the history: a clean working tree does **not** remove past exposure.
+GitHub secret scanning and push protection are enabled on the repository.
 
 ## Local checks and prevention
 
