@@ -1,5 +1,13 @@
 # Implementation progress
 
+## First experiment closed — Public results only
+
+All six configurations have 50-row Public measurements; `structured` is the selected cheap winner and `structured_mini` is the separate approved ablation. See the [README comparison](../README.md) and [closing record](../artifacts/experiments/completion-status.json), and the [summary](../artifacts/experiments/summary.md) of all development rounds. Three Public errors per configuration now have targeted source/evidence reviews with uncertainty.
+
+The experiment was closed on 2026-12-29 without a Private evaluation; the reason is in [decisions](decisions.md). Generation had stopped at structured row 87 on a `query_plan` request with unknown exposure and no verified cache. Vector and hybrid have 100 predicted rows, structured 93, fallback and mini 50 each. The frozen registry entries are kept unchanged; no prediction seal, Private score or result bundle exists. Accounted spend is USD 0.689289, including USD 0.016147 of unknown exposure, under the USD 5 ceiling.
+
+The sections below describe earlier states.
+
 ## Phase 1 checkpoint
 
 Implemented the pinned uv package, local source parsers, normalization, CLI, strict set scorer, per-question/category JSON/CSV/Markdown reports, evaluation attempt log, and frozen configuration registry with a once-only Private transition and artifact replay checks. Provider cache/budget modules and QA extraction/query modules are separate packages sharing this CLI. Notebook archives restore the exact cleaned Phase 0 bytes after removing only their explanatory header. Source data and `submission.csv` are unchanged; old FAISS/pickle indexes remain locally but are untracked and ignored.
@@ -14,7 +22,7 @@ Continue through Phases 2–3 under the standing mandate. Model usage, total spe
 
 Phase 1 replay support now records exact integer intersection and union counts for every scored question, including empty sets; the unchanged Public baseline was refreshed using the same configuration. The updated offline suite passed 41 tests plus the frozen audit and Ruff; the full security scan passed 10 security tests and zero findings after generated tooling moved outside the repository. At that checkpoint, Private evaluation and paid experiment evidence were pending Phase 2.
 
-## Phase 2 checkpoint — verification pending
+## Historical Phase 2 checkpoint
 
 Typed extraction, SQLite evidence, bounded plan execution, vector/RRF retrieval and experiment orchestration are implemented and undergoing safety review. Source-only manual validation covers nine dishes from three list-format menus; quality metrics and broader conclusions await generated reports. The four requested Public ablations, freeze and once-only Private evaluation remain pending. Optional larger-model dispatch is currently disabled in runner configuration. No paid comparison or Private result is claimed here.
 
@@ -31,6 +39,6 @@ lowered. No source-quality or benchmark scores are claimed. The full pilot query
 independent review, mechanical verification and requested Public comparisons
 remain pending; no labels or manual gold were read for this replay.
 
-## Phase 3 checkpoint — verification pending
+## Historical Phase 3 checkpoint
 
 English README, repository guidance, reproduction instructions, offline quality CI and declarative fresh-clone audit policy are prepared. The historical 53-file audit remains unchanged; missing ignored regenerable indexes are allowed while original sources and retained-index hashes remain required. Audit regression tests use tiny fixtures instead of copying the corpus. Local package acceptance passed 73 offline tests, full Ruff over src/tests/scripts, and the frozen 53-file source audit with zero answer-key reads. Eight audit regression tests cover the declared regenerable absence and source/hash failures. The pinned Gitleaks check passed 10 security tests, parsed all five archived notebooks, and reported zero candidate-tree findings. The final artifact-backed README refresh and native CLI artifact-replay command documentation remain pending. GitHub workflows are configured but unrun for this change; publication and history cleanup remain human-only.

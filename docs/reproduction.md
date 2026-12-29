@@ -27,7 +27,9 @@ This parses local documents and writes ignored source-derived evidence. No LLM r
 
 ## Evaluation artifacts and cache replay
 
-[Experiment summaries](../artifacts/experiments/summary.json), row-level score artifacts and cost/latency reports are the portable evidence. Artifact verification can run from a fresh clone without old indexes, answer labels or an API key. The native CLI verification/replay interface is being finalized with the experiment runner; final commands and evidence will be added after verification.
+The frozen Public row-level artifacts linked in the [README](../README.md) contain current local measurements. The [closing record](../artifacts/experiments/completion-status.json) holds the final state and ledger totals, and the [summary](../artifacts/experiments/summary.md) lists every Public development round.
+
+The native completed-bundle interface is `uv run --offline --no-sync hackapizza eval --artifact-replay artifacts/experiments`. It verifies artifacts without labels or an API key, but requires complete score artifacts and a seal. The closed experiment has no prediction seal, Private scores or bundle, so completed-bundle replay is unavailable. Do not regenerate Public, dispatch Private or reset claims to manufacture the missing artifacts; see [evaluation](evaluation.md) for the protocol.
 
 Full LLM replay additionally needs the matching ignored local parsing, extraction, embeddings, request and plan caches. A fresh clone does not carry those caches. An offline cache miss must fail closed; installing the package or verifying a score artifact is not equivalent to reproducing model generation. Replaying recorded scores is distinct from scoring against answer keys and from rerunning providers.
 

@@ -1,0 +1,200 @@
+{
+  "format_version": 1,
+  "generated_at": "2026-10-19T18:26:55.107140+00:00",
+  "overall_status": "closed_public_only",
+  "scope": "Closed experiment: complete Public results; Private was never scored",
+  "label_provenance": "External corramr labels, unverified; local evaluation, not official competition results",
+  "frozen": {
+    "artifact": "artifacts/experiments/frozen.json",
+    "sha256": "1748d9fc671c9a9b3f3e777dd17b48fd21d2680ad8627be25e922c1a92010a34",
+    "selected_cheap_winner": "structured",
+    "mini_ablation": "structured_mini; separate approved model-size comparison, excluded from cheap winner selection",
+    "configuration_count": 6
+  },
+  "public_results": [
+    {
+      "configuration": "original",
+      "split": "public",
+      "mean_jaccard": 0.09964285714285713,
+      "questions": 50,
+      "artifact": "artifacts/experiments/original/public.json",
+      "artifact_sha256": "8615fc734b2278673d73c62ae7fb761015a80d7c5e1a5c4cb9623b162300c260"
+    },
+    {
+      "configuration": "vector",
+      "split": "public",
+      "mean_jaccard": 0.010714285714285714,
+      "questions": 50,
+      "artifact": "artifacts/experiments/vector/public.json",
+      "artifact_sha256": "56ab9e655c8394b4d9fe11934fc2a4a05bb9670552c902f21a5ea82048b4641c"
+    },
+    {
+      "configuration": "hybrid",
+      "split": "public",
+      "mean_jaccard": 0.005357142857142857,
+      "questions": 50,
+      "artifact": "artifacts/experiments/hybrid/public.json",
+      "artifact_sha256": "cf2fbdc1630188ff5dfaeda34a4e8f62618bc059b026588dcd87ed4105d780fe"
+    },
+    {
+      "configuration": "structured",
+      "split": "public",
+      "mean_jaccard": 0.25313146997929603,
+      "questions": 50,
+      "artifact": "artifacts/experiments/structured/public.json",
+      "artifact_sha256": "3da7c72934a97da4a8e18695f7ddc5fa9d6cbd58b6a5124fb7fa3339ead1d25b"
+    },
+    {
+      "configuration": "structured_fallback",
+      "split": "public",
+      "mean_jaccard": 0.25313146997929603,
+      "questions": 50,
+      "artifact": "artifacts/experiments/structured_fallback/public.json",
+      "artifact_sha256": "f85d12f537810bf2154d7998900c1073adc3cc3579483fe9da6cf632a59e152d"
+    },
+    {
+      "configuration": "structured_mini",
+      "split": "public",
+      "mean_jaccard": 0.6633333333333333,
+      "questions": 50,
+      "artifact": "artifacts/experiments/structured_mini/public.json",
+      "artifact_sha256": "be9d10176fa90a219c65f3083fbe856c4f3d0eacfc390ee77b0003c2c58fb19d"
+    }
+  ],
+  "private": {
+    "registry_states": [
+      {
+        "state": "frozen",
+        "configurations": 6
+      }
+    ],
+    "completed_generation_rows": {
+      "vector": 100,
+      "hybrid": 100,
+      "structured": 93,
+      "structured_fallback": 50,
+      "structured_mini": 50
+    },
+    "original_submission": "immutable historical 100-row input; not regenerated",
+    "prediction_seal_present": false,
+    "private_score_artifacts_present": 0,
+    "bundle_present": false,
+    "scoring_attempted_this_completion": false,
+    "further_dispatch_or_scoring_authorized": false
+  },
+  "budget": {
+    "currency": "USD",
+    "ceiling_micro_usd": 5000000,
+    "accounted_micro_usd": 689289,
+    "remaining_micro_usd": 4310711,
+    "unknown_exposure_micro_usd": 16147,
+    "unknown_exposure_by_stage": [
+      {
+        "stage": "extract",
+        "requests": 1,
+        "charged_micro_usd": 11221
+      },
+      {
+        "stage": "query_plan",
+        "requests": 1,
+        "charged_micro_usd": 4926
+      }
+    ],
+    "statuses": [
+      {
+        "status": "complete",
+        "requests": 849,
+        "charged_micro_usd": 673142
+      },
+      {
+        "status": "unknown_exposure",
+        "requests": 2,
+        "charged_micro_usd": 16147
+      }
+    ],
+    "completion_attempt_new_requests": 0,
+    "completion_attempt_new_spend_micro_usd": 0,
+    "accounting_semantics": "SUM(charged) includes full pending/unknown reserves; historical reserved amounts are not deducted again"
+  },
+  "failure_gates": [
+    {
+      "gate": "Private generation",
+      "configuration": "structured",
+      "row_id": 87,
+      "error_type": "BudgetError",
+      "reason": "Existing query_plan unknown-exposure request has no verified cache; duplicate-key reservation refuses redispatch",
+      "unresolved_request_exposure_micro_usd": 4926,
+      "action": "Preserve request/cache/checkpoint state; no reset, retry, fresh dispatch or Private scoring"
+    },
+    {
+      "gate": "security",
+      "finding_count": 13,
+      "rule": "generic-api-key",
+      "classification": "All matched values are SHA256 identity fields: 12 execution/source hashes in unchanged frozen.json and one cache_key in ignored structured evidence",
+      "reason": "Scanner policy and scanner implementation belong to frozen execution identity; changing them would invalidate this experiment",
+      "action": "No policy change, exemption, cache removal, waiver or commit"
+    }
+  ],
+  "validation": {
+    "project": {
+      "exit_code": 0,
+      "tests_passed": 332,
+      "audit": "passed",
+      "ruff": "passed"
+    },
+    "security": {
+      "exit_code": 1,
+      "tests_passed": 25,
+      "full_tree_scan": "failed; 13 findings"
+    },
+    "independent_review": "pending; bounded deliverable requires lead verification/review"
+  },
+  "public_review": {
+    "examples_per_configuration": 3,
+    "total_examples": 18,
+    "artifacts": [
+      "artifacts/experiments/original/public-reviewed-errors.json",
+      "artifacts/experiments/vector/public-reviewed-errors.json",
+      "artifacts/experiments/hybrid/public-reviewed-errors.json",
+      "artifacts/experiments/structured/public-reviewed-errors.json",
+      "artifacts/experiments/structured_fallback/public-reviewed-errors.json",
+      "artifacts/experiments/structured_mini/public-reviewed-errors.json"
+    ],
+    "limitations": "Single targeted source/evidence review; not exhaustive answer-set adjudication or independent external-label validation"
+  },
+  "implementation_references": [
+    "scripts/run_experiments.py:834",
+    "src/hackapizza/budget.py:55",
+    "src/hackapizza/llm.py:145",
+    "src/hackapizza/qa/pipeline.py:56",
+    "src/hackapizza/eval/replay.py:23"
+  ],
+  "closure": {
+    "decided_on": "2026-12-29",
+    "decision": "Close with Public results only and keep the Private questions for a future experiment",
+    "reason": "The remaining Private predictions need gpt-5-nano-2025-08-07 and gpt-5-mini-2025-08-07, listed by OpenAI as shut down on 2026-12-11; replacing them would change the frozen configurations",
+    "source": "https://developers.openai.com/api/docs/deprecations",
+    "private_scored": false
+  },
+  "aggregate_artifacts": [
+    {
+      "path": "artifacts/experiments/summary.json",
+      "sha256": "d534ce59f59794bbc9a1ca2325d973e6eb3d4a5e1e157940d8d8ba497adcb439"
+    },
+    {
+      "path": "artifacts/experiments/summary.csv",
+      "sha256": "e79f21216eb59bf60d9f03b6f3d7bb1ffe27043482306a35028023010dafc5d6"
+    },
+    {
+      "path": "artifacts/experiments/summary.md",
+      "sha256": "c4326f2a6e71ba3388fe10877392b222d419c88a53e785c386b5af4beedc28c3"
+    }
+  ],
+  "not_produced": [
+    "Private prediction seal",
+    "Private scoring",
+    "Final result/cost/latency/question/extraction metrics",
+    "Bundle sealing",
+    "Artifact replay of a completed bundle"
+  ]
+}

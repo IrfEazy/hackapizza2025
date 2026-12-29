@@ -1,0 +1,50 @@
+{
+  "split": "public",
+  "configuration": "hybrid",
+  "review_status": "three targeted examples reviewed against source pages and available frozen Public evidence",
+  "review_basis": "Public errors only; no Private outcomes used; sources paraphrased without label or prediction sets",
+  "examples": [
+    {
+      "row_id": 2,
+      "source_references": [
+        {
+          "source": "Menu/Armonia Universale.pdf",
+          "source_sha256": "bff9bcef7eb44d62757a0e345047d1795d069ee03705aaf1ef0b347d02e10dac",
+          "page": 1
+        }
+      ],
+      "paraphrase": "The menu explicitly lists the requested confection as an ingredient of a dish. This establishes a concrete ingredient relation that a complete search must consider.",
+      "likely_cause": "The checked source establishes a relevant relation, but this configuration has no structured plan for the row. Retrieval coverage or final answer selection remains uncertain.",
+      "review_status": "source and preserved Public evidence reviewed",
+      "uncertainty": "Targeted source review only; no exhaustive answer-set adjudication, external label validation or independent second review."
+    },
+    {
+      "row_id": 4,
+      "source_references": [
+        {
+          "source": "Menu/Armonia Universale.pdf",
+          "source_sha256": "bff9bcef7eb44d62757a0e345047d1795d069ee03705aaf1ef0b347d02e10dac",
+          "page": 2
+        }
+      ],
+      "paraphrase": "A menu ingredient list explicitly includes the requested filled pasta. This is an ingredient relation rather than a similarity between dish titles.",
+      "likely_cause": "The checked source establishes a relevant relation, but this configuration has no structured plan for the row. Retrieval coverage or final answer selection remains uncertain.",
+      "review_status": "source and preserved Public evidence reviewed",
+      "uncertainty": "Targeted source review only; no exhaustive answer-set adjudication, external label validation or independent second review."
+    },
+    {
+      "row_id": 18,
+      "source_references": [
+        {
+          "source": "Menu/Eco di Pandora.pdf",
+          "source_sha256": "db9cf6b10ec9f972d7a0df0be8c92ecdf2df75fa68f7f40950d58faa3c42b271",
+          "page": 3
+        }
+      ],
+      "paraphrase": "A dish description and its technique list both name the requested freezing method. Its displayed ingredient list does not include the excluded leaf.",
+      "likely_cause": "The checked source establishes a relevant relation, but this configuration has no structured plan for the row. Retrieval coverage or final answer selection remains uncertain.",
+      "review_status": "source and preserved Public evidence reviewed",
+      "uncertainty": "Targeted source review only; no exhaustive answer-set adjudication, external label validation or independent second review."
+    }
+  ]
+}

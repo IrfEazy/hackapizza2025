@@ -8,9 +8,18 @@ measurements are local development scores, not official competition results.
 expected IDs, reviewed taxonomy digest and source inventory policy. Every
 question must match its taxonomy prompt hash before pilot, generation or scoring.
 Synthetic tests declare their own small question universe explicitly. The package
-permits the immutable original submission and four cheap variants. The optional
-stronger planner is disabled before dispatch; enabling it requires a separately
-reviewed protocol and eligibility checks.
+includes the immutable original submission, four cheap variants and the approved
+`structured_mini` model-size ablation; mini is excluded from cheap-winner selection.
+No additional stronger-planner comparison is part of this frozen batch.
+
+The first experiment is closed with Public results only. Its scores and status
+are in the [closing record](../artifacts/experiments/completion-status.json) and
+the [summary](../artifacts/experiments/summary.md). `structured` won the cheap
+comparison; mini remains a separate comparison. No Private question was scored, so
+the holdout stays available for a new experiment with its own frozen
+configuration, available models and approved budget. The reason is recorded in
+[decisions](decisions.md). Do not dispatch, score or alter the closed experiment.
+The commands below describe the protocol for a new experiment.
 
 Run commands in the external environment documented in `AGENTS.md`. All runner
 commands are offline unless `--online` is explicitly supplied:

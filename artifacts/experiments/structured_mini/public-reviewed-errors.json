@@ -1,0 +1,65 @@
+{
+  "split": "public",
+  "configuration": "structured_mini",
+  "review_status": "three targeted examples reviewed against source pages and available frozen Public evidence",
+  "review_basis": "Public errors only; no Private outcomes used; sources paraphrased without label or prediction sets",
+  "examples": [
+    {
+      "row_id": 26,
+      "source_references": [
+        {
+          "source": "Menu/Anima Cosmica.pdf",
+          "source_sha256": "0132d64d3829c78addbf5678b12bcf881ca3c479eb884a21e7626231d49c08dc",
+          "page": 2
+        },
+        {
+          "source": "Menu/Cosmica Essenza.pdf",
+          "source_sha256": "642c805bce5b8c08feee46addb9dfdd3ecb5828a85425f086cc0a3636cfa0220",
+          "page": 2
+        }
+      ],
+      "paraphrase": "The inspected prose and list-format menus both record the requested cutting method. Neither inspected passage establishes two applications of the requested steaming method.",
+      "likely_cause": "The preserved mini plan uses technique at_least with number 2 and one technique name. This operator counts distinct names, so it cannot establish repeated application of that technique; has with number 2 checks application multiplicity. This observable planner-operator mismatch is a likely contributor, not proof of the full error cause. Whether extracted relations retain application multiplicity remains separately uncertain.",
+      "review_status": "source and preserved Public evidence reviewed",
+      "uncertainty": "Targeted source review only; no exhaustive answer-set adjudication, external label validation or independent second review."
+    },
+    {
+      "row_id": 44,
+      "source_references": [
+        {
+          "source": "Menu/Armonia Universale.pdf",
+          "source_sha256": "bff9bcef7eb44d62757a0e345047d1795d069ee03705aaf1ef0b347d02e10dac",
+          "page": 3
+        },
+        {
+          "source": "Menu/Eco di Pandora.pdf",
+          "source_sha256": "db9cf6b10ec9f972d7a0df0be8c92ecdf2df75fa68f7f40950d58faa3c42b271",
+          "page": 6
+        }
+      ],
+      "paraphrase": "Both inspected menus list the requested smoking method alongside other preparation methods. A positive technique match alone cannot establish exclusive use.",
+      "likely_cause": "The mini plan preserves the named exclusions and single-technique exclusivity. The remaining partial status cannot be attributed to the default planner expansion; relation coverage or execution support remains uncertain.",
+      "review_status": "source and preserved Public evidence reviewed",
+      "uncertainty": "Targeted source review only; no exhaustive answer-set adjudication, external label validation or independent second review."
+    },
+    {
+      "row_id": 58,
+      "source_references": [
+        {
+          "source": "Menu/Anima Cosmica.pdf",
+          "source_sha256": "0132d64d3829c78addbf5678b12bcf881ca3c479eb884a21e7626231d49c08dc",
+          "page": 5
+        },
+        {
+          "source": "Menu/Anima Cosmica.pdf",
+          "source_sha256": "0132d64d3829c78addbf5678b12bcf881ca3c479eb884a21e7626231d49c08dc",
+          "page": 1
+        }
+      ],
+      "paraphrase": "The dish description explicitly uses the requested spicy ingredient, while the menu header identifies its chef. These are separate relations and do not alone prove the requested licence grade.",
+      "likely_cause": "The mini plan preserves the ingredient and chef-licence conditions. Its partial status leaves licence-relation coverage or execution support uncertain; the checked menu does not establish the required grade.",
+      "review_status": "source and preserved Public evidence reviewed",
+      "uncertainty": "Targeted source review only; no exhaustive answer-set adjudication, external label validation or independent second review."
+    }
+  ]
+}
