@@ -85,3 +85,17 @@ description = "IBM-style key in a named configuration expression (including note
 regex = '''(?i)(?:api_key|apikey)[\s\\"']{0,12}[:=][\s\\"']{0,12}([a-z0-9_-]{44})(?:[\s\\"']|$)'''
 secretGroup = 1
 keywords = ["api_key", "apikey"]
+
+[[rules]]
+id = "openai-key-literal"
+description = "Current-format OpenAI secret key literal (sk-proj-, sk-svcacct-, legacy sk-), including notebook JSON"
+regex = '''(?:\b|\\[nrt])(sk-[A-Za-z0-9_-]{40,})'''
+secretGroup = 1
+keywords = ["sk-"]
+
+[[rules]]
+id = "huggingface-token-literal"
+description = "Hugging Face access token literal (hf_ prefix), including notebook JSON"
+regex = '''(?:\b|\\[nrt])(hf_[A-Za-z0-9]{30,})'''
+secretGroup = 1
+keywords = ["hf_"]

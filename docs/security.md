@@ -48,7 +48,14 @@ This runs structural checks, synthetic-only detection/failure tests and actual
 untracked and ignored local files, except Git internals). There is no history
 scan, whole-file exclusion, fingerprint ignore file or inline allow-comment bypass.
 Default Gitleaks rules remain enabled; additional contextual rules detect IBM
-keys and Watsonx project literals, including escaped notebook JSON. Errors,
+keys and Watsonx project literals, including escaped notebook JSON. Two literal
+rules, `openai-key-literal` (`sk-` followed by at least 40 of `A-Za-z0-9_-`, which
+covers `sk-proj-`, `sk-svcacct-` and legacy keys) and `huggingface-token-literal`
+(`hf_` followed by at least 30 letters or digits), cover current-format OpenAI and
+Hugging Face tokens. The default rules are insufficient: the OpenAI rule expects
+exactly 20 characters on each side of the `T3BlbkFJ` marker, so it misses longer
+project keys, and the Hugging Face rule accepts only 34 letters and does not
+recognize the escaped closing quote used in notebook JSON. Errors,
 unexpected versions, unsupported file types and findings fail the check. The
 wrapper emits only counts, rule IDs and line numbers, never matched content or
 secret fields. Provider calls are absent. Local `.env` secrets are ignored by Git
@@ -108,8 +115,8 @@ Accepted residual risk: a genuine credential that happens to be exactly 64
 lowercase hex characters under exactly one allowed field name in exactly one
 allowed path is suppressed, because these exceptions classify identifiers by
 context and cannot prove that data placed in a checksum field is safe. Provider
-token formats (for example `sk-` keys) are still detected by the default rules
-there, since the values would not match the exact hex pattern.
+token formats (for example `sk-` and `hf_` tokens) are still detected by the
+provider rules there, since the values would not match the exact hex pattern.
 
 `config/security-policy.json` owns the reviewed path/field pairings and custom
 detector definitions. The structural guard parses the complete TOML document,

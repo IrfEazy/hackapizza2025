@@ -70,6 +70,24 @@
         "api_key",
         "apikey"
       ]
+    },
+    {
+      "id": "openai-key-literal",
+      "description": "Current-format OpenAI secret key literal (sk-proj-, sk-svcacct-, legacy sk-), including notebook JSON",
+      "regex": "(?:\\b|\\\\[nrt])(sk-[A-Za-z0-9_-]{40,})",
+      "secretGroup": 1,
+      "keywords": [
+        "sk-"
+      ]
+    },
+    {
+      "id": "huggingface-token-literal",
+      "description": "Hugging Face access token literal (hf_ prefix), including notebook JSON",
+      "regex": "(?:\\b|\\\\[nrt])(hf_[A-Za-z0-9]{30,})",
+      "secretGroup": 1,
+      "keywords": [
+        "hf_"
+      ]
     }
   ]
 }

@@ -294,6 +294,8 @@ class DetectionTests(unittest.TestCase):
             "openai-api-key": "sk-" + value(20) + "T3BlbkFJ" + value(20),
             "huggingface-access-token": "hf_" + "".join(rng.choices(string.ascii_letters, k=34)),
             "gcp-api-key": "AIza" + value(35),
+            "openai-key-literal": "sk-svcacct-" + value(60),
+            "huggingface-token-literal": "hf_" + value(34),
         }
         for name in self.generated_paths() + self.frozen_paths():
             # Even the permitted metadata field cannot hide a provider token.
@@ -551,6 +553,8 @@ class DetectionTests(unittest.TestCase):
             "openai": "sk-" + value(20) + "T3BlbkFJ" + value(20),
             "huggingface": "hf_" + "".join(rng.choices(string.ascii_letters, k=34)),
             "google": "AIza" + value(35),
+            "openai_current": "sk-proj-" + value(60) + "-_" + value(94),
+            "huggingface_current": "hf_" + "".join(rng.choices(string.ascii_letters, k=34)),
         }
         expressions = '\n'.join(f'{name}_api_key = "{text}"' for name, text in synthetic.items())
         expressions += '\napi_key = "' + value(44) + '"'
@@ -560,11 +564,71 @@ class DetectionTests(unittest.TestCase):
             (target / "synthetic.py").write_text(expressions)
             rules = {finding["rule"] for finding in scan(target)}
             self.assertTrue({"openai-api-key", "huggingface-access-token", "gcp-api-key",
+                             "openai-key-literal", "huggingface-token-literal",
                              "ibm-api-key-literal", "watsonx-project-literal"} <= rules)
             (target / "synthetic.py").unlink()
             (target / "synthetic.ipynb").write_text(json.dumps({"source": expressions.splitlines(True)}))
             rules = {finding["rule"] for finding in scan(target)}
-            self.assertTrue({"ibm-api-key-literal", "watsonx-project-literal"} <= rules)
+            self.assertTrue({"openai-key-literal", "huggingface-token-literal",
+                             "ibm-api-key-literal", "watsonx-project-literal"} <= rules)
+
+    def scan_texts(self, texts):
+        """Scan each named file once; return ``{name: rules}`` for its findings."""
+        with tempfile.TemporaryDirectory() as scratch:
+            for name, text in texts.items():
+                (Path(scratch) / name).write_text(text)
+            found = {}
+            for finding in scan(scratch, include_file=True):
+                found.setdefault(os.path.relpath(finding["file"], scratch), set()).add(finding["rule"])
+            return found
+
+    def test_current_openai_and_huggingface_formats_are_detected(self):
+        rng = random.Random(7311)
+        def value(length, alphabet=string.ascii_letters + string.digits):
+            return "".join(rng.choices(alphabet, k=length))
+        tokens = (
+            ("openai-project", "openai-key-literal", "sk-proj-" + value(60) + "-" + value(47) + "_" + value(47)),
+            ("openai-service-account", "openai-key-literal", "sk-svcacct-" + value(60) + "_" + value(60)),
+            ("openai-legacy", "openai-key-literal", "sk-" + value(48)),
+            ("huggingface-letters", "huggingface-token-literal", "hf_" + value(34, string.ascii_letters)),
+            ("huggingface-alphanumeric", "huggingface-token-literal", "hf_" + value(34)),
+        )
+        self.assertEqual(len(tokens[0][2]), 164)
+        texts = {}
+        for name, _, token in tokens:
+            line = f'client = build_client(api_key="{token}")\n'
+            texts[f"{name}.py"] = line
+            # json.dumps escapes the quotes, as in a notebook source line.
+            texts[f"{name}.ipynb"] = json.dumps({"cell_type": "code", "metadata": {}, "outputs": [],
+                                                 "source": [line]}) + "\n"
+            # A JSON-escaped newline or tab (backslash-n, backslash-t) directly before the token.
+            texts[f"{name}-newline.json"] = json.dumps("note:\n" + token) + "\n"
+            texts[f"{name}-tab.json"] = json.dumps("note:\t" + token) + "\n"
+        found = self.scan_texts(texts)
+        for name, rule, _ in tokens:
+            for suffix in (".py", ".ipynb", "-newline.json", "-tab.json"):
+                with self.subTest(path=name + suffix, rule=rule):
+                    self.assertIn(rule, found.get(name + suffix, set()))
+
+    def test_current_format_prose_and_short_values_are_not_reported(self):
+        rng = random.Random(7312)
+        def value(length):
+            return "".join(rng.choices(string.ascii_letters + string.digits, k=length))
+        negative = (
+            "from sklearn.base import clone  # sk-learn\n"
+            "from huggingface_hub import hf_hub_download\n"
+            'short_openai = "sk-' + value(39) + '"\n'
+            'short_hf = "hf_' + value(29) + '"\n'
+            'key = os.environ["OPENAI_API_KEY"]\n'
+            'token = os.environ["HF_TOKEN"]\n'
+        )
+        texts = {"negative.py": negative,
+                 "negative.ipynb": json.dumps({"cell_type": "code", "metadata": {}, "outputs": [],
+                                               "source": negative.splitlines(True)}) + "\n"}
+        found = self.scan_texts(texts)
+        for name in texts:
+            with self.subTest(path=name):
+                self.assertFalse(found.get(name, set()) & {"openai-key-literal", "huggingface-token-literal"})
 
     def test_missing_scanner_fails_closed(self):
         with patch("scan_secrets.shutil.which", return_value=None):
