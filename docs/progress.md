@@ -10,6 +10,8 @@ The experiment was closed on 2026-12-29 without a Private evaluation; the reason
 
 The package, the closed experiment and the cleaned history are on `main`. The exposed credentials are revoked; see [security](security.md). Both GitHub workflows run on every push and pull request.
 
+The score of the original hackathon submission is in [its evaluation artifact](../artifacts/eval/hackathon-public.json).
+
 ## Open
 
 - Known defects and planned work are tracked in the [GitHub issues](https://github.com/IrfEazy/hackapizza2025/issues), not here.
