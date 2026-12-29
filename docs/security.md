@@ -15,11 +15,11 @@ the cell's nonsecret source. Retained outputs are scanned alongside source,
 attachments and metadata; scanners cannot prove arbitrary binary or encoded
 content secret-free.
 
-Revoke/rotate every exposed provider credential using the providers' account
-consoles, review usage/access logs, and restrict replacement credentials. Do not
-test the old values. Project IDs are configuration identifiers rather than
-authentication keys, but exposed IDs are removed as well. Working-tree cleanup
-does **not** remove historical exposure or certify Git history clean.
+The credentials once exposed in the notebooks (IBM, Google, OpenAI and Hugging
+Face keys, plus a watsonx project ID) were revoked, and the providers reject the
+keys. On 2026-12-29 they were also removed from the Git history (see
+[below](#history-rewrite)). If a credential is exposed again, revoke it first,
+then clean the history: a clean working tree does **not** remove past exposure.
 
 ## Local checks and prevention
 
@@ -149,7 +149,23 @@ levels), and its binary/archive behavior. Files are not size-capped by our comma
 No automatic cleanup or loading of pickles/FAISS occurs. A scanner finding in a
 binary requires a separate human decision; never deserialize it to investigate.
 
-## Human-operated history rewrite (not executed)
+## History rewrite
+
+Done on 2026-12-29 for `main`, `branch_ai`, the original-state tag and the
+unpublished work, with file contents unchanged except for the removed values and
+one machine-generated author email. [Decisions](decisions.md) maps the old commit
+IDs still cited by audit files. The original commits of pull request #1 remain on
+GitHub, an accepted residual exposure of revoked values. Never push from a clone
+made before that date.
+
+What to know before repeating it:
+
+- Do not build the list of values from Gitleaks alone: it missed the OpenAI key and
+  the Hugging Face token. Also search every blob for provider prefixes.
+- `--sensitive-data-removal` needs Git 2.36 or later; with an older Git, omit it.
+- Clone with `--no-local`, otherwise `git-filter-repo` refuses a local clone.
+
+The procedure:
 
 Follow the current
 [git-filter-repo sensitive-data removal guidance](https://github.com/newren/git-filter-repo/blob/main/Documentation/git-filter-repo.txt)
@@ -213,11 +229,9 @@ Inspect filter-repo's sensitive-data-removal report privately and follow the
 host's purge procedure. The working-tree checker deliberately cannot establish
 this history result. Archive/tag policy, any required new sanitized commit, force
 publication, host cleanup and collaborator fresh clones require human action.
-No commit, push, tag operation, history rewrite, remote deletion or data deletion
-was performed during the Phase 0 cleanup. Subsequent authorized local commits
-and the original-state tag do not remove historical exposure. History rewrite,
-publication and destructive remote operations still require human authorization.
+A history rewrite, publication and destructive remote operations always require
+explicit human authorization.
 
 ## Archived notebooks and current runtime
 
-Historical notebooks now live under `notebooks/hackathon/`, with a one-line explanatory header. The strict checker follows those paths; `scripts/audit.py --check` removes only that header in memory and verifies every cleaned original byte against the Phase 0 snapshot. The new package uses OpenAI through `OPENAI_API_KEY` only; archived multi-provider notebooks are historical evidence and must not be executed as the portfolio pipeline. The local original-state tag still points into exposed history by explicit human authorization. A history rewrite and any push remain reserved human actions.
+Historical notebooks now live under `notebooks/hackathon/`, with a one-line explanatory header. The strict checker follows those paths; `scripts/audit.py --check` removes only that header in memory and verifies every cleaned original byte against the Phase 0 snapshot. The new package uses OpenAI through `OPENAI_API_KEY` only; archived multi-provider notebooks are historical evidence and must not be executed as the portfolio pipeline. The original-state tag points to the cleaned counterpart of the original commit.

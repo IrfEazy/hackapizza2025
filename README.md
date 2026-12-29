@@ -69,7 +69,7 @@ A small source-only extraction sample covers selected list-format menus; its mea
 
 Only OpenAI is configured for new paid calls through `OPENAI_API_KEY`. One shared repository spend ledger guards the total, with a protective USD 5 ceiling under the human €10 cap; retries and uncertain usage reserve conservative exposure. Actual spending must be read from generated artifacts, not inferred from the cap.
 
-Source competition data is retained in place. Redistribution terms for that data and external labels are unverified; there is no assumed data licence. No code licence has been selected by the owners. Historical Git objects still contain exposed credentials; revocation and the documented human-controlled history cleanup are required before publication. See [security](docs/security.md), [decisions](docs/decisions.md), and [progress](docs/progress.md).
+Source competition data is retained in place. Redistribution terms for that data and external labels are unverified; there is no assumed data licence. No code licence has been selected by the owners. Credentials once exposed in the notebooks were revoked and removed from the published history. See [security](docs/security.md), [decisions](docs/decisions.md), and [progress](docs/progress.md).
 
 ## Team
 
