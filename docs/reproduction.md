@@ -13,7 +13,7 @@ uv run --offline --no-sync python -B scripts/check_project.py
 uv run --offline --no-sync hackapizza --help
 ```
 
-Dependency installation may need network access. Once installed, package tests, lint and the frozen audit run offline without a provider credential or answer labels. Security has its own [pinned Gitleaks installation and check](security.md); `quality.yml` and `security.yml` are separate CI workflows. Both run on every push and pull request.
+Dependency installation may need network access. Once installed, package tests, lint and the frozen audit run offline without a provider credential or answer labels. Security has its own [pinned Gitleaks installation and check](security.md); `quality.yml` and `security.yml` are separate CI workflows. Both run on every push and pull request. After changing a workflow, check on GitHub that both appear in the pull request: an invalid file fails without a check there, and local checks cannot detect it.
 
 The audit preserves the historical 53-file inventory. In a fresh clone, seven ignored regenerable index files may be absent under [declarative audit policy](../config/audit-policy.json). Every retained file is still byte/hash checked. Any missing/changed original source, original submission or saved menu CSV fails. Archived notebooks are checked after removing only the explanatory header. The audit never loads pickle metadata, executes notebooks, or accesses answer keys.
 
