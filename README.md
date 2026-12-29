@@ -1,1 +1,78 @@
-# hackapizza2025
+# Hackapizza: evidence-based dish QA
+
+[![Quality](https://github.com/IrfEazy/hackapizza2025/actions/workflows/quality.yml/badge.svg)](https://github.com/IrfEazy/hackapizza2025/actions/workflows/quality.yml)
+[![Security](https://github.com/IrfEazy/hackapizza2025/actions/workflows/security.yml/badge.svg)](https://github.com/IrfEazy/hackapizza2025/actions/workflows/security.yml)
+
+Find every fictional galactic dish satisfying an Italian question across menus, chef licences, culinary rules and planet distances.
+Retrieval alone may miss exclusions or cross-source constraints; extraction can also lose facts.
+This project tests whether typed evidence and bounded queries improve dish-set answers against vector and hybrid retrieval.
+
+**Status:** the first experiment is closed with Public results only. All six frozen configurations are measured on the 50 Public questions; `structured` is the selected cheap winner and `structured_mini` a separate approved ablation. The 50 Private questions were never scored: the pinned OpenAI models were shut down on 11 December 2026 before all predictions existed, so Private is kept for a future experiment. Public scores guided development and are provisional: they do not show how the system performs on unseen questions. See the [closing record](artifacts/experiments/completion-status.json).
+
+The original team project lives in [sanitized notebook archives](notebooks/hackathon/). The portfolio refactor adds a pinned Python package, provenance-aware extraction, SQLite queries, budgeted provider caching, and an offline evaluator. The original submission is preserved; its producing model, generation cost and latency are unknown.
+
+```mermaid
+flowchart LR
+    Sources[PDF / HTML / DOCX / CSV] --> Parse[Local parsing + source/page hashes]
+    Parse --> Extract[Pydantic typed extraction]
+    Extract --> Store[(SQLite evidence)]
+    Parse --> Index[Vector + BM25 index]
+    Question[Italian question] --> Plan[Bounded typed plan]
+    Plan --> SQL[Allowlisted parameterized queries]
+    Store --> SQL
+    Question --> Retrieve[Vector / reciprocal rank fusion]
+    Index --> Retrieve
+    SQL --> Validate[Canonical IDs + evidence validation]
+    Plan -->|Invalid / unsupported, fallback variant| Retrieve
+    Plan -->|Invalid / unsupported, structured only| Abstain[Abstention + reason]
+    Abstain --> Output
+    Retrieve --> Validate
+    Validate --> Output[Dish IDs + supporting spans]
+    Output --> Eval[Offline split scorer]
+```
+
+Plans cannot execute model-generated SQL or code. Missing facts stay unknown: a missed ingredient is insufficient evidence for its absence, and an unsupported legal predicate cannot establish compliance. Supported matches can coexist with unresolved candidates; partial results are reported. Shared raw-source chunks support the vector-only and BM25/vector reciprocal rank fusion baselines. Structured-only and the named structured-with-fallback variant share validated extraction. The fallback variant uses plain hybrid retrieval only when the structured status is `invalid_plan` or `unsupported`; partial, unknown and complete empty results stay structured. The failed primary plan and its calls remain in evidence. Retrieved quotes do not prove every query constraint. Limitations and controls are recorded in [architecture](docs/architecture.md) and [evaluation](docs/evaluation.md).
+
+| Configuration | Public mean Jaccard | Questions | Private |
+| --- | ---: | ---: | --- |
+| [Original saved submission](artifacts/experiments/original/public.json) | 0.099643 | 50 | Not scored |
+| [Reconstructed vector-only](artifacts/experiments/vector/public.json) | 0.010714 | 50 | Not scored |
+| [Reconstructed BM25 + vector RRF](artifacts/experiments/hybrid/public.json) | 0.005357 | 50 | Not scored |
+| [Structured-only (selected cheap winner)](artifacts/experiments/structured/public.json) | 0.253131 | 50 | Not scored |
+| [Structured + hybrid fallback](artifacts/experiments/structured_fallback/public.json) | 0.253131 | 50 | Not scored |
+| [Structured mini (separate ablation)](artifacts/experiments/structured_mini/public.json) | 0.663333 | 50 | Not scored |
+
+Values come from the linked frozen Public row-level artifacts and [checkpoint status](artifacts/experiments/completion-status.json). These are **local results using external [corramr labels](https://github.com/corramr/hackapizza), whose answer provenance is unverified**, not official competition scores. Scoring averages set Jaccard over all 50 Public questions, with empty/empty = 1. The mini ablation is excluded from cheap-winner selection. Reconstructed baselines are new runs, not historical notebook reproductions.
+
+The [summary](artifacts/experiments/summary.md) also lists the earlier Public development rounds. Canonical ledger accounting is **USD 0.689289**, including **USD 0.016147** unknown exposure, leaving **USD 4.310711** under the USD 5 ceiling. No Private score, prediction seal, per-question cost report or sealed bundle exists. Historical submission model, cost and latency remain unknown.
+
+## Run locally
+
+Python 3.10 and uv; dependencies are pinned in `uv.lock`. Keep tooling outside the scanned tree:
+
+```bash
+export UV_PROJECT_ENVIRONMENT=/tmp/hackapizza-project-venv
+export UV_CACHE_DIR=/tmp/hackapizza-uv-cache
+export PYTHONDONTWRITEBYTECODE=1
+uv sync --locked --group dev
+uv run --offline --no-sync python -B scripts/check_project.py
+uv run --offline --no-sync hackapizza --help
+```
+
+No API key or benchmark answers are needed for those checks. Security checks additionally need the verified pinned Gitleaks executable described in [security guidance](docs/security.md). See [reproduction](docs/reproduction.md) for parsing, artifact verification, local cache replay, and explicit paid-run gates. The CLI is the evidence demo; no web UI is required.
+
+## What this demonstrates—and what remains to measure
+
+Provenance and strict entity resolution make failures inspectable: malformed IDs, unsupported plans and missing evidence remain visible instead of silently becoming guesses. The frozen Public comparison favors structured over the two retrieval baselines locally; it does not establish holdout performance or general superiority. Three Public errors per configuration have source/evidence review with explicit uncertainty; Private was not evaluated.
+
+A small source-only extraction sample covers selected list-format menus; its measured quality report is pending. It is too narrow to establish corpus-wide quality or legal-rule correctness; [sample scope](docs/extraction-quality.md) records the boundary. Parsing success also does not prove PDF layout fidelity. Embedding model revisions, provider nondeterminism and ignored local caches limit full replay from a fresh clone.
+
+Only OpenAI is configured for new paid calls through `OPENAI_API_KEY`. One shared repository spend ledger guards the total, with a protective USD 5 ceiling under the human €10 cap; retries and uncertain usage reserve conservative exposure. Actual spending must be read from generated artifacts, not inferred from the cap.
+
+Source competition data is retained in place. Redistribution terms for that data and external labels are unverified; there is no assumed data licence. No code licence has been selected by the owners. Credentials once exposed in the notebooks were revoked and removed from the published history. See [security](docs/security.md), [decisions](docs/decisions.md), and [progress](docs/progress.md).
+
+## Team
+
+**Irfan Çela · Bianca Christiana Savoiu Marinas · Mario Cela**
+
+The hackathon work was a team effort. This repository separates that shared experimental history from later reproducibility and engineering improvements without assigning unverified individual contributions.

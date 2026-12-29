@@ -1,0 +1,256 @@
+{
+  "score_artifact_sha256": "cf2fbdc1630188ff5dfaeda34a4e8f62618bc059b026588dcd87ed4105d780fe",
+  "prediction_sha256": "61ac4a4c7a6fbe92817a8a0c767a88d692b4acdc0989128993bfa3117f3d0972",
+  "counts": [
+    {
+      "row_id": 2,
+      "intersection": 0,
+      "union": 1
+    },
+    {
+      "row_id": 4,
+      "intersection": 0,
+      "union": 1
+    },
+    {
+      "row_id": 6,
+      "intersection": 0,
+      "union": 1
+    },
+    {
+      "row_id": 8,
+      "intersection": 0,
+      "union": 6
+    },
+    {
+      "row_id": 10,
+      "intersection": 0,
+      "union": 4
+    },
+    {
+      "row_id": 12,
+      "intersection": 0,
+      "union": 7
+    },
+    {
+      "row_id": 14,
+      "intersection": 0,
+      "union": 3
+    },
+    {
+      "row_id": 16,
+      "intersection": 0,
+      "union": 10
+    },
+    {
+      "row_id": 18,
+      "intersection": 0,
+      "union": 6
+    },
+    {
+      "row_id": 20,
+      "intersection": 0,
+      "union": 6
+    },
+    {
+      "row_id": 22,
+      "intersection": 0,
+      "union": 4
+    },
+    {
+      "row_id": 24,
+      "intersection": 0,
+      "union": 1
+    },
+    {
+      "row_id": 26,
+      "intersection": 0,
+      "union": 2
+    },
+    {
+      "row_id": 28,
+      "intersection": 0,
+      "union": 9
+    },
+    {
+      "row_id": 30,
+      "intersection": 0,
+      "union": 6
+    },
+    {
+      "row_id": 32,
+      "intersection": 0,
+      "union": 10
+    },
+    {
+      "row_id": 34,
+      "intersection": 0,
+      "union": 1
+    },
+    {
+      "row_id": 36,
+      "intersection": 0,
+      "union": 5
+    },
+    {
+      "row_id": 38,
+      "intersection": 0,
+      "union": 2
+    },
+    {
+      "row_id": 40,
+      "intersection": 0,
+      "union": 9
+    },
+    {
+      "row_id": 42,
+      "intersection": 0,
+      "union": 2
+    },
+    {
+      "row_id": 44,
+      "intersection": 1,
+      "union": 8
+    },
+    {
+      "row_id": 46,
+      "intersection": 0,
+      "union": 3
+    },
+    {
+      "row_id": 48,
+      "intersection": 1,
+      "union": 7
+    },
+    {
+      "row_id": 50,
+      "intersection": 0,
+      "union": 5
+    },
+    {
+      "row_id": 52,
+      "intersection": 0,
+      "union": 1
+    },
+    {
+      "row_id": 54,
+      "intersection": 0,
+      "union": 5
+    },
+    {
+      "row_id": 56,
+      "intersection": 0,
+      "union": 9
+    },
+    {
+      "row_id": 58,
+      "intersection": 0,
+      "union": 2
+    },
+    {
+      "row_id": 60,
+      "intersection": 0,
+      "union": 5
+    },
+    {
+      "row_id": 62,
+      "intersection": 0,
+      "union": 2
+    },
+    {
+      "row_id": 64,
+      "intersection": 0,
+      "union": 2
+    },
+    {
+      "row_id": 66,
+      "intersection": 0,
+      "union": 6
+    },
+    {
+      "row_id": 68,
+      "intersection": 0,
+      "union": 3
+    },
+    {
+      "row_id": 70,
+      "intersection": 0,
+      "union": 6
+    },
+    {
+      "row_id": 72,
+      "intersection": 0,
+      "union": 6
+    },
+    {
+      "row_id": 74,
+      "intersection": 0,
+      "union": 7
+    },
+    {
+      "row_id": 76,
+      "intersection": 0,
+      "union": 3
+    },
+    {
+      "row_id": 78,
+      "intersection": 0,
+      "union": 7
+    },
+    {
+      "row_id": 80,
+      "intersection": 0,
+      "union": 5
+    },
+    {
+      "row_id": 82,
+      "intersection": 0,
+      "union": 5
+    },
+    {
+      "row_id": 84,
+      "intersection": 0,
+      "union": 6
+    },
+    {
+      "row_id": 86,
+      "intersection": 0,
+      "union": 12
+    },
+    {
+      "row_id": 88,
+      "intersection": 0,
+      "union": 2
+    },
+    {
+      "row_id": 90,
+      "intersection": 0,
+      "union": 4
+    },
+    {
+      "row_id": 92,
+      "intersection": 0,
+      "union": 6
+    },
+    {
+      "row_id": 94,
+      "intersection": 0,
+      "union": 20
+    },
+    {
+      "row_id": 96,
+      "intersection": 0,
+      "union": 2
+    },
+    {
+      "row_id": 98,
+      "intersection": 0,
+      "union": 6
+    },
+    {
+      "row_id": 100,
+      "intersection": 0,
+      "union": 3
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+repos:
+  - repo: local
+    hooks:
+      - id: security
+        name: Security checks (Gitleaks 8.24.2)
+        # Use the verified release binary on PATH; the wrapper enforces version.
+        entry: uv run --offline --no-sync python -B scripts/check_security.py --staged
+        language: system
+        pass_filenames: false
+        always_run: true

@@ -1,0 +1,16 @@
+{
+  "format_version": 1,
+  "chat_model": "gpt-5-nano-2025-08-07",
+  "models_config": "config/models.json",
+  "cache_dir": ".cache/hackapizza/llm",
+  "ingested": ".cache/hackapizza/ingested.json",
+  "extraction": ".cache/hackapizza/extraction.json",
+  "store": ".cache/hackapizza/store.sqlite",
+  "index": ".cache/hackapizza/retrieval.json",
+  "mapping": "data/Misc/dish_mapping.json",
+  "top_k": 24,
+  "rrf_k": 60,
+  "unknown_policy": "true_only",
+  "resolution": {"threshold": 0.88, "margin": 0.05, "catalogue_max_bytes": 60000, "catalogue_max_terms": 60},
+  "variants": ["vector", "hybrid", "structured", "structured_fallback"]
+}

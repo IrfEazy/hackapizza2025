@@ -1,0 +1,135 @@
+{
+  "format_version": 1,
+  "status": "complete",
+  "configuration": {
+    "name": "structured",
+    "variant": "structured"
+  },
+  "menu_count": 1,
+  "question_count": 1,
+  "row_id": 2,
+  "source_sha256": "0132d64d3829c78addbf5678b12bcf881ca3c479eb884a21e7626231d49c08dc",
+  "question_sha256": "b8586db248729189cf2e0da32986c0dc0521387ac56bdc6e651c7c5ca3f91546",
+  "policy": {
+    "local_dir": ".cache/hackapizza/pilot",
+    "configuration": "structured",
+    "allowance_usd": "0.10",
+    "stage_allowances_usd": {
+      "extract": "0.06",
+      "embedding": "0.02",
+      "query_plan": "0.03",
+      "retrieval_answer": "0.03"
+    },
+    "menu_selection": "first source filename sorted among menu documents",
+    "question_selection": "smallest declared Public row ID",
+    "score_policy": "No score; one-menu assets are incomplete and isolated from production"
+  },
+  "request_preflights": [
+    {
+      "stage": "extract",
+      "endpoint": "chat/completions",
+      "model": "gpt-5-nano-2025-08-07",
+      "request_sha256": "acbbe74be40c5749fa326b1725cd86dc02b5b82c32bbe94065934d1961648ac7",
+      "input_upper_bound_tokens": 32533,
+      "output_upper_bound_tokens": 24000,
+      "reserve_upper_bound_usd": "0.01122665",
+      "status": "complete",
+      "metadata": {
+        "cache_hit": true,
+        "cache_key": "4902079e1fcc9ec597cc3641f9c167b3b9123c4986fbd80719db83e7b5c80ca0",
+        "config_hash": "f74e772690745baeb472953c1bf1da97476b2e52ab00933e4bab96327a003d1e",
+        "cost_usd": "0.0016377",
+        "endpoint": "chat/completions",
+        "incremental_cost_usd": "0",
+        "latency_seconds": 19.72264319099486,
+        "model_config_hash": "473759ff481c3a9a7ad3d5c59fa78eaddd4dc644122bd758876acd9b30ef1afc",
+        "observed_model": "gpt-5-nano-2025-08-07",
+        "pricing": {
+          "cached_input_usd_per_million": "0.005",
+          "context_tokens": 400000,
+          "endpoint": "chat/completions",
+          "input_usd_per_million": "0.05",
+          "output_usd_per_million": "0.40",
+          "reasoning_effort": "minimal",
+          "source": "https://developers.openai.com/api/docs/models/gpt-5-nano"
+        },
+        "provider": "openai",
+        "provider_request_id": "req_e9e6c25a66c247b1b81047d116c7bd08",
+        "requested_model": "gpt-5-nano-2025-08-07",
+        "reservation_id": "b800c5318acf486dbaafabb0a5b87763",
+        "reserved_usd": "0.01122665",
+        "run_id": "manual",
+        "stage": "extract",
+        "usage": {
+          "cached_input_tokens": 0,
+          "input_tokens": 7410,
+          "output_tokens": 3168,
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "stage": "query_plan",
+      "endpoint": "chat/completions",
+      "model": "gpt-5-nano-2025-08-07",
+      "request_sha256": "aeaa7c422c9d27d80fa3bbc945e888272a7920a5cdc2cd92cf93720fb1e50a3f",
+      "input_upper_bound_tokens": 9437,
+      "output_upper_bound_tokens": 4000,
+      "reserve_upper_bound_usd": "0.00207185",
+      "status": "complete",
+      "metadata": {
+        "provider": "openai",
+        "endpoint": "chat/completions",
+        "requested_model": "gpt-5-nano-2025-08-07",
+        "observed_model": "gpt-5-nano-2025-08-07",
+        "provider_request_id": "req_6a88a04c3aa44f3da7b2026e68a12219",
+        "reservation_id": "8b7e7766f9ff4f0e9c17a8d4bc03c497",
+        "run_id": "manual",
+        "stage": "query_plan",
+        "config_hash": "bc9aba5d60a79e3b6c0746ec78f45e2c4b68d6a22abf8669bbb262c3f89e728d",
+        "cache_key": "13b00bbc8cdf5b8227f712f150b3e67d72c1786f1f3f36a09121729e7941b710",
+        "cache_hit": false,
+        "latency_seconds": 2.7060967919996983,
+        "usage": {
+          "input_tokens": 1191,
+          "cached_input_tokens": 0,
+          "output_tokens": 179,
+          "reasoning_tokens": 0
+        },
+        "cost_usd": "0.00013115",
+        "incremental_cost_usd": "0.00013115",
+        "reserved_usd": "0.00207185",
+        "pricing": {
+          "endpoint": "chat/completions",
+          "input_usd_per_million": "0.05",
+          "cached_input_usd_per_million": "0.005",
+          "output_usd_per_million": "0.40",
+          "reasoning_effort": "minimal",
+          "context_tokens": 400000,
+          "source": "https://developers.openai.com/api/docs/models/gpt-5-nano"
+        },
+        "model_config_hash": "473759ff481c3a9a7ad3d5c59fa78eaddd4dc644122bd758876acd9b30ef1afc"
+      }
+    }
+  ],
+  "conservative_request_exposure_usd": "0.00207185",
+  "incremental_accounting": {
+    "requests": 1,
+    "charged_usd": 0.000132,
+    "reserved_usd": 0.002072,
+    "by_stage": {
+      "query_plan": {
+        "requests": 1,
+        "charged_usd": 0.000132,
+        "reserved_usd": 0.002072,
+        "statuses": {
+          "complete": 1
+        }
+      }
+    },
+    "unknown_exposure_requests": 0
+  },
+  "wall_seconds": 4.181331437999688,
+  "score": null,
+  "note": "One-menu smoke/usage pilot; incomplete corpus; no benchmark score"
+}

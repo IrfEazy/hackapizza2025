@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "generic_key_allowlists": [
+    {
+      "paths": [
+        "(?:^|/)\\.cache/hackapizza/llm/[0-9a-f]{64}\\.json$"
+      ],
+      "regexes": [
+        "^(?:key|cache_key)\"[ \\t]*:[ \\t]*\"[0-9a-f]{64}\"$"
+      ]
+    },
+    {
+      "paths": [
+        "(?:^|/)\\.cache/hackapizza/pilot/(?:measurement|extraction)\\.json$",
+        "(?:^|/)artifacts/experiments/pilot\\.json$",
+        "(?:^|/)artifacts/experiments/pilot-initial-failure\\.json$",
+        "(?:^|/)artifacts/experiments/cost-latency\\.json$"
+      ],
+      "regexes": [
+        "^cache_key\"[ \\t]*:[ \\t]*\"[0-9a-f]{64}\"$"
+      ]
+    },
+    {
+      "paths": [
+        "(?:^|/)\\.cache/hackapizza/experiments/[^/]+/measurement\\.json$",
+        "(?:^|/)\\.cache/hackapizza/(?:extraction|retrieval)\\.json$",
+        "(?:^|/)\\.cache/hackapizza/pilot/answer\\.json$",
+        "(?:^|/)artifacts/experiments/pilot-v[0-9]+-failure\\.json$"
+      ],
+      "regexes": [
+        "^cache_key\"[ \\t]*:[ \\t]*\"[0-9a-f]{64}\"$"
+      ]
+    },
+    {
+      "paths": [
+        "(?:^|/)\\.cache/hackapizza/experiments/[^/]+/evidence\\.json$",
+        "(?:^|/)artifacts/experiments/attempts\\.jsonl$",
+        "(?:^|/)artifacts/experiments/[A-Za-z0-9_-]+/public(?:\\.replay)?\\.json$",
+        "(?:^|/)artifacts/experiments/history/(?:[^/]+/)*[^/]+\\.jsonl?$"
+      ],
+      "regexes": [
+        "^(?:cache_key|Datapizza\\.pdf|scan_secrets\\.py)\"[ \\t]*:[ \\t]*\"[0-9a-f]{64}\"$"
+      ]
+    },
+    {
+      "paths": [
+        "(?:^|/)artifacts/experiments/frozen\\.json$"
+      ],
+      "regexes": [
+        "^(?:Datapizza\\.pdf|scan_secrets\\.py)\"[ \\t]*:[ \\t]*\"[0-9a-f]{64}\"$"
+      ]
+    }
+  ],
+  "custom_rules": [
+    {
+      "id": "watsonx-project-literal",
+      "description": "Watsonx project UUID in a configuration expression (including notebook JSON)",
+      "regex": "(?i)project_id[\\s\\\\\"']{0,12}[:=][\\s\\\\\"']{0,12}([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})",
+      "secretGroup": 1,
+      "keywords": [
+        "project_id"
+      ]
+    },
+    {
+      "id": "ibm-api-key-literal",
+      "description": "IBM-style key in a named configuration expression (including notebook JSON)",
+      "regex": "(?i)(?:api_key|apikey)[\\s\\\\\"']{0,12}[:=][\\s\\\\\"']{0,12}([a-z0-9_-]{44})(?:[\\s\\\\\"']|$)",
+      "secretGroup": 1,
+      "keywords": [
+        "api_key",
+        "apikey"
+      ]
+    },
+    {
+      "id": "openai-key-literal",
+      "description": "Current-format OpenAI secret key literal (sk-proj-, sk-svcacct-, legacy sk-), including notebook JSON",
+      "regex": "(?:\\b|\\\\[nrt])(sk-[A-Za-z0-9_-]{40,})",
+      "secretGroup": 1,
+      "keywords": [
+        "sk-"
+      ]
+    },
+    {
+      "id": "huggingface-token-literal",
+      "description": "Hugging Face access token literal (hf_ prefix), including notebook JSON",
+      "regex": "(?:\\b|\\\\[nrt])(hf_[A-Za-z0-9]{30,})",
+      "secretGroup": 1,
+      "keywords": [
+        "hf_"
+      ]
+    }
+  ]
+}

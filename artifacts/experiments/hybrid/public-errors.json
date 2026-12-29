@@ -1,0 +1,140 @@
+{
+  "split": "public",
+  "error_rows": 50,
+  "categories": {
+    "empty_prediction_with_reference_matches": 30,
+    "disjoint_nonempty_prediction": 18,
+    "partial_set_overlap": 2
+  },
+  "examples": [
+    {
+      "row_id": 10,
+      "jaccard": 0.0,
+      "category": "disjoint_nonempty_prediction",
+      "question_types": [
+        "technique"
+      ],
+      "question_sha256": "5305d8f86ff56d42f572cb084fa2861f6dfa3ee34697d3676519cf4a2102d04a",
+      "source_references": [
+        {
+          "source": "Menu/Stelle dell Infinito Celestiale.pdf",
+          "source_sha256": "24d0a0dd3113732ddbd031e95bfa8a059b61d5cd78f5cdeaa336d0e678a78f12",
+          "page": 5
+        }
+      ],
+      "annotation": "Recorded source references require manual review of completeness and constraint correctness",
+      "root_cause": "uncertain; retrieval, extraction, rule coverage and planning remain possible"
+    },
+    {
+      "row_id": 12,
+      "jaccard": 0.0,
+      "category": "disjoint_nonempty_prediction",
+      "question_types": [
+        "ingredient"
+      ],
+      "question_sha256": "d9afe8e3fac103cac9cffcccc088771a987728078371c38794ff8177bc0c5e47",
+      "source_references": [
+        {
+          "source": "Menu/L Equilibrio Quantico.pdf",
+          "source_sha256": null,
+          "page": null
+        },
+        {
+          "source": "Menu/Sala del Valhalla.pdf",
+          "source_sha256": "26ac074351d353881c15996e53d0649cd13b20d3494f5932634bd68242ae439d",
+          "page": 6
+        },
+        {
+          "source": "Menu/Anima Cosmica.pdf",
+          "source_sha256": null,
+          "page": null
+        }
+      ],
+      "annotation": "Recorded source references require manual review of completeness and constraint correctness",
+      "root_cause": "uncertain; retrieval, extraction, rule coverage and planning remain possible"
+    },
+    {
+      "row_id": 18,
+      "jaccard": 0.0,
+      "category": "disjoint_nonempty_prediction",
+      "question_types": [
+        "ingredient",
+        "technique",
+        "negation"
+      ],
+      "question_sha256": "34fa8c80fef03a030ddae74212384ed1bb80e97ae7221b631dd7d374fe5ed177",
+      "source_references": [
+        {
+          "source": "Menu/Il Firmamento.pdf",
+          "source_sha256": "ec524c022179e614260350cac5ecee4ed3262de7d4d1bec6afa2f2bb83ad9378",
+          "page": 3
+        },
+        {
+          "source": "Menu/L Essenza Cosmica.pdf",
+          "source_sha256": "4ea7a8b04ca408f22505c4f6b6ccb0baaa1269647bd88439b606c6234a1d0a60",
+          "page": 3
+        }
+      ],
+      "annotation": "Recorded source references require manual review of completeness and constraint correctness",
+      "root_cause": "uncertain; retrieval, extraction, rule coverage and planning remain possible"
+    },
+    {
+      "row_id": 20,
+      "jaccard": 0.0,
+      "category": "disjoint_nonempty_prediction",
+      "question_types": [
+        "ingredient"
+      ],
+      "question_sha256": "948d5d7fb2822ebcdb3ce07868c44234814fd56a06877dff71ac4b9766a80571",
+      "source_references": [
+        {
+          "source": "Menu/Architett o dell Universo.pdf",
+          "source_sha256": null,
+          "page": null
+        },
+        {
+          "source": "Menu/L Essenza del Multiverso su Pandora.pdf",
+          "source_sha256": null,
+          "page": null
+        },
+        {
+          "source": "Menu/Universo Gastronomico di Namecc.pdf",
+          "source_sha256": null,
+          "page": null
+        }
+      ],
+      "annotation": "Recorded source references require manual review of completeness and constraint correctness",
+      "root_cause": "uncertain; retrieval, extraction, rule coverage and planning remain possible"
+    },
+    {
+      "row_id": 22,
+      "jaccard": 0.0,
+      "category": "disjoint_nonempty_prediction",
+      "question_types": [
+        "ingredient",
+        "technique"
+      ],
+      "question_sha256": "86f0b9aaab34db6f2e985b3d26ff8d30ad36782c42c58f8783c52e3c583d2d5a",
+      "source_references": [
+        {
+          "source": "Menu/Ristorante delle Dune Stellari.pdf",
+          "source_sha256": null,
+          "page": null
+        },
+        {
+          "source": "Menu/Ristorante delle Dune Stellari.pdf",
+          "source_sha256": null,
+          "page": null
+        },
+        {
+          "source": "Menu/Cosmica Essenza.pdf",
+          "source_sha256": null,
+          "page": null
+        }
+      ],
+      "annotation": "Recorded source references require manual review of completeness and constraint correctness",
+      "root_cause": "uncertain; retrieval, extraction, rule coverage and planning remain possible"
+    }
+  ],
+  "example_review": "automatic triage; source annotations pending manual review"
+}

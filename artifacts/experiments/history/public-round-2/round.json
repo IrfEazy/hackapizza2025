@@ -1,0 +1,13 @@
+{
+  "format_version": 1,
+  "round": 2,
+  "configurations": [
+    "vector",
+    "hybrid",
+    "structured",
+    "structured_fallback"
+  ],
+  "incomplete": [],
+  "unchanged_not_archived": [],
+  "note": "Superseded Public development round; evidence only, never an input to freeze or Private"
+}

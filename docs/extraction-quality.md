@@ -1,0 +1,79 @@
+# Source-only extraction validation
+
+The lead recorded seed 20250119 and nine dish annotations from three menus before
+any extraction result was inspected. The ignored manual gold records source facts,
+not benchmark answers, and must never enter prompts or tuning inputs.
+
+`scripts/report_results.py` compares all nine selected dishes, including missing
+dishes, with the shared cheap extraction. It reports exact normalized-name field
+and relation precision/recall. Restaurant/chef/planet and chef licence relations
+are counted once per menu, avoiding repeated header credit across three dishes.
+Name normalization follows the repository's punctuation/case policy; it does not
+silently equate semantically similar names or licence aliases.
+
+The sample covers list-format menus with narrative descriptions only. It does
+not validate prose-only dishes, quantitative legal rules, dietary icons or the
+whole corpus. Report the annotator, independent source review, disagreements,
+and adjudication alongside the generated artifact before claiming quality.
+
+Generate the quality artifact before final bundle sealing and record review
+metadata alongside it in an artifact JSON/CSV/Markdown file. The completed bundle
+binds these files by hash. Artifact replay checks their integrity, not the
+correctness of source annotations or extraction relations against absent manual
+gold; independent source review remains a separate recorded procedure.
+
+The package pins sample size (nine dishes, three menus), seed and gold-file hash.
+Native artifact replay recomputes precision/recall from integer TP/FP/FN counts,
+checks missing-dish and sample coverage, and binds the report to the frozen
+extraction hash. These arithmetic checks require no manual-gold file. They cannot
+independently establish whether the reported source relations are correct.
+
+Cached menu validation now salvages facts independently before quality reporting.
+Canonical standalone dish headings, including headings with trailing punctuation
+or edge decoration, partition the source even for dishes omitted by the response;
+when headings are unavailable only unique literal canonical
+identities can be used. Exact quotes, name support and owning dish sections are
+checked before ingredient/technique use. Literal evidence must belong to the
+owning section and sentence; normalized substrings inside other words cannot
+establish ownership. Sentences referring to a different canonical dish and
+negated dietary labels are rejected. Quantity and multiplicity phrases must bind
+directly to their named fact; chef licence holder, licence and grade require one
+explicit direct clause. Metadata requires direct menu role labels or clauses
+bound to the restaurant; a bare restaurant title is accepted only at the opening
+of the source header. Validation checks the full source clause around every exact
+quote occurrence, preserving line breaks within a clause so PDF wrapping cannot
+hide a guest role, negation or hypothetical condition. Selected substrings cannot
+turn guest chefs or guest origins into menu metadata. Ambiguous repeated quote
+contexts remain unknown. An unknown chef also invalidates dependent licences.
+Role bindings match the whole supported source clause, including any prefix or
+suffix. Unexplained trailing qualifiers such as `Chef X, ospite` or
+`Pianeta P, origine dell’ospite` remain unknown even when the selected quote omits
+the qualifier. Minimal direct labels and explicit restaurant-on-planet clauses
+are supported; unfamiliar compound wording requires separate direct role evidence.
+Licence holder clauses must be positive in their containing source context.
+Root/dish extra fields reject that record's structure,
+and nested facts use strict typed validation without repairing null quotes or
+zero counts. These local relationship checks use conservative syntax and a small
+relation vocabulary, not general semantic proof; unfamiliar wording loses recall.
+Ambiguous identities lose their descendants; unsupported optional quantities and
+metadata stay unknown. Licence evidence must explicitly name its chef holder.
+All derived ingredient, technique and licence lists remain incomplete. Neither
+provider completeness flags nor explicit list headings prove that every source
+item was returned; an independent source-list parser would be required to
+establish exhaustive coverage. This also applies to fully retained lists and
+duplicate canonical records. Supported positive facts remain available, while
+missing records cannot establish negative evidence. Sanitized rejection
+records contain source identity, schema locations and fixed reason codes, never
+fact values or response payloads. Evidence locations retain all exact occurrences
+of a quote, including its validated owning section and occurrences spanning pages;
+these are candidate locations, not a unique ownership annotation. Derived
+validation v4 is versioned independently from the unchanged paid native v3 request
+contract. Rules still use strict document validation.
+
+A zero-cost offline replay of the retained one-menu native v3 response retained
+eight dishes, 36 ingredient uses and 14 technique uses, with 40 rejection
+diagnostics, including duplicate canonical records. Two replay outputs were
+identical; the raw response cache and ledger were unchanged. These are acceptance
+counts, not precision/recall or a
+benchmark score. No labels or manual gold were read for this validation. A full
+one-menu/query pilot and generated source-quality reports remain separate checks.

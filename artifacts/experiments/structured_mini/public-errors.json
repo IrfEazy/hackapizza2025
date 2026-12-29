@@ -1,0 +1,146 @@
+{
+  "split": "public",
+  "error_rows": 20,
+  "categories": {
+    "partial": 12,
+    "invalid_plan": 6,
+    "unsupported": 2
+  },
+  "examples": [
+    {
+      "row_id": 26,
+      "jaccard": 0.0,
+      "category": "partial",
+      "question_types": [
+        "technique"
+      ],
+      "question_sha256": "92575117a450476495d88d840dbc2e2ec7bd10c83ca6dbbebffc993b9a89a209",
+      "source_references": [
+        {
+          "source": "Menu/Sala del Valhalla.pdf",
+          "source_sha256": "26ac074351d353881c15996e53d0649cd13b20d3494f5932634bd68242ae439d"
+        },
+        {
+          "source": "Menu/Le Dimensioni del Gusto.pdf",
+          "source_sha256": "32d4fd1526ddb026ce2c51d59a8da31b90863292af9d853b465ac95f1c48aa2e"
+        },
+        {
+          "source": "Menu/L Equilibrio Quantico.pdf",
+          "source_sha256": "f3918e705c278a35c0c9e74e3926c4522ea377057c787fc3fb96a654330eb32b"
+        }
+      ],
+      "annotation": "Recorded source references require manual review of completeness and constraint correctness",
+      "root_cause": "uncertain; retrieval, extraction, rule coverage and planning remain possible"
+    },
+    {
+      "row_id": 44,
+      "jaccard": 0.0,
+      "category": "partial",
+      "question_types": [
+        "technique",
+        "negation"
+      ],
+      "question_sha256": "285492a840714088c4cab8470e2f7f4fe9488ed132f837d776cc8b53d5f93e63",
+      "source_references": [
+        {
+          "source": "Menu/Sala del Valhalla.pdf",
+          "source_sha256": "26ac074351d353881c15996e53d0649cd13b20d3494f5932634bd68242ae439d"
+        },
+        {
+          "source": "Menu/Le Dimensioni del Gusto.pdf",
+          "source_sha256": "32d4fd1526ddb026ce2c51d59a8da31b90863292af9d853b465ac95f1c48aa2e"
+        },
+        {
+          "source": "Menu/L Equilibrio Quantico.pdf",
+          "source_sha256": "f3918e705c278a35c0c9e74e3926c4522ea377057c787fc3fb96a654330eb32b"
+        }
+      ],
+      "annotation": "Recorded source references require manual review of completeness and constraint correctness",
+      "root_cause": "uncertain; retrieval, extraction, rule coverage and planning remain possible"
+    },
+    {
+      "row_id": 52,
+      "jaccard": 0.0,
+      "category": "partial",
+      "question_types": [
+        "technique",
+        "planet_distance",
+        "multi_hop"
+      ],
+      "question_sha256": "5ccbefb7a98fc8daab92c611431fb8028e8d35b82dd68e2390c1512ab3f97edc",
+      "source_references": [
+        {
+          "source": "Menu/Sala del Valhalla.pdf",
+          "source_sha256": "26ac074351d353881c15996e53d0649cd13b20d3494f5932634bd68242ae439d"
+        },
+        {
+          "source": "Menu/Le Dimensioni del Gusto.pdf",
+          "source_sha256": "32d4fd1526ddb026ce2c51d59a8da31b90863292af9d853b465ac95f1c48aa2e"
+        },
+        {
+          "source": "Menu/L Equilibrio Quantico.pdf",
+          "source_sha256": "f3918e705c278a35c0c9e74e3926c4522ea377057c787fc3fb96a654330eb32b"
+        }
+      ],
+      "annotation": "Recorded source references require manual review of completeness and constraint correctness",
+      "root_cause": "uncertain; retrieval, extraction, rule coverage and planning remain possible"
+    },
+    {
+      "row_id": 58,
+      "jaccard": 0.0,
+      "category": "partial",
+      "question_types": [
+        "ingredient",
+        "licence_legal",
+        "multi_hop"
+      ],
+      "question_sha256": "ba6cbfad361a9eb0b8f93130968f4ffc0b112af5f57d86dd32ffe17204d74cf6",
+      "source_references": [
+        {
+          "source": "Menu/Sala del Valhalla.pdf",
+          "source_sha256": "26ac074351d353881c15996e53d0649cd13b20d3494f5932634bd68242ae439d"
+        },
+        {
+          "source": "Menu/Le Dimensioni del Gusto.pdf",
+          "source_sha256": "32d4fd1526ddb026ce2c51d59a8da31b90863292af9d853b465ac95f1c48aa2e"
+        },
+        {
+          "source": "Menu/L Equilibrio Quantico.pdf",
+          "source_sha256": "f3918e705c278a35c0c9e74e3926c4522ea377057c787fc3fb96a654330eb32b"
+        }
+      ],
+      "annotation": "Recorded source references require manual review of completeness and constraint correctness",
+      "root_cause": "uncertain; retrieval, extraction, rule coverage and planning remain possible"
+    },
+    {
+      "row_id": 86,
+      "jaccard": 0.0,
+      "category": "partial",
+      "question_types": [
+        "ingredient",
+        "technique",
+        "negation",
+        "licence_legal",
+        "multi_hop"
+      ],
+      "question_sha256": "48e4b21e294e9c9c23f262455814410df4ba6c7d32bb97f64e501112f00e896f",
+      "source_references": [
+        {
+          "source": "Menu/Sala del Valhalla.pdf",
+          "source_sha256": "26ac074351d353881c15996e53d0649cd13b20d3494f5932634bd68242ae439d"
+        },
+        {
+          "source": "Menu/Le Dimensioni del Gusto.pdf",
+          "source_sha256": "32d4fd1526ddb026ce2c51d59a8da31b90863292af9d853b465ac95f1c48aa2e"
+        },
+        {
+          "source": "Menu/L Equilibrio Quantico.pdf",
+          "source_sha256": "f3918e705c278a35c0c9e74e3926c4522ea377057c787fc3fb96a654330eb32b"
+        }
+      ],
+      "annotation": "Recorded source references require manual review of completeness and constraint correctness",
+      "root_cause": "uncertain; retrieval, extraction, rule coverage and planning remain possible"
+    }
+  ],
+  "example_review": "automatic triage; source annotations pending manual review"
+}

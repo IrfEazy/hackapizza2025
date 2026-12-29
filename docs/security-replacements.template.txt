@@ -1,0 +1,10 @@
+# NONEXECUTABLE TEMPLATE: privately copy outside every Git work tree, chmod 600.
+# Replace every PASTE placeholder manually with each distinct REVOKED value.
+# Duplicate lines for additional distinct values and JSON-escaped forms.
+# No live/revoked values belong in this tracked template.
+literal:<PASTE_REVOKED_IBM_KEY>==>REMOVED_IBM_KEY
+literal:<PASTE_REVOKED_IBM_PROJECT_ID>==>REMOVED_IBM_PROJECT_ID
+literal:<PASTE_REVOKED_OPENAI_KEY>==>REMOVED_OPENAI_KEY
+literal:<PASTE_REVOKED_HF_TOKEN>==>REMOVED_HF_TOKEN
+literal:<PASTE_REVOKED_GOOGLE_KEY>==>REMOVED_GOOGLE_KEY
+literal:<PASTE_REVOKED_LLAMA_KEY_IF_EXPOSED>==>REMOVED_LLAMA_KEY

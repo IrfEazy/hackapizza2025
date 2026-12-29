@@ -1,0 +1,977 @@
+{
+  "format_version": 1,
+  "configuration_id": "466fee7e0f8ab68934fc64d8332d831d40c8c87233d782b2edcf32d8cd6ccc3a",
+  "configuration": {
+    "name": "structured_fallback",
+    "protocol": "public-development-v1",
+    "configuration": {
+      "name": "structured_fallback",
+      "variant": "structured_fallback"
+    },
+    "package_hash": "276c731030f1393ba42af2c41560b13bb01a86847839dacd194e8af25122e11d",
+    "execution_fingerprint": {
+      "format_version": 1,
+      "name": "structured_fallback",
+      "configuration": {
+        "name": "structured_fallback",
+        "variant": "structured_fallback"
+      },
+      "pipeline": {
+        "format_version": 1,
+        "chat_model": "gpt-5-nano-2025-08-07",
+        "models_config": "config/models.json",
+        "cache_dir": ".cache/hackapizza/llm",
+        "ingested": ".cache/hackapizza/ingested.json",
+        "extraction": ".cache/hackapizza/extraction.json",
+        "store": ".cache/hackapizza/store.sqlite",
+        "index": ".cache/hackapizza/retrieval.json",
+        "mapping": "data/Misc/dish_mapping.json",
+        "top_k": 24,
+        "rrf_k": 60,
+        "unknown_policy": "true_only",
+        "resolution": {
+          "threshold": 0.88,
+          "margin": 0.05,
+          "catalogue_max_bytes": 60000,
+          "catalogue_max_terms": 60
+        },
+        "variants": [
+          "vector",
+          "hybrid",
+          "structured",
+          "structured_fallback"
+        ]
+      },
+      "package_hash": "276c731030f1393ba42af2c41560b13bb01a86847839dacd194e8af25122e11d",
+      "files": {
+        "artifacts/audit/question-labels.csv": "b38498d035b04eadf39decc1487c27879c061c3b2b8b5bd0e81fea3f7fdd1ec1",
+        "config/audit-policy.json": "0bc4b11953bd33b77a026172655e16e487e1deb1ab3295a00444647b7f97c17f",
+        "config/experiments.json": "e5ea0c400fa8856eda900a8254c2e12e3fbcc1b2650b3c56d538fed753660791",
+        "config/models.json": "a08fc0dbdbe4cf17a894758aeed154efdab6acfd2b5972d6118e10a2c8168ef4",
+        "config/repair-policy.json": "e3434ce810e1e4c86f3f7f3f74a2a5007e666f0c3372a3fbf196914b228e2a1f",
+        "config/runs/package.json": "420ca3f69e90e2b24dcf2d5b5f5052c44e5b875eb3eb588246706ac489a473cc",
+        "config/security-policy.json": "1f669c9dfb226740f0626bd5d738daee00a3f7b80259d8d07f60114dbc5b8fdc",
+        "data/Misc/Distanze.csv": "7009d8eb7d1aad7e12803cc1068e0f45ad83f220c2fd5e5efcbf61e3b9765de4",
+        "data/Misc/dish_mapping.json": "98542442affaeab2a8c41f4816ec50927c9ad7e625ff15ea241f1771a72e26cc",
+        "data/domande.csv": "09c0f82be025f21bc12d7d27a50ccbd5c655fcec642d8cdf9156b1a8e9341ee2",
+        "pyproject.toml": "0947f36d6e89ad0cbe8d2413aab56bf4ac9707f33450eb21035f47e06b30ee2d",
+        "scripts/audit.py": "e4da824446e666dde1070e86a48765e8e6c6eb6b5a3eb0d417b9e5469daff940",
+        "scripts/check_history_replacements.py": "c62abcdf4bb558fafcacf80c88b5ba11cbcb13e03bf5dd9d67f8004c307b219e",
+        "scripts/check_project.py": "080da010779acc0b04cea51bf15cc0c15afbfe1acf2af7165d8b5277c99ec1ce",
+        "scripts/check_security.py": "bb7b1d45b8a5e1c660b689ce1f4a85a19951b8c80aad65ec3c19242ff017639f",
+        "scripts/replay.py": "f8dd7d3ff7218cd6789bd353978e0de1b9f288afb230b6ed4071751acf410137",
+        "scripts/report_results.py": "93f707953964bd90861355b798c7b6c9b525121ea47bf934d9dff4509143869e",
+        "scripts/run_experiments.py": "5bde69b21bdf454b901bb94c8773329bbbbd399a43c0f55bc080504d7e52cbc4",
+        "scripts/scan_secrets.py": "e159830a8254ec0ce923dcfb534a8caaa3bba9d02236de9e0eba21322615d525",
+        "src/hackapizza/__init__.py": "613be6f2eeb9777e94e8c38dc2b343df3299d923ba5c045c72f757b4fa98f2ba",
+        "src/hackapizza/__main__.py": "e1534662dded7ece3bce138d8c59b537f2384036a4d0ecfcc7aef3f0ed55584a",
+        "src/hackapizza/budget.py": "24b35cafc56c35ab975abf2621f4c7b112a959a86325112e462cd3a2cd859897",
+        "src/hackapizza/cache.py": "aecac3023c3a899d7e00561f30c39eceed76aa388be58e0d9488e362ae13cac9",
+        "src/hackapizza/cli.py": "57736739d670cdb7c80a35a2a8bf224e5c2a6555fa6f729d4903d3958cabae91",
+        "src/hackapizza/entities.py": "855b0a7e3b5a6037b4ea68318f20c66f351bad5aae58a827505b2f32108f9daf",
+        "src/hackapizza/eval/__init__.py": "bdf42fca5573737a46e2eb32b64a0120c21c179add5fd608b1b0116474cbc50e",
+        "src/hackapizza/eval/history.py": "439fb0cee947da3c1856284f34c8a4a21c0e1b83451d49e87df8c5001656b2a2",
+        "src/hackapizza/eval/replay.py": "4e9a2345d5e13ba0cfb60be0ba25bc17ed47516ea2c1ce9f9896403f38376123",
+        "src/hackapizza/eval/scorer.py": "b851aa69672ddbfea561e956d6609a69b0a8f3100c3e8135ca241de1bea991a4",
+        "src/hackapizza/extract/__init__.py": "dfb3f1820af17b8702a23179c079869e80a7d6179ef07b1036e748585b8b34f5",
+        "src/hackapizza/extract/metadata.py": "6706580dd3e247c14ffeed1d15fdb373785afb64c213273550aad8d41eeb9e03",
+        "src/hackapizza/extract/pipeline.py": "5cb4928999092999176c6a56db3f1161b533d2fb8c7268f66df3609625aa3ccf",
+        "src/hackapizza/extract/rules.py": "183c247e796e0c511b6982af075af300adcff578cf951fee385a300f8aae22ad",
+        "src/hackapizza/extract/schema.py": "20375602b958e862d45a1c4c9b437bfb932b1519e561b87f54e8962e2f085cba",
+        "src/hackapizza/extract/sections.py": "774e59789a709c9ce70cb528809c88fcb9d7a865573db1ee6ada1549fcc1433e",
+        "src/hackapizza/ingest/__init__.py": "b0830f96daacbdce1787f9dc4c7d775bcfd2b53a44c15697ccf68deb7af466bd",
+        "src/hackapizza/ingest/sources.py": "cab22029fad042b13a9f079455430678fcba4f1da424624d3bc9739940349da3",
+        "src/hackapizza/llm.py": "591ec71f5030ae6576b7b5a133573ce35c51971b2898228c5171896fcfba54a8",
+        "src/hackapizza/qa/__init__.py": "764311c0adb8284030fda13d26e777c1cb92b6f0c1a1d22eb7bc962af34b227c",
+        "src/hackapizza/qa/evidence.py": "0907948fe32853563feb7ff47dd28199f97cb7c9fc49d8c43877b072fc6a35c0",
+        "src/hackapizza/qa/pipeline.py": "63e67d155f92a9225c6c717ae016ad1f123896a1c71da18b72772227410d7f63",
+        "src/hackapizza/qa/plan.py": "64db03dc57b4a5fc46ecb15690680b4b4e6fa5e3a27021cc0ef32f560e3006b4",
+        "src/hackapizza/qa/repair.py": "92d3c74e1de02253d3ecb8bdc777c473c09190724000cd7cccf46e0c6049a3fc",
+        "src/hackapizza/qa/resolve.py": "ae2b5c9b9df30910e90ca0a5ee643a57841ca4a10b443c6fd30ecaa8872afba7",
+        "src/hackapizza/qa/retrieval.py": "70f7ebcca5781e46bea641365b13479c3609fc6bfe88445af07534a2a09f29e1",
+        "src/hackapizza/store/__init__.py": "ea6f119d5fce513578f12b0e11d80b9b25ca4e7744eab52e0e5655065092b061",
+        "src/hackapizza/store/sqlite.py": "61b7a8bb88f163280221c4ff67c3643667857b0020b08fe2e56f37bc6a6007bf",
+        "uv.lock": "5b84a5a9392ccf52c22c95e660a8b94c093b6c247e0064d48977fead555da934"
+      },
+      "assets": {
+        "ingested": "e7e4100622dfe24121d22dc210148fabe30f44e9b21f12662d4a6f140578debc",
+        "extraction": "7acd657345878cdb6293cc5a7f17816360f8dc2bc14179c855e00db5c98b08e8",
+        "store": "599fcd0908ba91f70ee57577086bdfaaadb13ed6072f9eb7fa5f5dc51c3ec688",
+        "index": "063884dc293f2e87e10bb9c87d2ce9bcd6e3e2c9a354d3fe27c77f663f838c64"
+      },
+      "sources": {
+        "Blogpost/blog_etere_del_gusto.html": "5d851ef7cb2fbdce77eb67d53f5fc4389523492cf2a94ea67349e2cf5a1e3702",
+        "Blogpost/blog_sapore_del_dune.html": "ffcaa2be24766014b5e313d8cece111e121c5230dea9c81dc15592ca6e893db9",
+        "Codice Galattico/Codice Galattico.docx": "ae561269a16acbdcc6a15becbce0de6d5ba68a8d46992ca3265f857b61c50074",
+        "Codice Galattico/Codice Galattico.pdf": "a0822fc3427467b199c3c7254d24e421da6865d206754a863414426b14352c24",
+        "Menu/Anima Cosmica.pdf": "0132d64d3829c78addbf5678b12bcf881ca3c479eb884a21e7626231d49c08dc",
+        "Menu/Armonia Universale.pdf": "bff9bcef7eb44d62757a0e345047d1795d069ee03705aaf1ef0b347d02e10dac",
+        "Menu/Cosmica Essenza.pdf": "642c805bce5b8c08feee46addb9dfdd3ecb5828a85425f086cc0a3636cfa0220",
+        "Menu/Datapizza.pdf": "e9ea3b8418ec39ddb248610662d007b3480f895d5d15f4ca6ccad33a7972b038",
+        "Menu/Eco di Pandora.pdf": "db9cf6b10ec9f972d7a0df0be8c92ecdf2df75fa68f7f40950d58faa3c42b271",
+        "Menu/Eredita Galattica.pdf": "694b1efb9a5231eee12b8a1635f3089ad649249eb7ea2e99c3825851cf2ce61b",
+        "Menu/Essenza dell Infinito.pdf": "1caa804610eeebf05955614dd3d4e5f51c858ee0cc4da78eefb3f968c9d90a33",
+        "Menu/Il Firmamento.pdf": "ec524c022179e614260350cac5ecee4ed3262de7d4d1bec6afa2f2bb83ad9378",
+        "Menu/L Architetto dell Universo.pdf": "51320f0be7f74d580540b686118d1397538bd269ed5ba5c422e2e504158f1279",
+        "Menu/L Eco dei Sapori.pdf": "cdbf8953fc69343a511529bc739062214ef91799cb0b7275ef80f38c0b714ce5",
+        "Menu/L Equilibrio Quantico.pdf": "f3918e705c278a35c0c9e74e3926c4522ea377057c787fc3fb96a654330eb32b",
+        "Menu/L Essenza Cosmica.pdf": "4ea7a8b04ca408f22505c4f6b6ccb0baaa1269647bd88439b606c6234a1d0a60",
+        "Menu/L Essenza del Multiverso su Pandora.pdf": "b61b8f7ff4bf1ee4fbe627fb9ede2ecaf4f0ec207f2a6bb6fd05a2fc624887a7",
+        "Menu/L Essenza delle Dune.pdf": "2b39a46f8be839342161840ef061b2692fba5eecc707fccd8d6399850805675c",
+        "Menu/L Essenza di Asgard.pdf": "e9c093bca50d3fe57a6e8e5c5e82dddeeb32b3909056f06c4031fe6743906550",
+        "Menu/L Etere del Gusto.pdf": "0e6ade18d6219f3e7755f728314e5fef59216728796a9b621fa19d94088e9371",
+        "Menu/L Oasi delle Dune Stellari.pdf": "fc145e5e3a0b86ff6e0a2d98cfeb7aed3bc01c10615e180e23211e67be636f69",
+        "Menu/L Universo in Cucina.pdf": "18aaeb7d0ae10b1a8ce4307a3f007d518c7df55b87f2be3b2e9cef665cff7c85",
+        "Menu/L infinito in un Boccone.pdf": "ee2e373b2999ac513cb543d55eb34ff3b339815aa115bb4ad441f8f1e92a6669",
+        "Menu/Le Dimensioni del Gusto.pdf": "32d4fd1526ddb026ce2c51d59a8da31b90863292af9d853b465ac95f1c48aa2e",
+        "Menu/Le Stelle Danzanti.pdf": "cbb4794c8967842e7ad08e8d447ca1de44587df30b53ede81728ca8c1bd09c5d",
+        "Menu/Le Stelle che Ballano.pdf": "ab019667e15772baa20151aca72821b9917194a15d0931b33fe87943c5387f52",
+        "Menu/Ristorante Quantico.pdf": "c1058ea08ef1b20116289410d69593861af142fe3347f549a4e93c97296e8d83",
+        "Menu/Ristorante delle Dune Stellari.pdf": "59d48f6f484812be3bab48c12498386330200ce6c55cca5a9441b3f474917645",
+        "Menu/Sala del Valhalla.pdf": "26ac074351d353881c15996e53d0649cd13b20d3494f5932634bd68242ae439d",
+        "Menu/Sapore del Dune.pdf": "251a4dc9428e952f83229f3e499e558a35bf1425bb664c93e474369509ca9e18",
+        "Menu/Stelle Astrofisiche.pdf": "6c8457c5ce8543dd405993aaff4a787ed75a6e392a0b52cf8d29f7f2a218e05b",
+        "Menu/Stelle dell Infinito Celestiale.pdf": "24d0a0dd3113732ddbd031e95bfa8a059b61d5cd78f5cdeaa336d0e678a78f12",
+        "Menu/Tutti a TARSvola.pdf": "b3876c89df8830e35d68c78d0cc0dce471e9c53242efb7835a84ccebbbf98452",
+        "Menu/Universo Gastronomico di Namecc.pdf": "96015a4cfba644140697ea4640e9cb98c3d3b7b63151ee20d48a6c39a7b08b6a",
+        "Misc/Manuale di Cucina.pdf": "34a02ffaad0985a91ae7060e3c770fc118a3b1ca7e95f3abd75e80b67b9903e7"
+      },
+      "question_mask": {
+        "1": "private",
+        "2": "public",
+        "3": "private",
+        "4": "public",
+        "5": "private",
+        "6": "public",
+        "7": "private",
+        "8": "public",
+        "9": "private",
+        "10": "public",
+        "11": "private",
+        "12": "public",
+        "13": "private",
+        "14": "public",
+        "15": "private",
+        "16": "public",
+        "17": "private",
+        "18": "public",
+        "19": "private",
+        "20": "public",
+        "21": "private",
+        "22": "public",
+        "23": "private",
+        "24": "public",
+        "25": "private",
+        "26": "public",
+        "27": "private",
+        "28": "public",
+        "29": "private",
+        "30": "public",
+        "31": "private",
+        "32": "public",
+        "33": "private",
+        "34": "public",
+        "35": "private",
+        "36": "public",
+        "37": "private",
+        "38": "public",
+        "39": "private",
+        "40": "public",
+        "41": "private",
+        "42": "public",
+        "43": "private",
+        "44": "public",
+        "45": "private",
+        "46": "public",
+        "47": "private",
+        "48": "public",
+        "49": "private",
+        "50": "public",
+        "51": "private",
+        "52": "public",
+        "53": "private",
+        "54": "public",
+        "55": "private",
+        "56": "public",
+        "57": "private",
+        "58": "public",
+        "59": "private",
+        "60": "public",
+        "61": "private",
+        "62": "public",
+        "63": "private",
+        "64": "public",
+        "65": "private",
+        "66": "public",
+        "67": "private",
+        "68": "public",
+        "69": "private",
+        "70": "public",
+        "71": "private",
+        "72": "public",
+        "73": "private",
+        "74": "public",
+        "75": "private",
+        "76": "public",
+        "77": "private",
+        "78": "public",
+        "79": "private",
+        "80": "public",
+        "81": "private",
+        "82": "public",
+        "83": "private",
+        "84": "public",
+        "85": "private",
+        "86": "public",
+        "87": "private",
+        "88": "public",
+        "89": "private",
+        "90": "public",
+        "91": "private",
+        "92": "public",
+        "93": "private",
+        "94": "public",
+        "95": "private",
+        "96": "public",
+        "97": "private",
+        "98": "public",
+        "99": "private",
+        "100": "public"
+      },
+      "models": {
+        "format_version": 1,
+        "provider": "openai",
+        "verified_at": "2026-10-11",
+        "discovery": {
+          "source": "https://api.openai.com/v1/models",
+          "date": "2026-10-11",
+          "response_sha256": "ae1836249c5231492217fd332dcb243f43350a0171c2a2eaa93300d9510ef9c5",
+          "verified_ids": [
+            "gpt-5-nano-2025-08-07",
+            "gpt-5-mini-2025-08-07",
+            "text-embedding-3-small"
+          ],
+          "method": "Read-only model discovery by lead; no paid inference; other model IDs not retained"
+        },
+        "default_chat_model": "gpt-5-nano-2025-08-07",
+        "ablation_chat_model": "gpt-5-mini-2025-08-07",
+        "embedding_model": "text-embedding-3-small",
+        "budget": {
+          "project_cap_usd": "5.00",
+          "human_cap_eur": "10.00",
+          "eur_per_usd_reserve": "1.5",
+          "policy": "USD ceiling times reserve conversion is EUR7.50; buffer covers FX/tax, estimated accounting rather than invoice",
+          "fx_reference_usd_per_eur": "1.1206",
+          "fx_reference_date": "2026-10-09",
+          "fx_source": "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-usd.en.html"
+        },
+        "limits": {
+          "prompt_protocol_tokens": 4096,
+          "max_request_bytes": 300000,
+          "max_completion_tokens": 24000,
+          "timeout_seconds": 90,
+          "max_response_bytes": 20000000
+        },
+        "models": {
+          "gpt-5-nano-2025-08-07": {
+            "endpoint": "chat/completions",
+            "input_usd_per_million": "0.05",
+            "cached_input_usd_per_million": "0.005",
+            "output_usd_per_million": "0.40",
+            "reasoning_effort": "minimal",
+            "context_tokens": 400000,
+            "source": "https://developers.openai.com/api/docs/models/gpt-5-nano"
+          },
+          "gpt-5-mini-2025-08-07": {
+            "endpoint": "chat/completions",
+            "input_usd_per_million": "0.25",
+            "cached_input_usd_per_million": "0.025",
+            "output_usd_per_million": "2.00",
+            "reasoning_effort": "minimal",
+            "context_tokens": 400000,
+            "source": "https://developers.openai.com/api/docs/models/gpt-5-mini"
+          },
+          "text-embedding-3-small": {
+            "endpoint": "embeddings",
+            "input_usd_per_million": "0.02",
+            "cached_input_usd_per_million": "0.02",
+            "output_usd_per_million": "0",
+            "context_tokens": 8192,
+            "source": "https://developers.openai.com/api/docs/models/text-embedding-3-small",
+            "snapshot_limit": "No dated snapshot exposed; exact served ID and returned model recorded"
+          }
+        }
+      },
+      "retry_limit": 0,
+      "scorer": "mean set Jaccard; both empty=1; complete split; unknown IDs rejected",
+      "cache_policy": "offline miss fails before key/network; verified content hashes"
+    }
+  },
+  "split": "public",
+  "rows": [
+    {
+      "row_id": 2,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 1,
+      "intersection_count": 0,
+      "union_count": 1,
+      "question_types": [
+        "ingredient"
+      ]
+    },
+    {
+      "row_id": 4,
+      "jaccard": 1.0,
+      "predicted_count": 1,
+      "expected_count": 1,
+      "intersection_count": 1,
+      "union_count": 1,
+      "question_types": [
+        "ingredient"
+      ]
+    },
+    {
+      "row_id": 6,
+      "jaccard": 1.0,
+      "predicted_count": 1,
+      "expected_count": 1,
+      "intersection_count": 1,
+      "union_count": 1,
+      "question_types": [
+        "ingredient"
+      ]
+    },
+    {
+      "row_id": 8,
+      "jaccard": 1.0,
+      "predicted_count": 6,
+      "expected_count": 6,
+      "intersection_count": 6,
+      "union_count": 6,
+      "question_types": [
+        "technique"
+      ]
+    },
+    {
+      "row_id": 10,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 3,
+      "intersection_count": 0,
+      "union_count": 3,
+      "question_types": [
+        "technique"
+      ]
+    },
+    {
+      "row_id": 12,
+      "jaccard": 0.0,
+      "predicted_count": 5,
+      "expected_count": 2,
+      "intersection_count": 0,
+      "union_count": 7,
+      "question_types": [
+        "ingredient"
+      ]
+    },
+    {
+      "row_id": 14,
+      "jaccard": 1.0,
+      "predicted_count": 3,
+      "expected_count": 3,
+      "intersection_count": 3,
+      "union_count": 3,
+      "question_types": [
+        "ingredient",
+        "technique"
+      ]
+    },
+    {
+      "row_id": 16,
+      "jaccard": 0.8333333333333334,
+      "predicted_count": 12,
+      "expected_count": 10,
+      "intersection_count": 10,
+      "union_count": 12,
+      "question_types": [
+        "technique",
+        "negation"
+      ]
+    },
+    {
+      "row_id": 18,
+      "jaccard": 0.6666666666666666,
+      "predicted_count": 6,
+      "expected_count": 4,
+      "intersection_count": 4,
+      "union_count": 6,
+      "question_types": [
+        "ingredient",
+        "technique",
+        "negation"
+      ]
+    },
+    {
+      "row_id": 20,
+      "jaccard": 1.0,
+      "predicted_count": 2,
+      "expected_count": 2,
+      "intersection_count": 2,
+      "union_count": 2,
+      "question_types": [
+        "ingredient"
+      ]
+    },
+    {
+      "row_id": 22,
+      "jaccard": 0.0,
+      "predicted_count": 3,
+      "expected_count": 1,
+      "intersection_count": 0,
+      "union_count": 4,
+      "question_types": [
+        "ingredient",
+        "technique"
+      ]
+    },
+    {
+      "row_id": 24,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 1,
+      "intersection_count": 0,
+      "union_count": 1,
+      "question_types": [
+        "ingredient",
+        "technique"
+      ]
+    },
+    {
+      "row_id": 26,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 2,
+      "intersection_count": 0,
+      "union_count": 2,
+      "question_types": [
+        "technique"
+      ]
+    },
+    {
+      "row_id": 28,
+      "jaccard": 1.0,
+      "predicted_count": 7,
+      "expected_count": 7,
+      "intersection_count": 7,
+      "union_count": 7,
+      "question_types": [
+        "ingredient",
+        "negation"
+      ]
+    },
+    {
+      "row_id": 30,
+      "jaccard": 1.0,
+      "predicted_count": 6,
+      "expected_count": 6,
+      "intersection_count": 6,
+      "union_count": 6,
+      "question_types": [
+        "ingredient",
+        "technique",
+        "negation"
+      ]
+    },
+    {
+      "row_id": 32,
+      "jaccard": 1.0,
+      "predicted_count": 5,
+      "expected_count": 5,
+      "intersection_count": 5,
+      "union_count": 5,
+      "question_types": [
+        "ingredient",
+        "technique",
+        "negation"
+      ]
+    },
+    {
+      "row_id": 34,
+      "jaccard": 1.0,
+      "predicted_count": 1,
+      "expected_count": 1,
+      "intersection_count": 1,
+      "union_count": 1,
+      "question_types": [
+        "ingredient",
+        "technique",
+        "negation"
+      ]
+    },
+    {
+      "row_id": 36,
+      "jaccard": 1.0,
+      "predicted_count": 3,
+      "expected_count": 3,
+      "intersection_count": 3,
+      "union_count": 3,
+      "question_types": [
+        "ingredient",
+        "technique",
+        "negation"
+      ]
+    },
+    {
+      "row_id": 38,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 2,
+      "intersection_count": 0,
+      "union_count": 2,
+      "question_types": [
+        "technique",
+        "negation"
+      ]
+    },
+    {
+      "row_id": 40,
+      "jaccard": 0.0,
+      "predicted_count": 2,
+      "expected_count": 7,
+      "intersection_count": 0,
+      "union_count": 9,
+      "question_types": [
+        "ingredient",
+        "technique",
+        "negation"
+      ]
+    },
+    {
+      "row_id": 42,
+      "jaccard": 0.6666666666666666,
+      "predicted_count": 3,
+      "expected_count": 2,
+      "intersection_count": 2,
+      "union_count": 3,
+      "question_types": [
+        "ingredient",
+        "technique",
+        "negation"
+      ]
+    },
+    {
+      "row_id": 44,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 6,
+      "intersection_count": 0,
+      "union_count": 6,
+      "question_types": [
+        "technique",
+        "negation"
+      ]
+    },
+    {
+      "row_id": 46,
+      "jaccard": 0.0,
+      "predicted_count": 2,
+      "expected_count": 1,
+      "intersection_count": 0,
+      "union_count": 3,
+      "question_types": [
+        "ingredient"
+      ]
+    },
+    {
+      "row_id": 48,
+      "jaccard": 0.25,
+      "predicted_count": 4,
+      "expected_count": 1,
+      "intersection_count": 1,
+      "union_count": 4,
+      "question_types": [
+        "ingredient",
+        "technique"
+      ]
+    },
+    {
+      "row_id": 50,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 5,
+      "intersection_count": 0,
+      "union_count": 5,
+      "question_types": [
+        "ingredient",
+        "planet_distance",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 52,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 1,
+      "intersection_count": 0,
+      "union_count": 1,
+      "question_types": [
+        "technique",
+        "planet_distance",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 54,
+      "jaccard": 0.0,
+      "predicted_count": 3,
+      "expected_count": 2,
+      "intersection_count": 0,
+      "union_count": 5,
+      "question_types": [
+        "technique",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 56,
+      "jaccard": 0.043478260869565216,
+      "predicted_count": 46,
+      "expected_count": 2,
+      "intersection_count": 2,
+      "union_count": 46,
+      "question_types": [
+        "ingredient",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 58,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 2,
+      "intersection_count": 0,
+      "union_count": 2,
+      "question_types": [
+        "ingredient",
+        "licence_legal",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 60,
+      "jaccard": 0.0,
+      "predicted_count": 4,
+      "expected_count": 1,
+      "intersection_count": 0,
+      "union_count": 5,
+      "question_types": [
+        "technique",
+        "licence_legal",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 62,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 2,
+      "intersection_count": 0,
+      "union_count": 2,
+      "question_types": [
+        "ingredient",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 64,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 2,
+      "intersection_count": 0,
+      "union_count": 2,
+      "question_types": [
+        "ingredient",
+        "technique",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 66,
+      "jaccard": 0.14285714285714285,
+      "predicted_count": 10,
+      "expected_count": 6,
+      "intersection_count": 2,
+      "union_count": 14,
+      "question_types": [
+        "ingredient",
+        "planet_distance",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 68,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 3,
+      "intersection_count": 0,
+      "union_count": 3,
+      "question_types": [
+        "technique",
+        "planet_distance",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 70,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 6,
+      "intersection_count": 0,
+      "union_count": 6,
+      "question_types": [
+        "ingredient",
+        "technique",
+        "licence_legal",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 72,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 6,
+      "intersection_count": 0,
+      "union_count": 6,
+      "question_types": [
+        "technique",
+        "licence_legal",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 74,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 7,
+      "intersection_count": 0,
+      "union_count": 7,
+      "question_types": [
+        "ingredient"
+      ]
+    },
+    {
+      "row_id": 76,
+      "jaccard": 0.0,
+      "predicted_count": 1,
+      "expected_count": 2,
+      "intersection_count": 0,
+      "union_count": 3,
+      "question_types": [
+        "ingredient"
+      ]
+    },
+    {
+      "row_id": 78,
+      "jaccard": 0.0,
+      "predicted_count": 2,
+      "expected_count": 5,
+      "intersection_count": 0,
+      "union_count": 7,
+      "question_types": [
+        "ingredient",
+        "technique",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 80,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 5,
+      "intersection_count": 0,
+      "union_count": 5,
+      "question_types": [
+        "ingredient",
+        "planet_distance",
+        "licence_legal",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 82,
+      "jaccard": 0.0,
+      "predicted_count": 4,
+      "expected_count": 1,
+      "intersection_count": 0,
+      "union_count": 5,
+      "question_types": [
+        "ingredient",
+        "planet_distance",
+        "licence_legal",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 84,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 6,
+      "intersection_count": 0,
+      "union_count": 6,
+      "question_types": [
+        "ingredient",
+        "technique",
+        "negation",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 86,
+      "jaccard": 0.0,
+      "predicted_count": 2,
+      "expected_count": 10,
+      "intersection_count": 0,
+      "union_count": 12,
+      "question_types": [
+        "ingredient",
+        "technique",
+        "negation",
+        "licence_legal",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 88,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 2,
+      "intersection_count": 0,
+      "union_count": 2,
+      "question_types": [
+        "ingredient",
+        "technique",
+        "negation",
+        "licence_legal",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 90,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 4,
+      "intersection_count": 0,
+      "union_count": 4,
+      "question_types": [
+        "planet_distance",
+        "licence_legal",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 92,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 6,
+      "intersection_count": 0,
+      "union_count": 6,
+      "question_types": [
+        "technique",
+        "planet_distance",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 94,
+      "jaccard": 0.0,
+      "predicted_count": 12,
+      "expected_count": 8,
+      "intersection_count": 0,
+      "union_count": 20,
+      "question_types": [
+        "ingredient",
+        "negation",
+        "planet_distance",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 96,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 2,
+      "intersection_count": 0,
+      "union_count": 2,
+      "question_types": [
+        "licence_legal",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 98,
+      "jaccard": 0.0,
+      "predicted_count": 0,
+      "expected_count": 6,
+      "intersection_count": 0,
+      "union_count": 6,
+      "question_types": [
+        "ingredient",
+        "licence_legal",
+        "multi_hop"
+      ]
+    },
+    {
+      "row_id": 100,
+      "jaccard": 0.05357142857142857,
+      "predicted_count": 56,
+      "expected_count": 3,
+      "intersection_count": 3,
+      "union_count": 56,
+      "question_types": [
+        "ingredient",
+        "technique",
+        "licence_legal",
+        "multi_hop"
+      ]
+    }
+  ],
+  "question_count": 50,
+  "mean_jaccard": 0.25313146997929603,
+  "zero_score_count": 33,
+  "by_type": {
+    "ingredient": {
+      "rows": 36,
+      "mean_jaccard": 0.3006455601564297
+    },
+    "licence_legal": {
+      "rows": 12,
+      "mean_jaccard": 0.004464285714285714
+    },
+    "multi_hop": {
+      "rows": 24,
+      "mean_jaccard": 0.00999611801242236
+    },
+    "negation": {
+      "rows": 15,
+      "mean_jaccard": 0.4777777777777778
+    },
+    "planet_distance": {
+      "rows": 9,
+      "mean_jaccard": 0.015873015873015872
+    },
+    "technique": {
+      "rows": 30,
+      "mean_jaccard": 0.28234126984126984
+    }
+  },
+  "prediction_sha256": "e07897c6547dcf2cd61990007d578e3248c27c9be87462f877e93797c8d18231",
+  "ground_truth_sha256": "ed401d718e44163e802bbd40c31f6cec00208b115c9a860857fab560f01c8efb",
+  "ground_truth_source": "https://raw.githubusercontent.com/corramr/hackapizza/main/solution/ground_truth_mapped.csv",
+  "provenance_note": "External corramr/hackapizza labels; provenance and licence unverified; local development only",
+  "empty_set_convention": "both empty=1; one empty=0; duplicate IDs collapsed",
+  "cost_and_latency": {
+    "historical_cost_usd": null,
+    "historical_latency_seconds": null
+  }
+}

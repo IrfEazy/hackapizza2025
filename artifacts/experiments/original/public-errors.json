@@ -1,0 +1,74 @@
+{
+  "split": "public",
+  "error_rows": 49,
+  "categories": {
+    "disjoint_nonempty_prediction": 31,
+    "partial_set_overlap": 18
+  },
+  "examples": [
+    {
+      "row_id": 2,
+      "jaccard": 0.0,
+      "category": "disjoint_nonempty_prediction",
+      "question_types": [
+        "ingredient"
+      ],
+      "question_sha256": null,
+      "source_references": [],
+      "annotation": "No preserved answer evidence for this row; source review required",
+      "root_cause": "uncertain; retrieval, extraction, rule coverage and planning remain possible"
+    },
+    {
+      "row_id": 4,
+      "jaccard": 0.0,
+      "category": "disjoint_nonempty_prediction",
+      "question_types": [
+        "ingredient"
+      ],
+      "question_sha256": null,
+      "source_references": [],
+      "annotation": "No preserved answer evidence for this row; source review required",
+      "root_cause": "uncertain; retrieval, extraction, rule coverage and planning remain possible"
+    },
+    {
+      "row_id": 18,
+      "jaccard": 0.0,
+      "category": "disjoint_nonempty_prediction",
+      "question_types": [
+        "ingredient",
+        "technique",
+        "negation"
+      ],
+      "question_sha256": null,
+      "source_references": [],
+      "annotation": "No preserved answer evidence for this row; source review required",
+      "root_cause": "uncertain; retrieval, extraction, rule coverage and planning remain possible"
+    },
+    {
+      "row_id": 20,
+      "jaccard": 0.0,
+      "category": "disjoint_nonempty_prediction",
+      "question_types": [
+        "ingredient"
+      ],
+      "question_sha256": null,
+      "source_references": [],
+      "annotation": "No preserved answer evidence for this row; source review required",
+      "root_cause": "uncertain; retrieval, extraction, rule coverage and planning remain possible"
+    },
+    {
+      "row_id": 22,
+      "jaccard": 0.0,
+      "category": "disjoint_nonempty_prediction",
+      "question_types": [
+        "ingredient",
+        "technique"
+      ],
+      "question_sha256": null,
+      "source_references": [],
+      "annotation": "No preserved answer evidence for this row; source review required",
+      "root_cause": "uncertain; retrieval, extraction, rule coverage and planning remain possible"
+    }
+  ],
+  "example_review": "automatic triage; source annotations pending manual review"
+}

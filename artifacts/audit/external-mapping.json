@@ -1,0 +1,15 @@
+{
+  "retrieved_on": "2026-10-11",
+  "url": "https://raw.githubusercontent.com/corramr/hackapizza/main/data/Misc/dish_mapping.json",
+  "external_sha256": "f2026f9b445cf8396d32a2a155170f5e1ed62748bff712aeac85330ce3d8bafa",
+  "local_entries": 287,
+  "external_entries": 287,
+  "exact_equal": false,
+  "shared_key_id_mismatches": 0,
+  "shared_exact_keys": 286,
+  "apostrophe_normalized_equal": true,
+  "only_difference_id": 93,
+  "normalization": "U+2019 right single quotation mark to U+0027 apostrophe; no other transformations",
+  "ground_truth_answer_reads": 0,
+  "provenance": "Third-party public mapping; organizer authority and answer-key provenance unverified; no corpus vendored"
+}

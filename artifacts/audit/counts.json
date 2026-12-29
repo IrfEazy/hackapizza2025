@@ -1,0 +1,72 @@
+{
+  "question_rows": 100,
+  "annotated_rows": 100,
+  "label_counts": {
+    "ingredient": 72,
+    "technique": 61,
+    "negation": 30,
+    "planet_distance": 18,
+    "licence_legal": 24,
+    "multi_hop": 48
+  },
+  "ingredient_or_technique": 96,
+  "label_combinations": {
+    "ingredient": 16,
+    "ingredient+licence_legal+multi_hop": 3,
+    "ingredient+multi_hop": 4,
+    "ingredient+negation": 2,
+    "ingredient+negation+planet_distance+multi_hop": 2,
+    "ingredient+planet_distance+licence_legal+multi_hop": 4,
+    "ingredient+planet_distance+multi_hop": 4,
+    "ingredient+technique": 8,
+    "ingredient+technique+licence_legal+multi_hop": 5,
+    "ingredient+technique+multi_hop": 4,
+    "ingredient+technique+negation": 14,
+    "ingredient+technique+negation+licence_legal+multi_hop": 4,
+    "ingredient+technique+negation+multi_hop": 2,
+    "licence_legal+multi_hop": 2,
+    "planet_distance+licence_legal+multi_hop": 2,
+    "technique": 6,
+    "technique+licence_legal+multi_hop": 4,
+    "technique+multi_hop": 2,
+    "technique+negation": 6,
+    "technique+planet_distance+multi_hop": 6
+  },
+  "menu_pdfs": 30,
+  "saved_menu_rows": 30,
+  "missing_saved_menu_names": [],
+  "unexpected_saved_menu_names": [],
+  "saved_menu_text_chars": 550218,
+  "dish_mapping_entries": 287,
+  "dish_id_min": 0,
+  "dish_id_max": 286,
+  "distance_planets": 10,
+  "distance_symmetric": true,
+  "distance_zero_diagonal": true,
+  "distance_nonnegative": true,
+  "notebooks": {
+    "RAG.ipynb": {
+      "cells": 21,
+      "code_cells": 19
+    },
+    "RAG_RRFRAG.ipynb": {
+      "cells": 37,
+      "code_cells": 30
+    },
+    "agentic.ipynb": {
+      "cells": 20,
+      "code_cells": 20
+    },
+    "hackapizza2025.ipynb": {
+      "cells": 10,
+      "code_cells": 8
+    },
+    "trial.ipynb": {
+      "cells": 13,
+      "code_cells": 13
+    }
+  },
+  "submission_rows": 100,
+  "submission_sha256": "aa63a8010d008c9db9809f3ad6ab53ca9020239d0f982fac08c1b6740cab6973",
+  "ground_truth_answer_reads": 0
+}

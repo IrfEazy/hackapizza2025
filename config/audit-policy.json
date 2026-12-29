@@ -1,0 +1,13 @@
+{
+  "format_version": 1,
+  "allowed_absent_regenerable_files": [
+    "data/menus_metadata.pkl",
+    "faiss_index_100/index.faiss",
+    "faiss_index_100/index.pkl",
+    "local_model_index/index.faiss",
+    "local_model_index/index.pkl",
+    "semantic_index/index.faiss",
+    "semantic_index/index.pkl"
+  ],
+  "policy": "Historical inventory remains frozen; absent regenerable artifacts are permitted. Present files must match original hashes; never deserialize legacy pickles."
+}
