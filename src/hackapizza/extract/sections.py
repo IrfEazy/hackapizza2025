@@ -9,6 +9,10 @@ also be capitalised there unless the provider proposed it for that dish, so
 generic prose words are not facts. Provider records are candidates and
 per-fact diagnostics, never sufficient evidence; rejection diagnostics carry
 reasons, never source values.
+
+A dish list is complete only when its section holds one explicit list block for
+that field, every non-empty line of the block names one distinct stored fact,
+and no stored fact or hedged mention of that kind is left out of the block.
 """
 import bisect
 import difflib
@@ -23,8 +27,9 @@ from hackapizza.extract.schema import (Dish, Ingredient, Licence, StrictModel, T
                                        ValidatedMenu, salvage_menu)
 
 APOSTROPHES = {"\u2019": "'", "\u2018": "'", "\u02bc": "'", "`": "'", "\u00b4": "'"}
-# Menu layout labels, not facts. Derived from the source format only.
-STRUCTURAL_LABELS = frozenset({"ingredienti", "tecniche", "menu"})
+# Menu layout labels, not facts. Derived from the source format only; "techniques" is how one menu spells it.
+LIST_HEADINGS = {"ingredienti": "ingredients", "tecniche": "techniques", "techniques": "techniques"}
+STRUCTURAL_LABELS = frozenset({*LIST_HEADINGS, "menu"})
 NEGATION_CUES = frozenset({"senza", "non", "né", "privo", "priva", "privi", "prive", "nessun", "nessuna",
                            "nessuno", "niente", "assenza", "eccetto", "tranne", "without", "no", "not"})
 HEDGE_CUES = frozenset({"potrebbe", "potrebbero", "forse", "opzionale", "opzionalmente", "eventualmente",
@@ -663,6 +668,47 @@ def _parse(model, value, location, reject):
         return None
 
 
+def list_gaps(scope: str, terms, hedged, vocabulary: Vocabulary) -> dict[str, str]:
+    """Why each list field of a dish section is not proven complete; a proven field is absent.
+
+    A block runs from its heading line to the next list heading or the section
+    end, so trailing prose or a line broken by the layout leaves it unproven.
+    ``terms`` are the folded terms stored as facts of the dish, ``hedged`` those
+    only worded as possible.
+    """
+    blocks = {field_name: [] for field_name in LIST_HEADINGS.values()}
+    current = None
+    for line in scope.splitlines():
+        term = fold_term(line)
+        heading = LIST_HEADINGS.get(term.rstrip(" :"))
+        if heading:
+            current = []
+            blocks[heading].append(current)
+        elif term and current is not None:
+            current.append(term)
+    gaps = {}
+    for field_name, kind in (("ingredients", "ingredient"), ("techniques", "technique")):
+        found = blocks[field_name]
+        if len(found) != 1:
+            gaps[field_name] = "repeated_list_heading" if found else "no_list_block"
+            continue
+        names = [vocabulary.terms[term]["name"] if term in terms and vocabulary.terms[term]["kind"] == kind else None
+                 for term in found[0]]
+        if not names:
+            gaps[field_name] = "empty_list"
+        elif None in names:
+            gaps[field_name] = "unmatched_line"
+        elif len(set(names)) != len(names):
+            gaps[field_name] = "duplicate_line"
+        else:
+            for reason, others in (("fact_outside_list", terms), ("hedged_mention", hedged)):
+                if any(vocabulary.terms[term]["kind"] == kind and vocabulary.terms[term]["name"] not in names
+                       for term in others):
+                    gaps[field_name] = reason
+                    break
+    return gaps
+
+
 def validate_menu(raw, text: str, mapping: dict[str, int], vocabulary: Vocabulary, planets=()):
     """Section-anchored menu validation; ``raw`` is None when no response exists.
 
@@ -808,7 +854,7 @@ def validate_menu(raw, text: str, mapping: dict[str, int], vocabulary: Vocabular
                 reject(location + ["dietary_labels", j], "unsupported_dietary_label")
 
     diagnostics = dict(segmentation.diagnostics)
-    mentions = Counter()
+    mentions, incomplete = Counter(), Counter()
     for i, section in enumerate(segmentation.sections):
         for (term, cue), count in mention_rejects[i].items():
             if term not in accepted[i]:
@@ -845,8 +891,13 @@ def validate_menu(raw, text: str, mapping: dict[str, int], vocabulary: Vocabular
                     name=entry["name"], kind=entry["kind"], cue="hedged_mention")
                 dish.hedged.append(mention)
             mention.evidence.extend({"document_span": [a, b], "text": text[a:b]} for a, b in spans)
+        gaps = list_gaps(text[section.heading_end:section.end], accepted[i], hedged[i], vocabulary)
+        dish.ingredients_complete = "ingredients" not in gaps
+        dish.techniques_complete = "techniques" not in gaps
+        incomplete.update(f"{field_name}.{reason}" for field_name, reason in gaps.items())
         menu.dishes.append(dish)
     diagnostics["rejected_mentions"] = dict(sorted(mentions.items()))
+    diagnostics["incomplete_lists"] = dict(sorted(incomplete.items()))
     diagnostics["metadata_unresolved"] = sorted(unresolved)
     diagnostics["licence_unresolved"] = sorted(licence_reasons.values())
     return menu, rejected, diagnostics

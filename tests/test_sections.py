@@ -10,6 +10,7 @@ from hackapizza.extract.schema import Licence
 from hackapizza.extract.sections import (build_vocabulary, fold, licence_from_header, manual_licences,
                                          manual_techniques, segment, validate_menu)
 from hackapizza.llm import LLMResult
+from hackapizza.qa.plan import QueryPlan, execute_plan
 from hackapizza.store.sqlite import build_store, connect_readonly, inventory
 
 MANUAL = """Capitolo 1
@@ -57,6 +58,127 @@ VOCABULARY_CANDIDATES = candidates(
 
 def vocabulary(menu=MENU):
     return build_vocabulary(VOCABULARY_CANDIDATES, {"Menu/prova.pdf": menu, "Misc/Manuale.pdf": MANUAL}, MAPPING)
+
+
+# Verbatim excerpts of the menus: two list dishes, the one with the misspelled heading, one prose dish.
+STEAM = "Cottura a Vapore con Flusso di Particelle Isoarmoniche"
+PULSE = "Ebollizione Magneto-Cinetica Pulsante"
+LIST_MENU = """Menu
+L'Estasi Cosmica di Nova
+Ingredienti
+Polvere di Pulsar
+Foglie di Mandragora
+Carne di Balena spaziale
+Pane di Luce
+Granuli di Nebbia Arcobaleno
+Funghi Orbitali
+Sale Temporale
+Tecniche
+Cottura a Vapore con Flusso di Particelle Isoarmoniche
+Sinfonia Cosmica di Luminiscenze e Contrasti
+Ingredienti
+Uova di Fenice
+Carne di Drago
+Carne di Kraken
+Amido di Stellarion
+Riso di Cassandra
+Spezie Melange
+Slurm
+Tecniche
+Ebollizione Magneto-Cinetica Pulsante
+Grigliatura Eletro-Molecolare a Spaziatura Variabile
+Sinfonia Cosmica di Terracotta
+Ingredienti
+Polvere di Crononite
+Radici di Gravità
+Foglie di Mandragora
+Plasma Vitale
+Sale Temporale
+Techniques
+Amalgamazione Sintetica Molecolare
+Incisione Elettromagnetica Plasmica
+Sferificazione Filamentare a Molecole Vibrazionali
+Impasto Gravitazionale Vorticoso
+Galassia di Sapore Interdimensionale
+Un antipasto di Cristalli di Memoria in Cottura a Vapore con Flusso di Particelle Isoarmoniche,
+"""
+LIST_MAPPING = {"l'estasi cosmica di nova": 1, "sinfonia cosmica di luminiscenze e contrasti": 2,
+                "sinfonia cosmica di terracotta": 3, "galassia di sapore interdimensionale": 4}
+
+
+def list_vocabulary():
+    """Every excerpt line proposed by its list's kind, as the provider would."""
+    proposed, kind = [("ingredient", "Cristalli di Memoria")], None
+    for line in LIST_MENU.splitlines():
+        if line in {"Ingredienti", "Tecniche", "Techniques"}:
+            kind = "ingredient" if line == "Ingredienti" else "technique"
+        elif line.lower() in LIST_MAPPING:
+            kind = None
+        elif kind:
+            proposed.append((kind, line))
+    return build_vocabulary(proposed, {"Menu/elenchi.pdf": LIST_MENU}, LIST_MAPPING)
+
+
+class ListCompletenessTests(unittest.TestCase):
+    def flags(self, text):
+        menu, _, diagnostics = validate_menu(None, text, LIST_MAPPING, list_vocabulary())
+        return ({d.dish_id: (d.ingredients_complete, d.techniques_complete) for d in menu.dishes},
+                diagnostics["incomplete_lists"], menu)
+
+    def test_explicit_lists_are_complete_and_prose_is_not(self):
+        flags, incomplete, menu = self.flags(LIST_MENU)
+        self.assertEqual(flags, {1: (True, True), 2: (True, True), 3: (True, True), 4: (False, False)})
+        self.assertEqual(incomplete, {"ingredients.no_list_block": 1, "techniques.no_list_block": 1})
+        self.assertEqual(len(menu.dishes[2].techniques), 4)
+
+        extraction = {"canonical_dishes": LIST_MAPPING, "rules": [], "menus": [
+            {"source": "Menu/elenchi.pdf", "source_sha256": "h", "value": menu.model_dump()}]}
+        with tempfile.TemporaryDirectory() as directory:
+            build_store(extraction, {}, Path(directory) / "store.sqlite", mapping=LIST_MAPPING)
+            with connect_readonly(Path(directory) / "store.sqlite") as db:
+                only = execute_plan(db, QueryPlan.model_validate({"supported": True, "root": {
+                    "kind": "condition", "condition": {"field": "technique", "operator": "only", "values": [STEAM]}}}))
+        self.assertEqual(only["ids"], [1])
+        self.assertEqual(only["excluded_ids"], [2, 3])
+        self.assertEqual(only["unresolved_ids"], [4])
+
+    def test_a_list_not_fully_accounted_for_stays_incomplete(self):
+        cases = {
+            "unmatched_line": (PULSE, PULSE.replace(" ", "\n", 1)),  # broken by the layout
+            "duplicate_line": (PULSE, PULSE + "\n" + PULSE),
+            "repeated_list_heading": (PULSE, PULSE + "\nTecniche\n" + PULSE),
+            "empty_list": (PULSE + "\nGrigliatura Eletro-Molecolare a Spaziatura Variabile", ""),
+        }
+        for reason, (old, new) in cases.items():
+            with self.subTest(reason=reason):
+                flags, incomplete, _ = self.flags(LIST_MENU.replace(old, new))
+                self.assertEqual(flags[2], (True, False))
+                self.assertEqual(incomplete[f"techniques.{reason}"], 1)
+
+    def with_prose(self, sentence):
+        heading = "Sinfonia Cosmica di Luminiscenze e Contrasti\n"
+        return self.flags(LIST_MENU.replace(heading, heading + sentence + "\n"))
+
+    def test_a_fact_outside_the_list_leaves_it_incomplete(self):
+        flags, incomplete, _ = self.with_prose("Servito con Pane di Luce.")
+        self.assertEqual(flags[2], (False, True))
+        self.assertEqual(incomplete.get("ingredients.fact_outside_list"), 1)
+        flags, _, _ = self.with_prose("Servito senza Pane di Luce.")
+        self.assertEqual(flags[2], (True, True))
+
+    def test_a_hedged_mention_outside_the_list_leaves_it_incomplete_and_unknown(self):
+        flags, incomplete, menu = self.with_prose("Può contenere Pane di Luce.")
+        self.assertEqual(flags[2], (False, True))
+        self.assertEqual(incomplete.get("ingredients.hedged_mention"), 1)
+        extraction = {"canonical_dishes": LIST_MAPPING, "rules": [], "menus": [
+            {"source": "Menu/elenchi.pdf", "source_sha256": "h", "value": menu.model_dump()}]}
+        with tempfile.TemporaryDirectory() as directory:
+            build_store(extraction, {}, Path(directory) / "store.sqlite", mapping=LIST_MAPPING)
+            with connect_readonly(Path(directory) / "store.sqlite") as db:
+                has = execute_plan(db, QueryPlan.model_validate({"supported": True, "root": {
+                    "kind": "condition", "condition": {"field": "ingredient", "operator": "has",
+                                                       "values": ["Pane di Luce"]}}}))
+        self.assertIn(2, has["unresolved_ids"])
 
 
 class FoldTests(unittest.TestCase):

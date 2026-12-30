@@ -57,17 +57,36 @@ zero counts. These local relationship checks use conservative syntax and a small
 relation vocabulary, not general semantic proof; unfamiliar wording loses recall.
 Ambiguous identities lose their descendants; unsupported optional quantities and
 metadata stay unknown. Licence evidence must explicitly name its chef holder.
-All derived ingredient, technique and licence lists remain incomplete. Neither
-provider completeness flags nor explicit list headings prove that every source
-item was returned; an independent source-list parser would be required to
-establish exhaustive coverage. This also applies to fully retained lists and
-duplicate canonical records. Supported positive facts remain available, while
+Licence lists remain incomplete. A dish's ingredient and technique flags are set
+separately, from source text only; provider completeness flags are never read. A
+list is complete only when the dish section has exactly one heading for it
+(`Ingredienti`; `Tecniche` or `Techniques`), every non-empty line from that
+heading to the next list heading or section end names one distinct stored fact of
+that kind, and no stored fact or hedged mention of that kind is left out of the
+list. A negated mention of something absent from the list does not matter. The
+segmentation diagnostic `incomplete_lists` records one reason per unproven field:
+`no_list_block`, `repeated_list_heading`, `empty_list`, `unmatched_line`,
+`duplicate_line`, `fact_outside_list` or `hedged_mention`.
+
+An offline rebuild of the corpus from the existing cache under validation v8
+extracted 286 of 287 canonical dishes: 143 have complete ingredients, 145 complete
+techniques and 141 both. In 139 prose-only dishes neither list exists
+(`no_list_block`). Four ingredient lists and two technique lists are
+`fact_outside_list`: prose names a variant of a listed ingredient ("Filetto di
+Carne di Xenodonte", "uovo di Fenice"), or the provider mislabelled "Testa di
+Idra" as a technique.
+
+The proof assumes the printed list is exhaustive. A whole list line lost by PDF
+text extraction cannot be detected: the remaining lines still look like a
+complete list, unless the lost item is also named elsewhere in the section.
+
+Supported positive facts remain available, while
 missing records cannot establish negative evidence. Sanitized rejection
 records contain source identity, schema locations and fixed reason codes, never
 fact values or response payloads. Evidence locations retain all exact occurrences
 of a quote, including its validated owning section and occurrences spanning pages;
 these are candidate locations, not a unique ownership annotation. Derived
-validation v4 is versioned independently from the unchanged paid native v3 request
+validation is versioned independently from the unchanged paid native v3 request
 contract. Rules still use strict document validation.
 
 A zero-cost offline replay of the retained one-menu native v3 response retained
