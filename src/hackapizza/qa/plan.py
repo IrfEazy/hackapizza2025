@@ -185,7 +185,7 @@ def compile_plan(plan: QueryPlan, *, unresolved=frozenset(), sections=True, vari
         values = [normalize_name(v) for v in c.values]
         if any(not value for value in values) or len(set(values)) != len(values):
             raise UnsupportedPlan("Empty or duplicate predicate values")
-        if c.number is not None and not (c.field in {"chef_licence", "required_licence", "distance"} or (c.field in {"ingredient", "technique"} and c.operator == "at_least") or (c.field == "technique" and c.operator == "has")):
+        if c.number is not None and not (c.field in {"chef_licence", "required_licence", "distance"} or (c.field in {"ingredient", "technique", "family"} and c.operator == "at_least") or (c.field == "technique" and c.operator == "has" and c.number == 1)):
             raise UnsupportedPlan("Numeric argument is not supported for this predicate")
         if c.field in {"ingredient", "technique"}:
             if not values:
@@ -195,10 +195,6 @@ def compile_plan(plan: QueryPlan, *, unresolved=frozenset(), sections=True, vari
             slots = ",".join(bind(v) for v in values)
             match = f"EXISTS (SELECT 1 FROM {table} f WHERE f.dish_id=d.id AND f.name IN ({slots}))"
             if c.operator == "has":
-                if c.number not in {None, 1}:
-                    if table != "techniques" or len(values) != 1 or c.number == 0:
-                        raise UnsupportedPlan("Multiplicity only supported for a single technique")
-                    match = f"EXISTS (SELECT 1 FROM techniques f WHERE f.dish_id=d.id AND f.name IN ({slots}) AND f.count >= {bind(c.number)})"
                 return membership(match, f"d.{complete}")
             if c.operator == "not_has":
                 # Closed world for a dish with complete lists or its own parsed section (a fact_spans
@@ -245,8 +241,10 @@ def compile_plan(plan: QueryPlan, *, unresolved=frozenset(), sections=True, vari
             uncertain = f"EXISTS (SELECT 1 {applicable} AND z.grade IS NULL)"
             complete = f"(d.techniques_complete=1 AND NOT EXISTS (SELECT 1 FROM techniques t WHERE t.dish_id=d.id AND NOT {coverage('licence_requirement', 't.name')}) AND NOT {uncertain})"
             return membership(match, complete)
-        if c.field == "family" and c.operator == "has" and values:
-            match = f"EXISTS (SELECT 1 FROM techniques t JOIN rules z ON z.kind='family' AND z.subject=t.name WHERE t.dish_id=d.id AND z.value IN ({','.join(bind(v) for v in values)}))"
+        if c.field == "family" and values and (c.operator == "has" or (c.operator == "at_least" and c.number and len(values) == 1)):
+            members = f"FROM techniques t JOIN rules z ON z.kind='family' AND z.subject=t.name WHERE t.dish_id=d.id AND z.value IN ({','.join(bind(v) for v in values)})"
+            # DISTINCT: repeated facts or rules of one technique count once.
+            match = f"EXISTS (SELECT 1 {members})" if c.operator == "has" else f"(SELECT COUNT(DISTINCT t.name) {members}) >= {bind(c.number)}"
             complete = f"(d.techniques_complete=1 AND NOT EXISTS (SELECT 1 FROM techniques t WHERE t.dish_id=d.id AND NOT {coverage('family', 't.name')}))"
             return membership(match, complete)
         if c.field == "dietary" and c.operator == "has" and len(values) == 1:

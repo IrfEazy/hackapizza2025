@@ -59,8 +59,10 @@ class QueryTests(unittest.TestCase):
         self.assertEqual(self.ids(condition("required_licence", "exact", ["Q"], 2)), [1])
         self.assertEqual(self.ids(condition("chef_licence", "exact", ["Q"], 2)), [])
         self.assertEqual(self.ids(condition("family", values=["taglio"])), [1])
-        self.assertEqual(self.ids(condition("technique", values=["T"], number=2)), [1])
-        self.assertEqual(self.ids(condition("technique", values=["T"], number=3)), [])
+        self.assertEqual(self.ids(condition("technique", values=["T"], number=1)), [1])
+        for number in (0, 2, 3):  # repeated use of one technique is not offered
+            with self.assertRaises(UnsupportedPlan):
+                self.ids(condition("technique", values=["T"], number=number))
 
     def test_quantity_and_chef_compliance_require_positive_rules(self):
         self.assertEqual(self.ids(condition("legal_quantities")), [1])
@@ -146,6 +148,47 @@ class SafetyRegressionTests(unittest.TestCase):
                 result = self.execute(node)
                 self.assertEqual(result["ids"], ids)
                 self.assertEqual(result["unresolved_ids"], unresolved)
+
+    def test_family_at_least_counts_distinct_techniques_of_one_category(self):
+        first, second, other = "cottura sottovuoto bioma sintetico", "cottura sottovuoto pulsar magnetica", "taglio sinaptico biomimetico"
+        categories = {first: "sottovuoto", second: "sottovuoto", other: "taglio"}
+
+        def run(names, number=2, complete=True, covered=categories, negate=False):
+            data = dataset()
+            dish = data["menus"][0]["value"]["dishes"][0]
+            dish["techniques"] = [{"name": name, "count": 2, "quote": "q"} for name in names]
+            dish["techniques_complete"] = complete
+            data["rules"][0]["value"] = {
+                "coverage": [{"kind": "family", "subject": name, "quote": "q"} for name in covered],
+                "rules": [{"kind": "family", "subject": name, "value": value, "grade": None, "amount": None, "unit": None, "quote": f"{name}: {value}"}
+                          for name, value in categories.items()] * 2}
+            node = condition("family", "at_least", ["sottovuoto"], number)
+            return self.execute({"kind": "not", "conditions": [node]} if negate else node, data)
+
+        cases = [
+            (([first, second],), {}, "true"),
+            (([first, second],), {"complete": False}, "true"),
+            (([first, other],), {"number": 1}, "true"),
+            (([first, first.upper(), other],), {}, "false"),  # one technique, repeated: counts once
+            (([first, second],), {"number": 3}, "false"),
+            (([first, other],), {"complete": False}, "unknown"),
+            (([first, other],), {"covered": [first]}, "unknown"),
+        ]
+        negated = {"true": "false", "false": "true", "unknown": "unknown"}
+        for args, kwargs, outcome in cases:
+            with self.subTest(args=args, kwargs=kwargs):
+                self.assertEqual(run(*args, **kwargs)["evidence"][0]["outcome"], outcome)
+                self.assertEqual(run(*args, **kwargs, negate=True)["evidence"][0]["outcome"], negated[outcome])
+        row = run([first, second, other])["evidence"][0]
+        self.assertEqual(row["predicates"][0]["counted_techniques"], [first, second])
+        self.assertLessEqual({f"{first}: sottovuoto", f"{second}: sottovuoto"}, {f["quote"] for f in row["facts"] if f["kind"] == "family"})
+
+    def test_family_at_least_needs_one_category_and_a_positive_number(self):
+        for values, number in ((["taglio"], None), (["taglio"], 0), (["taglio", "impasto"], 2), ([], 1)):
+            data = dataset()
+            data["rules"][0]["value"]["rules"].append(dict(data["rules"][0]["value"]["rules"][0], value="impasto"))
+            with self.subTest(values=values, number=number), self.assertRaises(UnsupportedPlan):
+                self.execute(condition("family", "at_least", values, number), data)
 
     def test_or_branch_legal_unknown_does_not_veto_independent_true(self):
         data = dataset()

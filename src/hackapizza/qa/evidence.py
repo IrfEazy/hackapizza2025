@@ -42,6 +42,8 @@ def collect_evidence(connection, plan, rows, *, unresolved=frozenset(), sections
             condition = predicate["condition"]
             if ordinal in unresolved:
                 predicate["diagnostic"] = "entity_unresolved"
+            elif condition["field"] == "family" and condition["operator"] == "at_least":
+                predicate["counted_techniques"] = [r[0] for r in connection.execute("SELECT DISTINCT t.name FROM techniques t JOIN rules z ON z.kind='family' AND z.subject=t.name WHERE t.dish_id=? AND z.value=? ORDER BY t.name", (row["id"], normalize_name(condition["values"][0])))]
             if condition["field"] in {"ingredient", "technique"} and condition["operator"] == "not_has":
                 # A "section" is a fact_spans row for the dish: a source-text span of an accepted term,
                 # whether or not the provider proposed it (proposed spans are still located in the dish's
