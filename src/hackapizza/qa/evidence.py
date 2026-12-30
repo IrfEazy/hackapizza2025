@@ -5,7 +5,7 @@ from hackapizza.entities import normalize_name
 
 
 def collect_evidence(connection, plan, rows, *, unresolved=frozenset(), sections=True, resolution=(), unknown_policy=None, hedged=False):
-    from hackapizza.qa.plan import QueryPlan, compile_plan
+    from hackapizza.qa.plan import COMPARABLE, QueryPlan, applicable_limits, compile_plan, unresolved_class
 
     leaves = []
 
@@ -32,6 +32,22 @@ def collect_evidence(connection, plan, rows, *, unresolved=frozenset(), sections
         if not locations:
             result["provenance_diagnostic"] = "source_location_unavailable"
         return result
+
+    def regulated(dish_id, name):
+        """One regulated ingredient: its reviewed quantities, the code's limits and what is missing."""
+        quantities = [fact("reviewed_quantity", r) for r in connection.execute("SELECT * FROM reviewed_quantities WHERE dish_id=? AND name=?", (dish_id, name))]
+        limits = [fact("quantity_limit", r) for r in connection.execute(f"SELECT r.* {applicable_limits('?1')}", (name,))]
+        missing = []
+        if connection.execute(f"SELECT {unresolved_class('?1')}", (name,)).fetchone()[0]:
+            missing.append("substance_class_unresolved")
+        if not limits:
+            missing.append("limit_missing")
+        if not quantities:
+            missing.append("quantity_missing")
+        elif not connection.execute(f"SELECT EXISTS (SELECT 1 FROM reviewed_quantities q WHERE q.dish_id=?2 AND q.name=?1 AND NOT EXISTS (SELECT 1 {applicable_limits('?1')} AND NOT {COMPARABLE}))", (name, dish_id)).fetchone()[0]:
+            missing.append("basis_not_comparable")
+        return {"name": name, "substance": [fact("regulated_substance", r) for r in connection.execute("SELECT * FROM regulated_substances WHERE name=?", (name,))],
+                "quantities": quantities, "limits": limits, "missing": missing}
 
     for row in rows:
         row["outcome"] = {1: "true", 0: "false", None: "unknown"}[row["truth"]]
@@ -135,6 +151,13 @@ def collect_evidence(connection, plan, rows, *, unresolved=frozenset(), sections
         # Deduplication affects presentation only; SQL truth uses existential/distinct facts.
         row["facts"] = list({json.dumps(item, sort_keys=True): item for item in facts}.values())
         for predicate in row["predicates"]:
+            if predicate["condition"]["field"] == "known_quantities_legal":
+                predicate["scope"] = "only known regulated ingredients are checked; not proof of legality"
+                predicate["regulated_ingredients"] = [regulated(row["id"], name) for name, in connection.execute(
+                    "SELECT DISTINCT f.name FROM ingredients f JOIN regulated_substances g ON g.name=f.name WHERE f.dish_id=? ORDER BY f.name", (row["id"],)).fetchall()]
+                predicate["unresolved_ingredients"] = [dict(r) for r in connection.execute(
+                    "SELECT DISTINCT f.name,g.name AS near_substance FROM ingredients f JOIN regulated_substances g ON near_variant(f.name,g.name) "
+                    "WHERE f.dish_id=? AND NOT EXISTS (SELECT 1 FROM regulated_substances x WHERE x.name=f.name) ORDER BY 1,2", (row["id"],))]
             if predicate["truth"] is not None:
                 continue
             field = predicate["condition"]["field"]
@@ -144,20 +167,11 @@ def collect_evidence(connection, plan, rows, *, unresolved=frozenset(), sections
             for name, flag in (("ingredients", "ingredients_complete"), ("techniques", "techniques_complete"), ("licences", "licences_complete")):
                 if row[flag] != 1:
                     missing.append(f"{name}_incomplete")
-            if field == "legal_quantities":
-                for ingredient in (f for f in facts if f["kind"] == "ingredients"):
-                    name = ingredient["name"]
-                    rules = [f for f in facts if f.get("record_type") == "rules" and f["kind"] == "ingredient_limit" and f["subject"] == name]
-                    covered = any(f.get("record_type") == "coverage" and f["kind"] == "ingredient_limit" and f["subject"] == name for f in facts)
-                    if not covered:
-                        missing.append(f"ingredient_limit_coverage_missing:{name}")
-                    if ingredient["quantity"] is None or ingredient["unit"] is None:
-                        missing.append(f"quantity_or_unit_missing:{name}")
-                    if not rules:
-                        missing.append(f"ingredient_limits_missing:{name}")
-                    for rule in rules:
-                        if rule["value"] != "dish" or rule["unit"] != ingredient["unit"] or rule["amount"] is None:
-                            missing.append(f"limit_scope_unit_or_amount_unresolved:{name}")
+            if field == "known_quantities_legal":
+                if not predicate["regulated_ingredients"]:
+                    missing.append("no_regulated_ingredient")
+                missing.extend(f"near_spelling:{entry['name']}" for entry in predicate["unresolved_ingredients"])
+                missing.extend(f"{item}:{entry['name']}" for entry in predicate["regulated_ingredients"] for item in entry["missing"])
             if field == "distance":
                 missing.append("direct_matrix_entry_or_planet_missing")
             if field == "dietary":

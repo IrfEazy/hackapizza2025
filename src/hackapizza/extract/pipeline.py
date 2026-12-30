@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from hackapizza.cache import digest
 from hackapizza.entities import normalize_name
 from hackapizza.extract import metadata
+from hackapizza.extract.quantities import PERCENT, blog_quantities
 from hackapizza.extract.rules import salvage_rules, source_rules
 from hackapizza.extract.schema import Menu, Rules, strict_json_schema, VALIDATION_VERSION
 from hackapizza.extract.sections import build_vocabulary, validate_menu
@@ -58,13 +59,18 @@ def planet_vocabulary(manifest: dict, path: Path = DISTANCES) -> list[str]:
     return [name.strip() for name in next(csv.reader(io.StringIO(data.decode("utf-8"))))[1:] if name.strip()]
 
 
-def _fill_from_blog(doc, text, menus_by_restaurant, planets, counts):
-    """Fill a still-unknown planet/chef of the one restaurant a blog names, with blog evidence."""
+def _fill_from_blog(doc, text, parsed, menus_by_restaurant, planets, ingredients, counts):
+    """Fill a still-unknown planet/chef of the one restaurant a blog names, with blog evidence,
+    and keep the quantities it states for that restaurant's dishes on the blog's own record."""
     found = metadata.blog_metadata(text, list(menus_by_restaurant), planets)
     if found is None or len(menus_by_restaurant[found[0]]) != 1:
         counts["blog_metadata_unbound"] += 1
+        counts["blog_quantity_unbound_restaurant"] += len(PERCENT.findall(text))
         return
     record = menus_by_restaurant[found[0]][0]
+    facts, reasons = blog_quantities(text, record["value"]["dishes"], ingredients)
+    parsed.reviewed_quantities.extend(facts)
+    counts.update({"blog_quantity_" + reason: number for reason, number in reasons.items()})
     for field, (value, start, end) in found[1].items():
         if record["value"][field] is None:
             record["value"][field] = value
@@ -161,7 +167,8 @@ def extract_corpus(manifest: dict, mapping: dict[str, int], gateway, out: Path, 
                 parsed.coverage.extend(provider.coverage)
             diagnostics = None
             if doc["source"].startswith("Blogpost/"):
-                _fill_from_blog(doc, text, menus_by_restaurant, planets, rule_counts)
+                ingredients = [entry["name"] for entry in vocabulary.terms.values() if entry["kind"] == "ingredient"]
+                _fill_from_blog(doc, text, parsed, menus_by_restaurant, planets, ingredients, rule_counts)
             if raw is None and not any(getattr(parsed, field) for field in type(parsed).model_fields):
                 continue
         for reject in rejects:
@@ -219,7 +226,7 @@ def extract_corpus(manifest: dict, mapping: dict[str, int], gateway, out: Path, 
                                           for reason in record["segmentation"]["metadata_unresolved"]).items())),
         "licence_unresolved": dict(sorted(Counter(reason for record in result["menus"]
                                                   for reason in record["segmentation"]["licence_unresolved"]).items()))}
-    result["rule_counts"] = dict(sorted(rule_counts.items()))
+    result["rule_counts"] = dict(sorted((+rule_counts).items()))
     result["vocabulary"] = vocabulary.export()
     result["rejection_counts"] = {unit: dict(sorted(values.items())) for unit, values in counts.items()}
     out.parent.mkdir(parents=True, exist_ok=True)

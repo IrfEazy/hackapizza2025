@@ -5,6 +5,7 @@ from pathlib import Path
 
 from hackapizza.extract.metadata import menu_metadata
 from hackapizza.extract.pipeline import extract_corpus, planet_vocabulary
+from hackapizza.extract.quantities import blog_quantities
 from hackapizza.extract.rules import salvage_rules, source_rules
 from hackapizza.extract.sections import build_vocabulary, header_licences, manual_licences, validate_menu
 from hackapizza.llm import LLMResult
@@ -383,6 +384,68 @@ class CorpusRuleTests(unittest.TestCase):
                          {"source": "Blogpost/faro.html", "source_sha256": "b", "page": 1,
                           "span": [blog.index("Pandora"), blog.index("Pandora") + 7], "text": "Pandora"})
         self.assertEqual(result["rule_counts"], {"blog_metadata_planet": 1})
+
+    def test_blog_quantities_bind_to_a_dish_and_its_ingredients_only(self):
+        names = ["Carne di Drago", "Drago", "Petali di Eco", "Sale Temporale", "Funghi dell'Etere"]
+        dishes = [{"dish_id": 1, "name": "Il Risveglio del Drago",
+                   "ingredients": [{"name": name} for name in ("Carne di Drago", "Petali di Eco", "Funghi dell'Etere")]}]
+        blog = ('Da "Il Faro": nel "Risveglio del\nDrago", la Carne di Drago (che occupa un 8% del volume di preparazione), '
+                "con un 2% in massa di Funghi dell’Etere, i Petali di Eco\n e la Carne di Drago (entrambi allo 0,1%), "
+                'il Sale Temporale (1%), il Pane (1%) e i Petali di Eco (3%). "Piatto Ignoto": Petali di Eco (9%).')
+        facts, counts = blog_quantities(blog, dishes, names)
+        self.assertEqual([(f["dish_id"], f["name"], f["percent"], f["basis"]) for f in facts], [
+            (1, "Carne di Drago", 8.0, "volume"), (1, "Funghi dell'Etere", 2.0, "massa"),
+            (1, "Petali di Eco", 0.1, None), (1, "Carne di Drago", 0.1, None), (1, "Petali di Eco", 3.0, None)])
+        self.assertEqual(counts, {"bound": 5, "unmatched_ingredient": 2, "unmatched_dish": 1})
+        self.assertTrue(all(f["quote"] in blog for f in facts))
+        # An ambiguous dish name gives no fact.
+        self.assertEqual(blog_quantities(blog, dishes * 2, names)[0], [])
+
+    def test_blog_quantities_reject_anything_but_one_exact_share(self):
+        names = ["Petali di Eco", "Sale Temporale", "Muffa Lunare"]
+        dishes = [{"dish_id": i, "name": name, "ingredients": [{"name": n} for n in names]}
+                  for i, name in enumerate(("Alfa", "Beta"), 1)]
+        wordings = [f"i Petali di Eco ({w})" for w in (
+            ".5%", "3-5%", "tra lo 0.1 e il 3%", "meno del 5%", "oltre lo 0.1%", "puri al 99%",
+            "con uno sconto del 10%", "non 3%", "1% e 2%")]
+        wordings += ["il limite di legge è 1% di Petali di Eco", "non contiene un 1% di Petali di Eco",
+                     "contiene un 3-5% di Petali di Eco", "contiene un .5% di Petali di Eco",
+                     "Muffa Lunare, Sale Temporale e Petali di Eco (tutti allo 0.1%)",
+                     "Muffa Lunare e i Petali di Eco (1% in totale)", "Muffa Lunare e i Petali di Eco (1%)",
+                     "contiene un 1% di Muffa Lunare e Petali di Eco",
+                     "contiene un 1% di Muffa Lunare, Petali di Eco"]
+        for wording in wordings:
+            with self.subTest(wording):
+                facts, counts = blog_quantities(f'In "Alfa" {wording}.', dishes, names)
+                self.assertEqual(facts, [])
+                self.assertTrue(counts)
+                self.assertNotIn("bound", counts)
+        for scope in ('"Alfa" ottimo. Poi il "beta": Petali di Eco (3%)', '"Alfa" ottimo. Poi il "altro": Petali di Eco (3%)',
+                      '"Alfa" ottimo. Poi il Beta: Petali di Eco (3%)'):
+            with self.subTest(scope):
+                self.assertNotIn(1, [f["dish_id"] for f in blog_quantities(scope, dishes, names)[0]])
+
+    def test_blog_quantities_are_stored_as_the_blogs_own_statement(self):
+        menu = 'Ristorante "Il Faro"\nChef Ada Lux\nCucina di stelle.\nMenu\nPizza Nova\nIngredienti\nPetali di Eco\n'
+        blog = 'Visitando "Il Faro" su Pandora: la "Pizza Nova" ha i Petali di Eco (3% del volume).'
+        manifest = {"documents": [
+            {"source": "Menu/faro.pdf", "source_sha256": "m", "pages": [{"page": 1, "text": menu}]},
+            {"source": "Blogpost/faro.html", "source_sha256": "b", "pages": [{"page": 1, "text": blog}]}]}
+        dish = {"name": "Pizza Nova", "quote": "Pizza Nova", "ingredients": [
+            {"name": "Petali di Eco", "quantity": None, "unit": None, "quote": "Petali di Eco"}], "techniques": [],
+            "ingredients_complete": False, "techniques_complete": False, "dietary_labels": []}
+        raw = {"restaurant": "Il Faro", "planet": None, "chef": None, "metadata_quote": "Il Faro", "licences": [],
+               "licences_complete": False, "dishes": [dish]}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            result = extract_corpus(manifest, {"pizza nova": 1}, Gateway({"Chef Ada": raw}), root / "x.json", planets=PLANETS)
+            self.assertEqual(result["rule_counts"]["blog_quantity_bound"], 1)
+            build_store(result, {("Pandora", "Pandora"): 0}, root / "s.sqlite", mapping={"pizza nova": 1})
+            with connect_readonly(root / "s.sqlite") as db:
+                self.assertEqual(tuple(db.execute("SELECT dish_id,name,percent,basis,source,source_sha256,quote FROM reviewed_quantities").fetchone()),
+                                 (1, "petali di eco", 3.0, "volume", "Blogpost/faro.html", "b", "Petali di Eco (3% del volume)"))
+                self.assertIsNone(db.execute("SELECT quantity FROM ingredients").fetchone()[0])
+                self.assertTrue(db.execute("SELECT 1 FROM source_locations WHERE source='Blogpost/faro.html'").fetchone())
 
 
 if __name__ == "__main__":

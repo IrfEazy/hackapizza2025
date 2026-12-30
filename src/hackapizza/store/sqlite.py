@@ -6,7 +6,7 @@ from hackapizza.entities import normalize_name
 from hackapizza.cache import digest
 from hackapizza.extract.schema import VALIDATION_VERSION
 
-STORE_VERSION = "metadata-rules-v7"
+STORE_VERSION = "metadata-rules-v8"
 
 SCHEMA = """
 CREATE TABLE metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL);
@@ -29,6 +29,7 @@ CREATE TABLE licence_categories(name TEXT PRIMARY KEY,abbreviation TEXT,base_gra
 CREATE TABLE technique_categories(technique TEXT,category TEXT,chapter TEXT,subject_match TEXT,source TEXT,source_sha256 TEXT,quote TEXT,category_quote TEXT);
 CREATE TABLE licence_requirements(technique TEXT,licence TEXT,grade INTEGER,section TEXT,subject_match TEXT,source TEXT,source_sha256 TEXT,quote TEXT);
 CREATE TABLE quantity_rules(coefficient TEXT,comparator TEXT,lower REAL,upper REAL,limit_percent REAL,basis TEXT,source TEXT,source_sha256 TEXT,quote TEXT);
+CREATE TABLE reviewed_quantities(dish_id INTEGER,name TEXT,percent REAL,basis TEXT,source TEXT,source_sha256 TEXT,quote TEXT);
 CREATE TABLE hedged_mentions(dish_id INTEGER,kind TEXT,name TEXT,cue TEXT,source TEXT,source_sha256 TEXT,page INTEGER,span_start INTEGER,span_end INTEGER,text TEXT);
 CREATE TABLE regulated_substances(name TEXT,subject_match TEXT,category TEXT,coefficient TEXT,value REAL,source TEXT,source_sha256 TEXT,quote TEXT);
 """
@@ -140,6 +141,9 @@ def build_store(extraction: dict, distances: dict, out: Path, *, mapping: dict |
             connection.executemany("INSERT INTO regulated_substances VALUES (?,?,?,?,?,?,?,?)", [
                 (_name(row["name"]), row["subject_match"], _name(row["category"]), _name(row["coefficient"]), row["value"],
                  *origin, row["quote"]) for row in value.get("regulated_substances", [])])
+            connection.executemany("INSERT INTO reviewed_quantities VALUES (?,?,?,?,?,?,?)", [
+                (row["dish_id"], _name(row["name"]), row["percent"], row["basis"], *origin, row["quote"])
+                for row in value.get("reviewed_quantities", [])])
         connection.executemany("INSERT INTO distances VALUES (?,?,?)", [(normalize_name(a), normalize_name(b), value) for (a, b), value in distances.items()])
         distance_source = extraction.get("distance_source", {})
         axes = list(dict.fromkeys(a for a, _ in distances))

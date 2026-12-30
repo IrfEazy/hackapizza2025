@@ -82,6 +82,14 @@ each of the three orders. The other dishes of those menus with a matched title
 are false, and dishes of every other menu are unknown. Symbols are read only on
 the heading line; a symbol wrapped to another line would be read as absent.
 
+Under validation v10, the two blog reviews give quantities for eight dishes of
+two restaurants. `known_quantities_legal` is true for three, false for five and
+unknown for every other dish. The verdicts assume that a percentage "of the
+preparation" with no basis compares with a mass or volume limit, and they cover
+only known regulated ingredients: one false dish also has a regulated ingredient
+without a reviewed quantity. Binding relies on the blogs' wording (quoted dish
+titles, parentheses or "N% di"); other wording gives no fact.
+
 The proof assumes the printed list is exhaustive. A whole list line lost by PDF
 text extraction cannot be detected: the remaining lines still look like a
 complete list, unless the lost item is also named elsewhere in the section.

@@ -87,8 +87,15 @@ class PlannerSchemaTests(unittest.TestCase):
         self.assertIn("'una doppia cottura a vapore' is family at_least ['vapore'] number2", text)
         self.assertIn("not repetitions of one technique", text)
 
+    def test_prompt_limits_the_quantity_predicate_to_known_ingredients(self):
+        text = qa_pipeline.PLANNER_INSTRUCTION
+        self.assertIn("known_quantities_legal has values=[] checks only the known regulated ingredients", text)
+        self.assertIn("never proof that the dish is legal", text)
+        self.assertIn("known_quantities_legal has []]", text)
+        self.assertNotIn("legal_quantities", text)
+
     def test_versions(self):
-        self.assertNotEqual(qa_pipeline.PLAN_VERSION, "bounded-plan-v6-structured-output-deferred-resolution")
+        self.assertNotEqual(qa_pipeline.PLAN_VERSION, "bounded-plan-v7-distinct-category-techniques")
         self.assertEqual(qa_pipeline.EXTRACTION_PIPELINE_VERSION, "bounded-plan-v3-entity-repair")
 
 

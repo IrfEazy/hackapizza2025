@@ -32,7 +32,7 @@ def partial_plan():
     return {"supported": False, "reason": "unresolved entity alias", "root": {"kind": "all", "conditions": [
         {"kind": "any", "conditions": [slot(), condition("technique", values=["T"])]},
         {"kind": "not", "conditions": [condition("ingredient", values=["B"])]},
-        condition("legal_quantities"), condition("chef_licensed"),
+        condition("known_quantities_legal"), condition("chef_licensed"),
         condition("chef_licence", "at_least", ["Q"], 2)]}}
 
 
@@ -141,6 +141,7 @@ class RepairTests(unittest.TestCase):
     def test_repair_keeps_legal_unknown_when_coverage_missing(self):
         data = dataset()
         data["rules"][0]["value"]["coverage"] = []
+        data["rules"][0]["value"]["reviewed_quantities"] = []
         self.db.close()
         self.db = self.store(data)
         result, _ = self.answer()
@@ -177,7 +178,7 @@ class RepairTests(unittest.TestCase):
     def test_rootless_invalid_json_schema_and_whole_semantics_never_retrieve(self):
         for primary in [{"supported": False, "reason": "unknown legal semantics", "root": None},
                         "invalid-json", {"supported": False, "root": {"kind": "bad"}},
-                        {"supported": False, "root": condition("legal_quantities")}]:
+                        {"supported": False, "root": condition("known_quantities_legal")}]:
             with self.subTest(primary=primary):
                 result, gateway = self.answer(primary)
                 self.assertEqual(result["ids"], [])
@@ -208,7 +209,7 @@ class RepairTests(unittest.TestCase):
 
     def test_protected_slots_invalid_operators_and_duplicate_ids_are_ineligible(self):
         invalid = []
-        for field in ["legal_quantities", "chef_licensed", "dietary", "chef_licence", "required_licence", "distance"]:
+        for field in ["known_quantities_legal", "chef_licensed", "dietary", "chef_licence", "required_licence", "distance"]:
             invalid.append({"supported": False, "root": slot(field=field)})
         invalid.extend([
             {"supported": False, "root": slot(operator="within")},
@@ -234,7 +235,7 @@ class RepairTests(unittest.TestCase):
             response = patch_response()
             response[key] = value
             candidates.append(response)
-        for key, value in [("field", "legal_quantities"), ("operator", "not_has"), ("number", 1),
+        for key, value in [("field", "known_quantities_legal"), ("operator", "not_has"), ("number", 1),
                            ("values", []), ("values", ["a", "b"]), ("values", ["fabricated"])]:
             response = patch_response()
             response["patches"][0]["condition"][key] = value

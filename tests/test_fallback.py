@@ -102,11 +102,11 @@ class FallbackTests(unittest.TestCase):
                 self.assertEqual(result["method"], "structured")
                 self.assertEqual(gateway.stages(), ["query_plan"])
         data = dataset()
-        data["rules"][0]["value"]["coverage"] = []
+        data["rules"][0]["value"]["reviewed_quantities"] = []
         path = Path(self.tmp.name) / "unknown.sqlite"
         build_store(data, {("Asgard", "Asgard"): 0}, path)
         with connect_readonly(path) as unknown_db:
-            gateway = Gateway({"supported": True, "reason": "x", "root": condition("legal_quantities")})
+            gateway = Gateway({"supported": True, "reason": "x", "root": condition("known_quantities_legal")})
             result = answer_question("domanda", variant="structured_fallback", gateway=gateway, mapping=MAPPING,
                                      connection=unknown_db, index=INDEX)
         self.assertEqual(result["method"], "structured")

@@ -26,6 +26,8 @@ class ValidatedRules(StrictModel):
     licence_requirements: list[dict] = Field(default_factory=list)
     quantity_rules: list[dict] = Field(default_factory=list)
     regulated_substances: list[dict] = Field(default_factory=list)
+    # Quantities a blog review states about a dish (extract/quantities.py), not menu facts.
+    reviewed_quantities: list[dict] = Field(default_factory=list)
 
 
 def _lines(text: str):

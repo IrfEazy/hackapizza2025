@@ -5,7 +5,7 @@ from hackapizza.entities import normalize_name
 from hackapizza.extract.schema import StrictModel
 
 
-ConditionField = Literal["ingredient", "technique", "restaurant", "planet", "chef", "chef_licence", "required_licence", "family", "distance", "dietary", "legal_quantities", "chef_licensed"]
+ConditionField = Literal["ingredient", "technique", "restaurant", "planet", "chef", "chef_licence", "required_licence", "family", "distance", "dietary", "known_quantities_legal", "chef_licensed"]
 ConditionOperator = Literal["has", "not_has", "only", "at_least", "exact", "within"]
 
 
@@ -133,6 +133,28 @@ def unknown_policy(config=None):
     return name
 
 
+def applicable_limits(name):
+    """FROM/WHERE of the code's limits `r` for the substance `name`: every matching class rule, else
+    the default, which needs every class of the substance to be resolved."""
+    def matches(rule):
+        return (f"EXISTS (SELECT 1 FROM regulated_substances s WHERE s.name={name} AND s.coefficient={rule}.coefficient AND "
+                f"(({rule}.comparator='above' AND s.value>{rule}.lower) OR ({rule}.comparator='below' AND s.value<{rule}.upper) "
+                f"OR ({rule}.comparator='between' AND s.value BETWEEN {rule}.lower AND {rule}.upper)))")
+
+    return (f"FROM quantity_rules r WHERE CASE WHEN r.coefficient IS NULL THEN NOT {unresolved_class(name)} AND NOT EXISTS "
+            f"(SELECT 1 FROM quantity_rules c WHERE {matches('c')}) ELSE {matches('r')} END")
+
+
+def unresolved_class(name):
+    return (f"EXISTS (SELECT 1 FROM regulated_substances s JOIN quantity_rules u ON u.coefficient=s.coefficient WHERE s.name={name} "
+            "AND (s.value IS NULL OR NOT COALESCE((u.comparator='above' AND u.lower IS NOT NULL) OR (u.comparator='below' AND "
+            "u.upper IS NOT NULL) OR (u.comparator='between' AND u.lower IS NOT NULL AND u.upper IS NOT NULL),0)))")
+
+
+# An unstated basis is compared as is (documented assumption); two different explicit ones are not.
+COMPARABLE = "(q.basis IS NULL OR r.basis IS NULL OR q.basis=r.basis OR 'massa o volume' IN (q.basis,r.basis))"
+
+
 def compile_plan(plan: QueryPlan, *, unresolved=frozenset(), sections=True, variants=None, hedged=False):
     """Project SQL TRUE/FALSE/NULL for every canonical dish; never filter early.
 
@@ -250,14 +272,19 @@ def compile_plan(plan: QueryPlan, *, unresolved=frozenset(), sections=True, vari
         if c.field == "dietary" and c.operator == "has" and len(values) == 1:
             # A menu mark, not an ingredient check: NULL without a legend for the order or a matched title.
             return f"(SELECT MAX(x.marked) FROM dietary x WHERE x.dish_id=d.id AND x.name={bind(values[0])})"
-        if c.field == "legal_quantities" and c.operator == "has" and not values:
-            applicable = "z.kind='ingredient_limit' AND z.subject=f.name"
-            compatible = "z.value='dish' AND z.unit=f.unit AND z.amount IS NOT NULL"
-            violation = f"EXISTS (SELECT 1 FROM rules z WHERE {applicable} AND {compatible} AND f.quantity>z.amount)"
-            uncertain = f"EXISTS (SELECT 1 FROM rules z WHERE {applicable} AND (z.value IS NULL OR z.value!='dish' OR z.unit IS NULL OR z.unit!=f.unit OR z.amount IS NULL))"
-            known_limit = f"EXISTS (SELECT 1 FROM rules z WHERE {applicable} AND {compatible})"
-            fact = f"CASE WHEN {violation} THEN 0 WHEN f.quantity IS NULL OR f.unit IS NULL OR NOT {coverage('ingredient_limit', 'f.name')} OR NOT {known_limit} OR {uncertain} THEN NULL ELSE 1 END"
-            return all_facts("ingredients", "ingredients_complete", fact)
+        if c.field == "known_quantities_legal" and c.operator == "has" and not values:
+            # Only known regulated ingredients and reviewed quantities: not proof of legality.
+            regulated = "SELECT 1 FROM ingredients f WHERE f.dish_id=d.id AND EXISTS (SELECT 1 FROM regulated_substances g WHERE g.name=f.name)"
+            stated = "SELECT 1 FROM reviewed_quantities q WHERE q.dish_id=d.id AND q.name=f.name"
+            limits = applicable_limits("f.name")
+            violation = f"EXISTS ({stated} AND EXISTS (SELECT 1 {limits} AND {COMPARABLE} AND q.percent>r.limit_percent))"
+            # A near spelling of a regulated name may be that substance: it blocks TRUE, never proves FALSE.
+            near = ("SELECT 1 FROM ingredients f WHERE f.dish_id=d.id AND NOT EXISTS (SELECT 1 FROM regulated_substances g "
+                    "WHERE g.name=f.name) AND EXISTS (SELECT 1 FROM regulated_substances g WHERE near_variant(f.name,g.name))")
+            verified = (f"(NOT {unresolved_class('f.name')} AND EXISTS (SELECT 1 {limits}) AND "
+                        f"EXISTS ({stated} AND NOT EXISTS (SELECT 1 {limits} AND NOT {COMPARABLE})))")
+            return (f"(CASE WHEN EXISTS ({regulated} AND {violation}) THEN 0 WHEN EXISTS ({regulated}) AND NOT EXISTS "
+                    f"({regulated} AND NOT {verified}) AND NOT EXISTS ({near}) THEN 1 ELSE NULL END)")
         if c.field == "chef_licensed" and c.operator == "has" and not values:
             def same_class(column):
                 return f"({column}=z.value OR EXISTS (SELECT 1 FROM rules a WHERE a.kind='licence_alias' AND ((a.subject={column} AND a.value=z.value) OR (a.subject=z.value AND a.value={column}))))"
@@ -282,11 +309,12 @@ def compile_plan(plan: QueryPlan, *, unresolved=frozenset(), sections=True, vari
 
 def execute_plan(connection, plan: QueryPlan, *, config=None) -> dict:
     from hackapizza.qa.evidence import collect_evidence
-    from hackapizza.qa.resolve import resolution_policy, resolve_plan, store_vocabulary
+    from hackapizza.qa.resolve import is_near_variant, resolution_policy, resolve_plan, store_vocabulary
 
     if not plan.supported or plan.root is None:
         raise UnsupportedPlan("Unsupported or missing plan")
     policy = unknown_policy(config)
+    connection.create_function("near_variant", 2, is_near_variant, deterministic=True)
     plan, unresolved, resolution = resolve_plan(canonicalise_plan(plan), store_vocabulary(connection), resolution_policy(config))
     variants = {record["leaf"]: record["variant_unknown"] for record in resolution if record.get("variant_unknown")}
     sections = connection.execute("SELECT 1 FROM sqlite_master WHERE name='fact_spans'").fetchone() is not None
