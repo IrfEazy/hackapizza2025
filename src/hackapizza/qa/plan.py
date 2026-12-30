@@ -261,9 +261,18 @@ def compile_plan(plan: QueryPlan, *, unresolved=frozenset(), sections=True, vari
             fact = f"CASE WHEN {violation} THEN 0 WHEN f.quantity IS NULL OR f.unit IS NULL OR NOT {coverage('ingredient_limit', 'f.name')} OR NOT {known_limit} OR {uncertain} THEN NULL ELSE 1 END"
             return all_facts("ingredients", "ingredients_complete", fact)
         if c.field == "chef_licensed" and c.operator == "has" and not values:
-            sufficient = "EXISTS (SELECT 1 FROM licences l WHERE l.restaurant_id=r.id AND (l.name=z.value OR EXISTS (SELECT 1 FROM rules a WHERE a.kind='licence_alias' AND ((a.subject=l.name AND a.value=z.value) OR (a.subject=z.value AND a.value=l.name)))) AND l.grade>=z.grade)"
+            def same_class(column):
+                return f"({column}=z.value OR EXISTS (SELECT 1 FROM rules a WHERE a.kind='licence_alias' AND ((a.subject={column} AND a.value=z.value) OR (a.subject=z.value AND a.value={column}))))"
+
+            # Open world: only a grade the restaurant states can prove a shortfall. The code's base
+            # grants (`licence_categories`) can only satisfy a requirement, and stay out of `chef_licence`.
+            stated = f"SELECT 1 FROM licences l WHERE l.restaurant_id=r.id AND {same_class('l.name')}"
+            sufficient = f"(EXISTS ({stated} AND l.grade>=z.grade) OR EXISTS (SELECT 1 FROM licence_categories b WHERE {same_class('b.name')} AND b.base_grade>=z.grade))"
             required = "z.kind='licence_requirement' AND z.subject=f.name"
-            violation = f"EXISTS (SELECT 1 FROM rules z WHERE {required} AND z.grade IS NOT NULL AND z.value!='' AND r.licences_complete=1 AND NOT {sufficient})"
+            # A shortfall needs a stated lower grade and no ungraded statement of the same class (NULL grade is unknown).
+            lower = f"SELECT 1 FROM licences l WHERE l.restaurant_id=r.id AND {same_class('l.name')} AND l.grade IS NOT NULL AND l.grade<z.grade"
+            ungraded = f"SELECT 1 FROM licences l WHERE l.restaurant_id=r.id AND {same_class('l.name')} AND l.grade IS NULL"
+            violation = f"EXISTS (SELECT 1 FROM rules z WHERE {required} AND z.grade IS NOT NULL AND z.value!='' AND EXISTS ({lower}) AND NOT EXISTS ({ungraded}) AND NOT {sufficient})"
             uncertain = f"EXISTS (SELECT 1 FROM rules z WHERE {required} AND (z.grade IS NULL OR z.value IS NULL OR z.value='' OR NOT {sufficient}))"
             fact = f"CASE WHEN {violation} THEN 0 WHEN NOT {coverage('licence_requirement', 'f.name')} OR NOT EXISTS (SELECT 1 FROM rules z WHERE {required}) OR {uncertain} THEN NULL ELSE 1 END"
             return all_facts("techniques", "techniques_complete", fact)
