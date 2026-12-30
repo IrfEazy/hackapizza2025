@@ -40,3 +40,5 @@
   - Legal limits (owner decision): a blog percentage without a stated basis is compared with a limit by mass or volume as is. The [challenge statement](audit.md#challenge-statement) does not settle it, and requiring the same basis would leave no legal dish.
   - Double application: replaced by at least N distinct techniques of one manual category, the only form the menus describe.
   - Licences and culinary orders: an unstated licence is unknown, not absent; an order is a mark in the menu, not a check of ingredients.
+
+- 2026-12-30 toolchain (owner decision): target Python 3.15 and declare libraries without versions; uv resolves them and `uv.lock` records the result. Gitleaks stays pinned by version and checksum. The frozen experiment is not replayed on the new libraries; [reproduction](reproduction.md) names the versions that produced it.
