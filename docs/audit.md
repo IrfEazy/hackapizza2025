@@ -64,6 +64,18 @@ Official Kaggle authenticated competition status, split rules and download right
 
 The local MIT licence names Irfan Çela and governs the repository software; it does not establish the rights to redistribute challenge PDFs, illustrations or externally produced labels. The third-party repository advertises MIT, which likewise does not resolve organizer corpus or answer-key rights. Recommend separating code from downloaded/generated data with a hash manifest and explicit source/licence records after human confirmation. Redistribution/publication or deletion require the relevant human data decision; these decisions do not block authorized local code/scorer development. All current data and index artifacts remain retained; no deletion, vendoring, history rewrite or publication was performed.
 
+## Challenge statement
+
+The repository never held the organizers' statement. A [participant's README](https://github.com/apiraccini/hackapizza_gas#readme) (read 2026-12-30) reproduces it; it is a third-party copy, not an organizer source. It asks for an assistant that:
+
+- answers natural-language requests with the list of dishes that satisfy them;
+- handles combined preferences and dietary restrictions;
+- uses menus, blog posts, galactic laws and the cooking manual;
+- verifies that dishes comply with the regulations in force;
+- uses generative AI techniques (RAG, agents) to process the documents.
+
+It does not say how to compare a percentage without a stated basis with a limit by mass or volume. One of the two blog posts says that it reports the quantities of the ingredients regulated by the Code, so the blogs are the intended source for that check.
+
 ## Reproduction limits
 
 Run `python3 scripts/audit.py --check` from the repository to verify snapshot source hashes, complete annotation coverage and stable measured counts offline with the standard library. It hashes opaque binaries and parses notebooks as JSON; it never executes them. It needs no PDF parser, provider SDK, secrets or network. PDF page/character statistics are a recorded extraction observation; `--check` verifies their coverage and source fingerprints, but does not rerun pypdf or independently prove parser fidelity. Hashes identify this cleaned snapshot, not a runnable benchmark. The zero answer-read counter is an audit declaration of this workflow, not a filesystem access monitor.
