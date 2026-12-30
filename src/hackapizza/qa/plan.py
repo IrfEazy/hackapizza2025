@@ -250,8 +250,8 @@ def compile_plan(plan: QueryPlan, *, unresolved=frozenset(), sections=True, vari
             complete = f"(d.techniques_complete=1 AND NOT EXISTS (SELECT 1 FROM techniques t WHERE t.dish_id=d.id AND NOT {coverage('family', 't.name')}))"
             return membership(match, complete)
         if c.field == "dietary" and c.operator == "has" and len(values) == 1:
-            match = f"EXISTS (SELECT 1 FROM dietary x WHERE x.dish_id=d.id AND x.name={bind(values[0])})"
-            return membership(match, "0")
+            # A menu mark, not an ingredient check: NULL without a legend for the order or a matched title.
+            return f"(SELECT MAX(x.marked) FROM dietary x WHERE x.dish_id=d.id AND x.name={bind(values[0])})"
         if c.field == "legal_quantities" and c.operator == "has" and not values:
             applicable = "z.kind='ingredient_limit' AND z.subject=f.name"
             compatible = "z.value='dish' AND z.unit=f.unit AND z.amount IS NOT NULL"

@@ -55,7 +55,7 @@ class PlanPatches(StrictModel):
 def planner_catalogue(connection):
     """Full store vocabulary (facts, extracted terms and metadata); bounding happens at prompt time."""
     vocabulary = store_vocabulary(connection)
-    return {**{key: vocabulary[key] for key in ("ingredients", "techniques", "restaurants", "planets", "licences")},
+    return {**{key: vocabulary[key] for key in ("ingredients", "techniques", "restaurants", "planets", "licences", "orders")},
             "chefs": vocabulary["chefs"], "families": vocabulary["families"],
             "rules": inventory(connection)["rules"]}
 

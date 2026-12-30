@@ -189,7 +189,7 @@ def extract_corpus(manifest: dict, mapping: dict[str, int], gateway, out: Path, 
         def locate(value):
             if isinstance(value, dict):
                 for key, item in value.items():
-                    if key in {"quote", "metadata_quote"}:
+                    if key in {"quote", "metadata_quote", "title_quote"}:
                         if item is None:
                             continue
                         locations = []

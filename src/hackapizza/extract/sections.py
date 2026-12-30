@@ -10,6 +10,10 @@ generic prose words are not facts. Provider records are candidates and
 per-fact diagnostics, never sufficient evidence; rejection diagnostics carry
 reasons, never source values.
 
+A dietary label is a menu mark: the menu's own legend binds a symbol to a
+culinary order and the dish title line carries that symbol. It says nothing
+about ingredients, and provider-proposed labels never create it.
+
 A dish list is complete only when its section holds one explicit list block for
 that field, every non-empty line of the block names one distinct stored fact,
 and no stored fact or hedged mention of that kind is left out of the block.
@@ -468,6 +472,8 @@ class HedgedMention(StrictModel):
 
 class SectionDish(Dish):
     dish_id: int
+    # The dish heading with its symbols; None when the dish was not located by a heading line.
+    title_quote: str | None = None
     section: list[int] = Field(min_length=2, max_length=2)
     ingredients: list[IngredientUse] = Field(default_factory=list)
     techniques: list[TechniqueUse] = Field(default_factory=list)
@@ -478,6 +484,41 @@ class SectionMenu(ValidatedMenu):
     dishes: list[SectionDish] = Field(default_factory=list)
     # field -> {"span": [start, end], "text"}: the header source span of each bound value.
     metadata_evidence: dict[str, dict] = Field(default_factory=dict)
+    # {"name": order, "quote": legend line} for each symbol the menu's legend defines.
+    dietary_legend: list[dict] = Field(default_factory=list)
+
+
+def legend_orders(text: str) -> dict[str, tuple[str, str]]:
+    """symbol -> (order name, legend line), from the lines under an order legend heading.
+
+    A symbol bound to two different names is ambiguous and dropped. A line with several symbols
+    defines no order, so its orders stay unknown.
+    """
+    found, inside = {}, False
+    for line in text.splitlines():
+        term = fold_term(line)
+        if term.startswith("legenda") and "ordini" in term:
+            inside = True
+        elif inside and term:
+            # A zero-width joiner builds one emoji out of several symbol characters.
+            if sum(unicodedata.category(c) == "So" for c in line) - line.count("\u200d") > 1:
+                continue
+            match = re.fullmatch(r"\s*([^\w\s]+)\s+(\w.*?)\s*", line)
+            if match and unicodedata.category(match.group(1)[0]) == "So":
+                found.setdefault(match.group(1).replace("\ufe0f", ""), {})[_display(match.group(2))] = line.strip()
+            else:
+                inside = False
+    return {symbol: next(iter(names.items())) for symbol, names in found.items() if len(names) == 1}
+
+
+def dish_title(text: str, section: Section, legend: dict) -> tuple[str, list[str]]:
+    """The heading line(s) accepted by the segmentation, and the legend orders their symbols mark."""
+    start = text.rfind("\n", 0, section.start) + 1
+    end = text.find("\n", section.heading_end)
+    end = len(text) if end < 0 else end
+    symbols = (text[start:section.start] + text[section.heading_end:end]).replace("\ufe0f", "")
+    return (text[start:end].strip(),
+            sorted({name for symbol, (name, _) in legend.items() if symbol in symbols}))
 
 
 def _cue(folded: Folded, start: int) -> str | None:
@@ -773,7 +814,11 @@ def validate_menu(raw, text: str, mapping: dict[str, int], vocabulary: Vocabular
     names = canonical_names(mapping)
     by_key = {section.key: i for i, section in enumerate(segmentation.sections)}
     proposals = [{"ingredient": {}, "technique": {}} for _ in segmentation.sections]
-    labels = [[] for _ in segmentation.sections]
+    legend = legend_orders(text)
+    menu.dietary_legend = [{"name": name, "quote": quote} for name, quote in legend.values()]
+    # Without heading lines (inline fallback) no title was matched, so no mark is read or ruled out.
+    titles = [(None, []) if segmentation.diagnostics["inline_fallback"] else dish_title(text, section, legend)
+              for section in segmentation.sections]
     for i, value in enumerate(raw_dishes):
         location = ["dishes", i]
         if not isinstance(value, dict):
@@ -847,11 +892,10 @@ def validate_menu(raw, text: str, mapping: dict[str, int], vocabulary: Vocabular
         for j, label in enumerate(dish_labels):
             term = fold_term(label) if isinstance(label, str) else ""
             hits = list(term_pattern(term).finditer(scope)) if term else []
-            if hits and any(_cue(folded_scope, m.start()) is None for m in hits):
-                if label not in labels[index]:
-                    labels[index].append(label)
-            else:
+            if not (hits and any(_cue(folded_scope, m.start()) is None for m in hits)):
                 reject(location + ["dietary_labels", j], "unsupported_dietary_label")
+            elif term not in {fold_term(name) for name in titles[index][1]}:
+                reject(location + ["dietary_labels", j], "not_a_legend_mark")
 
     diagnostics = dict(segmentation.diagnostics)
     mentions, incomplete = Counter(), Counter()
@@ -861,7 +905,7 @@ def validate_menu(raw, text: str, mapping: dict[str, int], vocabulary: Vocabular
                 mentions[cue] += 1
         dish = SectionDish(name=" ".join(text[section.start:section.heading_end].split()),
                            quote=text[section.start:section.heading_end], dish_id=section.dish_id,
-                           section=[section.start, section.end], dietary_labels=labels[i])
+                           section=[section.start, section.end], title_quote=titles[i][0], dietary_labels=titles[i][1])
         merged = {}
         for term, spans in sorted(accepted[i].items(), key=lambda item: item[1][0]):
             entry = vocabulary.terms[term]

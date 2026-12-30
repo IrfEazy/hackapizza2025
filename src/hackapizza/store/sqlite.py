@@ -6,7 +6,7 @@ from hackapizza.entities import normalize_name
 from hackapizza.cache import digest
 from hackapizza.extract.schema import VALIDATION_VERSION
 
-STORE_VERSION = "metadata-rules-v6"
+STORE_VERSION = "metadata-rules-v7"
 
 SCHEMA = """
 CREATE TABLE metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL);
@@ -19,7 +19,7 @@ CREATE TABLE dishes(id INTEGER PRIMARY KEY,name TEXT,restaurant_id INTEGER,ingre
 CREATE TABLE ingredients(dish_id INTEGER,name TEXT,quantity REAL,unit TEXT,quote TEXT,UNIQUE(dish_id,name));
 CREATE TABLE techniques(dish_id INTEGER,name TEXT,count INTEGER,quote TEXT,UNIQUE(dish_id,name));
 CREATE TABLE licences(restaurant_id INTEGER,name TEXT,grade INTEGER,quote TEXT);
-CREATE TABLE dietary(dish_id INTEGER,name TEXT);
+CREATE TABLE dietary(dish_id INTEGER,name TEXT,marked INTEGER,quote TEXT,legend TEXT);
 CREATE TABLE rules(kind TEXT,subject TEXT,value TEXT,grade INTEGER,amount REAL,unit TEXT,source TEXT,source_sha256 TEXT,quote TEXT);
 CREATE TABLE distances(origin TEXT,destination TEXT,distance INTEGER,PRIMARY KEY(origin,destination));
 CREATE TABLE fact_spans(dish_id INTEGER,kind TEXT,name TEXT,source TEXT,source_sha256 TEXT,page INTEGER,span_start INTEGER,span_end INTEGER,text TEXT,proposed INTEGER);
@@ -103,8 +103,12 @@ def build_store(extraction: dict, distances: dict, out: Path, *, mapping: dict |
                         connection.execute("INSERT INTO hedged_mentions VALUES (?,?,?,?,?,?,?,?,?,?)", (
                             dish_id, hedged["kind"], normalize_name(hedged["name"]), hedged["cue"], record["source"],
                             record["source_sha256"], location.get("page"), start, end, location["text"]))
-                for label in dish["dietary_labels"]:
-                    connection.execute("INSERT INTO dietary VALUES (?,?)", (dish_id, normalize_name(label)))
+                # One row per legend order of the menu, so an unmarked title is a known "no".
+                if dish.get("title_quote"):
+                    marked = {normalize_name(label) for label in dish["dietary_labels"]}
+                    connection.executemany("INSERT INTO dietary VALUES (?,?,?,?,?)", [
+                        (dish_id, name, int(name in marked), dish["title_quote"], order["quote"])
+                        for order in menu.get("dietary_legend", []) for name in [normalize_name(order["name"])]])
         vocabulary = extraction.get("vocabulary", {}).get("terms", [])
         connection.executemany("INSERT OR IGNORE INTO vocabulary VALUES (?,?,?)", [
             (term["kind"], normalize_name(term["name"]), json.dumps(term.get("origins", []))) for term in vocabulary])

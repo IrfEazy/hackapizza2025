@@ -76,6 +76,12 @@ techniques and 141 both. In 139 prose-only dishes neither list exists
 Carne di Xenodonte", "uovo di Fenice"), or the provider mislabelled "Testa di
 Idra" as a technique.
 
+Under validation v9, two menus have an order legend and six titles carry one of
+its symbols: one dish per order in each of the two menus, so two true dishes for
+each of the three orders. The other dishes of those menus with a matched title
+are false, and dishes of every other menu are unknown. Symbols are read only on
+the heading line; a symbol wrapped to another line would be read as absent.
+
 The proof assumes the printed list is exhaustive. A whole list line lost by PDF
 text extraction cannot be detected: the remaining lines still look like a
 complete list, unless the lost item is also named elsewhere in the section.

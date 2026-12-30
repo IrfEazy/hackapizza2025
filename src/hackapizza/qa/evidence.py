@@ -85,7 +85,8 @@ def collect_evidence(connection, plan, rows, *, unresolved=frozenset(), sections
             subjects.add(record["name"])
             facts.append(fact("licence", record, row["source"], row["source_sha256"]))
         for record in connection.execute("SELECT * FROM dietary WHERE dish_id=?", (row["id"],)):
-            facts.append(fact("dietary", {**dict(record), "quote": row["quote"]}, row["source"], row["source_sha256"]))
+            facts.append(fact("dietary", {**dict(record), "basis": "menu_mark"}, row["source"], row["source_sha256"]))
+            facts.append(fact("dietary_legend", {"name": record["name"], "quote": record["legend"]}, row["source"], row["source_sha256"]))
         for condition, _ in evaluations:
             subjects.update(normalize_name(v) for v in condition["values"])
             if condition["field"] == "distance":
@@ -158,6 +159,6 @@ def collect_evidence(connection, plan, rows, *, unresolved=frozenset(), sections
             if field == "distance":
                 missing.append("direct_matrix_entry_or_planet_missing")
             if field == "dietary":
-                missing.append("explicit_dietary_label_missing")
+                missing.append("menu_legend_or_dish_title_missing")
             predicate["unknown_facts"] = sorted(set(missing)) or ["rule_or_metadata_coverage_unresolved"]
     return rows

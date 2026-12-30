@@ -1,11 +1,12 @@
 import difflib
 import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
 from test_qa import condition, plan
-from hackapizza.qa.plan import UnsupportedPlan, compile_plan, execute_plan, unknown_policy
-from hackapizza.qa.resolve import bounded_catalogue, chef_aliases, is_near_variant, near_variants, resolution_policy, resolve_value, store_vocabulary
+from hackapizza.qa.plan import QueryPlan, UnsupportedPlan, compile_plan, execute_plan, unknown_policy
+from hackapizza.qa.resolve import ORDER_PREFIX, bounded_catalogue, chef_aliases, is_near_variant, near_variants, resolution_policy, resolve_plan, resolve_value, store_vocabulary
 from hackapizza.store.sqlite import build_store, connect_readonly
 
 POLICY = resolution_policy()
@@ -45,6 +46,25 @@ class ResolveValueTests(unittest.TestCase):
         self.assertEqual(resolve_value("farina lunara", ["farina lunare", "farina lunari"], POLICY), (None, "ambiguous"))
         self.assertEqual(resolve_value("tartufo", self.TERMS, POLICY), (None, "below_threshold"))
         self.assertEqual(resolve_value("tartufo", [], POLICY), (None, "empty_vocabulary"))
+
+
+class OrderPrefixTests(unittest.TestCase):
+    def test_the_shared_order_prefix_does_not_make_two_orders_alike(self):
+        orders = ["ordine degli armonisti"]
+        aliases = chef_aliases(orders, lambda name: ORDER_PREFIX.sub("", name))
+
+        def resolve(value):
+            return resolve_value(value, orders, POLICY, aliases, ORDER_PREFIX)[0]
+
+        with sqlite3.connect(":memory:") as db:
+            db.execute("CREATE TABLE dietary(name TEXT)")
+            db.execute("INSERT INTO dietary VALUES ('Ordine degli Armonisti')")
+            leaf = {"kind": "condition", "condition": {"field": "dietary", "operator": "has",
+                                                       "values": ["Ordine degli Atomisti"], "number": None}}
+            plan = QueryPlan.model_validate({"supported": True, "root": leaf})
+            self.assertEqual(resolve_plan(plan, store_vocabulary(db), POLICY)[1], {0})
+        for name in ("Ordine degli Armonisti", "Armonisti", "ordine degli armonsti", "Armonsti"):
+            self.assertEqual(resolve(name), "ordine degli armonisti", name)
 
 
 class MarginTests(unittest.TestCase):
@@ -328,12 +348,12 @@ class BlankAndDuplicateLeafTests(unittest.TestCase):
             result = self.sibling_survives(condition(field, values=["  "]))
             self.assertEqual(result["resolution"][0]["values"][0]["status"], "empty")
             self.assertEqual(result["ids"], [2], field)
-        result = self.sibling_survives(condition("dietary", values=[""]))   # field without a vocabulary
+        result = self.sibling_survives(condition("dietary", values=[""]))
         self.assertEqual((result["ids"], result["resolution"][0]["values"][0]["status"]), ([2], "empty"))
 
-    def test_repeated_values_on_vocabularyless_field_are_unknown(self):
+    def test_repeated_values_on_a_store_without_orders_are_unknown(self):
         result = self.sibling_survives(condition("dietary", values=["vegan", "Vegan"]))
-        self.assertEqual((result["ids"], result["resolution"][0]["values"][1]["status"]), ([2], "duplicate_value"))
+        self.assertEqual((result["ids"], result["resolution"][0]["values"][1]["status"]), ([2], "empty_vocabulary"))
 
     def test_counting_duplicates_after_normalisation_are_unknown(self):
         for node in (condition("ingredient", "exact", ["Basilico", "basilico"], 2), condition("ingredient", "at_least", ["Basilico", "basilico"], 2)):
