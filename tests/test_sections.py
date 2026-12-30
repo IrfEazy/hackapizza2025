@@ -7,9 +7,11 @@ from pathlib import Path
 from hackapizza.extract.pipeline import extract_corpus
 from hackapizza.extract.rules import salvage_rules
 from hackapizza.extract.schema import Licence
-from hackapizza.extract.sections import (build_vocabulary, fold, licence_from_header, manual_licences,
-                                         manual_techniques, segment, validate_menu)
+from hackapizza.extract.sections import (build_vocabulary, dish_title, fold, legend_orders, licence_from_header,
+                                         manual_licences, manual_techniques, segment, validate_menu)
 from hackapizza.llm import LLMResult
+from hackapizza.qa.plan import QueryPlan, execute_plan
+from hackapizza.qa.repair import planner_catalogue
 from hackapizza.store.sqlite import build_store, connect_readonly, inventory
 
 MANUAL = """Capitolo 1
@@ -57,6 +59,127 @@ VOCABULARY_CANDIDATES = candidates(
 
 def vocabulary(menu=MENU):
     return build_vocabulary(VOCABULARY_CANDIDATES, {"Menu/prova.pdf": menu, "Misc/Manuale.pdf": MANUAL}, MAPPING)
+
+
+# Verbatim excerpts of the menus: two list dishes, the one with the misspelled heading, one prose dish.
+STEAM = "Cottura a Vapore con Flusso di Particelle Isoarmoniche"
+PULSE = "Ebollizione Magneto-Cinetica Pulsante"
+LIST_MENU = """Menu
+L'Estasi Cosmica di Nova
+Ingredienti
+Polvere di Pulsar
+Foglie di Mandragora
+Carne di Balena spaziale
+Pane di Luce
+Granuli di Nebbia Arcobaleno
+Funghi Orbitali
+Sale Temporale
+Tecniche
+Cottura a Vapore con Flusso di Particelle Isoarmoniche
+Sinfonia Cosmica di Luminiscenze e Contrasti
+Ingredienti
+Uova di Fenice
+Carne di Drago
+Carne di Kraken
+Amido di Stellarion
+Riso di Cassandra
+Spezie Melange
+Slurm
+Tecniche
+Ebollizione Magneto-Cinetica Pulsante
+Grigliatura Eletro-Molecolare a Spaziatura Variabile
+Sinfonia Cosmica di Terracotta
+Ingredienti
+Polvere di Crononite
+Radici di Gravità
+Foglie di Mandragora
+Plasma Vitale
+Sale Temporale
+Techniques
+Amalgamazione Sintetica Molecolare
+Incisione Elettromagnetica Plasmica
+Sferificazione Filamentare a Molecole Vibrazionali
+Impasto Gravitazionale Vorticoso
+Galassia di Sapore Interdimensionale
+Un antipasto di Cristalli di Memoria in Cottura a Vapore con Flusso di Particelle Isoarmoniche,
+"""
+LIST_MAPPING = {"l'estasi cosmica di nova": 1, "sinfonia cosmica di luminiscenze e contrasti": 2,
+                "sinfonia cosmica di terracotta": 3, "galassia di sapore interdimensionale": 4}
+
+
+def list_vocabulary():
+    """Every excerpt line proposed by its list's kind, as the provider would."""
+    proposed, kind = [("ingredient", "Cristalli di Memoria")], None
+    for line in LIST_MENU.splitlines():
+        if line in {"Ingredienti", "Tecniche", "Techniques"}:
+            kind = "ingredient" if line == "Ingredienti" else "technique"
+        elif line.lower() in LIST_MAPPING:
+            kind = None
+        elif kind:
+            proposed.append((kind, line))
+    return build_vocabulary(proposed, {"Menu/elenchi.pdf": LIST_MENU}, LIST_MAPPING)
+
+
+class ListCompletenessTests(unittest.TestCase):
+    def flags(self, text):
+        menu, _, diagnostics = validate_menu(None, text, LIST_MAPPING, list_vocabulary())
+        return ({d.dish_id: (d.ingredients_complete, d.techniques_complete) for d in menu.dishes},
+                diagnostics["incomplete_lists"], menu)
+
+    def test_explicit_lists_are_complete_and_prose_is_not(self):
+        flags, incomplete, menu = self.flags(LIST_MENU)
+        self.assertEqual(flags, {1: (True, True), 2: (True, True), 3: (True, True), 4: (False, False)})
+        self.assertEqual(incomplete, {"ingredients.no_list_block": 1, "techniques.no_list_block": 1})
+        self.assertEqual(len(menu.dishes[2].techniques), 4)
+
+        extraction = {"canonical_dishes": LIST_MAPPING, "rules": [], "menus": [
+            {"source": "Menu/elenchi.pdf", "source_sha256": "h", "value": menu.model_dump()}]}
+        with tempfile.TemporaryDirectory() as directory:
+            build_store(extraction, {}, Path(directory) / "store.sqlite", mapping=LIST_MAPPING)
+            with connect_readonly(Path(directory) / "store.sqlite") as db:
+                only = execute_plan(db, QueryPlan.model_validate({"supported": True, "root": {
+                    "kind": "condition", "condition": {"field": "technique", "operator": "only", "values": [STEAM]}}}))
+        self.assertEqual(only["ids"], [1])
+        self.assertEqual(only["excluded_ids"], [2, 3])
+        self.assertEqual(only["unresolved_ids"], [4])
+
+    def test_a_list_not_fully_accounted_for_stays_incomplete(self):
+        cases = {
+            "unmatched_line": (PULSE, PULSE.replace(" ", "\n", 1)),  # broken by the layout
+            "duplicate_line": (PULSE, PULSE + "\n" + PULSE),
+            "repeated_list_heading": (PULSE, PULSE + "\nTecniche\n" + PULSE),
+            "empty_list": (PULSE + "\nGrigliatura Eletro-Molecolare a Spaziatura Variabile", ""),
+        }
+        for reason, (old, new) in cases.items():
+            with self.subTest(reason=reason):
+                flags, incomplete, _ = self.flags(LIST_MENU.replace(old, new))
+                self.assertEqual(flags[2], (True, False))
+                self.assertEqual(incomplete[f"techniques.{reason}"], 1)
+
+    def with_prose(self, sentence):
+        heading = "Sinfonia Cosmica di Luminiscenze e Contrasti\n"
+        return self.flags(LIST_MENU.replace(heading, heading + sentence + "\n"))
+
+    def test_a_fact_outside_the_list_leaves_it_incomplete(self):
+        flags, incomplete, _ = self.with_prose("Servito con Pane di Luce.")
+        self.assertEqual(flags[2], (False, True))
+        self.assertEqual(incomplete.get("ingredients.fact_outside_list"), 1)
+        flags, _, _ = self.with_prose("Servito senza Pane di Luce.")
+        self.assertEqual(flags[2], (True, True))
+
+    def test_a_hedged_mention_outside_the_list_leaves_it_incomplete_and_unknown(self):
+        flags, incomplete, menu = self.with_prose("Può contenere Pane di Luce.")
+        self.assertEqual(flags[2], (False, True))
+        self.assertEqual(incomplete.get("ingredients.hedged_mention"), 1)
+        extraction = {"canonical_dishes": LIST_MAPPING, "rules": [], "menus": [
+            {"source": "Menu/elenchi.pdf", "source_sha256": "h", "value": menu.model_dump()}]}
+        with tempfile.TemporaryDirectory() as directory:
+            build_store(extraction, {}, Path(directory) / "store.sqlite", mapping=LIST_MAPPING)
+            with connect_readonly(Path(directory) / "store.sqlite") as db:
+                has = execute_plan(db, QueryPlan.model_validate({"supported": True, "root": {
+                    "kind": "condition", "condition": {"field": "ingredient", "operator": "has",
+                                                       "values": ["Pane di Luce"]}}}))
+        self.assertIn(2, has["unresolved_ids"])
 
 
 class FoldTests(unittest.TestCase):
@@ -311,6 +434,104 @@ class CorpusTests(unittest.TestCase):
                               [tuple(row) for row in db.execute("SELECT kind,name FROM vocabulary")])
                 with self.assertRaises(sqlite3.OperationalError):
                     db.execute("DELETE FROM fact_spans")
+
+
+ORDERS_MENU = """Ristorante Prova
+Menu
+Pizza Cosmica 🪐
+Con Pane di Luce 🌱.
+Cosmic Harmony
+Per l'Ordine dei Naturalisti.
+Legenda Ordini Professionali Gastronomici
+🪐  Ordine della Galassia di Andromeda
+🌱  Ordine dei Naturalisti
+"""
+
+
+class OrderMarkTests(unittest.TestCase):
+    """Legend and title layout copied from the two source menus that mark culinary orders."""
+
+    def test_title_symbol_of_the_menu_legend_decides_true_false_unknown(self):
+        other = "Menu\nPiatto Assente 🪐\nTesto."  # same symbol, no legend in this menu
+        manifest = {"documents": [
+            {"source": "Menu/prova.pdf", "source_sha256": "a", "pages": [{"page": 1, "text": ORDERS_MENU}]},
+            {"source": "Menu/altro.pdf", "source_sha256": "b", "pages": [{"page": 1, "text": other}]}]}
+
+        def response(restaurant, dishes):
+            return {"restaurant": restaurant, "planet": None, "chef": None, "metadata_quote": restaurant,
+                    "licences": [], "licences_complete": False, "dishes": [
+                        {"name": name, "quote": name, "ingredients": [], "techniques": [],
+                         "ingredients_complete": False, "techniques_complete": False,
+                         "dietary_labels": labels} for name, labels in dishes]}
+
+        gateway = Gateway({"Ristorante Prova": response("Ristorante Prova", [
+            ("Cosmic Harmony", ["Ordine dei Naturalisti"])]), "Testo": response("Altro", [])})
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            extraction = extract_corpus(manifest, MAPPING, gateway, root / "extraction.json")
+            self.assertEqual(extraction["rejection_counts"]["records"], {"not_a_legend_mark": 1})
+            build_store(extraction, {}, root / "store.sqlite")
+            connection = connect_readonly(root / "store.sqlite")
+
+            def run(order, negate=False):
+                node = {"kind": "condition", "condition": {"field": "dietary", "operator": "has", "values": [order]}}
+                node = {"kind": "not", "conditions": [node]} if negate else node
+                result = execute_plan(connection, QueryPlan.model_validate({"supported": True, "root": node}))
+                return result, (result["ids"], result["excluded_ids"], result["unresolved_ids"])
+
+            for name in ("Ordine della Galassia di Andromeda", "Galassia di Andromeda"):
+                self.assertEqual(run(name)[1], ([1], [2], [3, 4]))
+                self.assertEqual(run(name, negate=True)[1], ([2], [1], [3, 4]))
+            # The symbol in the description and the order named in the prose or legend mark nothing.
+            self.assertEqual(run("Naturalisti")[1], ([], [1, 2], [3, 4]))
+            self.assertEqual(run("Ordine degli Armonisti")[1], ([], [], [1, 2, 3, 4]))
+            facts = run("Galassia di Andromeda")[0]["evidence"][0]["facts"]
+            mark = next(f for f in facts if f["kind"] == "dietary" and f["marked"])
+            self.assertEqual((mark["name"], mark["quote"], mark["basis"]),
+                             ("ordine della galassia di andromeda", "Pizza Cosmica 🪐", "menu_mark"))
+            self.assertEqual(mark["locations"][0]["page"], 1)
+            connection.close()
+
+    def test_symbol_after_a_heading_note_marks_and_the_selector_is_ignored(self):
+        legend = legend_orders("Legenda Ordini\n🪐\ufe0f Ordine dei Naturalisti")
+        for line in ("Pizza Cosmica - nota 🪐", "Pizza Cosmica 🪐\ufe0f"):
+            text = f"Menu\n{line}\nTesto."
+            section = segment(text, MAPPING).sections[0]
+            self.assertEqual(dish_title(text, section, legend), (line, ["Ordine dei Naturalisti"]))
+        # The selector also sits inside joined emoji, where only stripping it on both sides matches.
+        flag = "🏳\ufe0f\u200d🌈"
+        text = f"Menu\nPizza Cosmica {flag}\nTesto."
+        legend = legend_orders(f"Legenda Ordini\n{flag} Ordine F")
+        self.assertEqual(dish_title(text, segment(text, MAPPING).sections[0], legend)[1], ["Ordine F"])
+
+    def test_ambiguous_symbols_and_lines_with_two_symbols_bind_nothing(self):
+        legend = legend_orders("Legenda Ordini\n🪐 Ordine A 🌱 Ordine B\n🪐🌱 Ordine C\n🌕 Ordine D\n"
+                               "🌕 Ordine E\n🔥 Ordine F\n")
+        self.assertEqual({symbol: name for symbol, (name, _) in legend.items()}, {"🔥": "Ordine F"})
+
+    def test_legend_is_evidence_of_a_no_and_an_unmatched_title_is_unknown(self):
+        documents = [("Menu/prova.pdf", "Ristorante Prova\nMenu\nPizza Cosmica\nTesto."),
+                     ("Menu/inline.pdf", "Menu\nOggi serviamo Piatto Assente a tutti.")]
+        manifest = {"documents": [
+            {"source": source, "source_sha256": source,
+             "pages": [{"page": 1, "text": text + "\nLegenda Ordini\n🪐 Ordine dei Naturalisti"}]}
+            for source, text in documents]}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            extraction = extract_corpus(manifest, MAPPING, Gateway({"Menu": RuntimeError("offline")}),
+                                        root / "extraction.json")
+            build_store(extraction, {}, root / "store.sqlite")
+            connection = connect_readonly(root / "store.sqlite")
+            result = execute_plan(connection, QueryPlan.model_validate({"supported": True, "root": {
+                "kind": "condition",
+                "condition": {"field": "dietary", "operator": "has", "values": ["Naturalisti"]}}}))
+            self.assertEqual((result["ids"], result["excluded_ids"], result["unresolved_ids"]), ([], [1], [2, 3, 4]))
+            self.assertEqual(planner_catalogue(connection)["orders"], ["ordine dei naturalisti"])
+            # The "no" of dish 1 carries the legend line that makes it known.
+            facts = next(item for item in result["evidence"] if item["id"] == 1)["facts"]
+            self.assertIn("🪐 Ordine dei Naturalisti",
+                          [fact["quote"] for fact in facts if fact["kind"] == "dietary_legend"])
+            connection.close()
 
 
 if __name__ == "__main__":

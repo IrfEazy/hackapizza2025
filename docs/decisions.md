@@ -35,3 +35,8 @@
   - `844885e5fbb4` is now `35ceebdbf4ba`
   - `96ce03125fdb` is now `36450bf44bae`
   - `9ec78109842c` is now `d571228d4473`
+
+- 2026-12-30 query predicates: a predicate stays in the planner vocabulary only if the sources can make it true, and false unless that is impossible by design; [architecture](architecture.md#predicates-and-what-the-sources-support) lists them. Consequences:
+  - Legal limits (owner decision): a blog percentage without a stated basis is compared with a limit by mass or volume as is. The [challenge statement](audit.md#challenge-statement) does not settle it, and requiring the same basis would leave no legal dish.
+  - Double application: replaced by at least N distinct techniques of one manual category, the only form the menus describe.
+  - Licences and culinary orders: an unstated licence is unknown, not absent; an order is a mark in the menu, not a check of ingredients.

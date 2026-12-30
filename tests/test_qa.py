@@ -59,11 +59,13 @@ class QueryTests(unittest.TestCase):
         self.assertEqual(self.ids(condition("required_licence", "exact", ["Q"], 2)), [1])
         self.assertEqual(self.ids(condition("chef_licence", "exact", ["Q"], 2)), [])
         self.assertEqual(self.ids(condition("family", values=["taglio"])), [1])
-        self.assertEqual(self.ids(condition("technique", values=["T"], number=2)), [1])
-        self.assertEqual(self.ids(condition("technique", values=["T"], number=3)), [])
+        self.assertEqual(self.ids(condition("technique", values=["T"], number=1)), [1])
+        for number in (0, 2, 3):  # repeated use of one technique is not offered
+            with self.assertRaises(UnsupportedPlan):
+                self.ids(condition("technique", values=["T"], number=number))
 
     def test_quantity_and_chef_compliance_require_positive_rules(self):
-        self.assertEqual(self.ids(condition("legal_quantities")), [1])
+        self.assertEqual(self.ids(condition("known_quantities_legal")), [1])
         self.assertEqual(self.ids(condition("chef_licensed")), [1])
 
     def test_sql_injection_remains_a_bound_value(self):
@@ -147,10 +149,51 @@ class SafetyRegressionTests(unittest.TestCase):
                 self.assertEqual(result["ids"], ids)
                 self.assertEqual(result["unresolved_ids"], unresolved)
 
+    def test_family_at_least_counts_distinct_techniques_of_one_category(self):
+        first, second, other = "cottura sottovuoto bioma sintetico", "cottura sottovuoto pulsar magnetica", "taglio sinaptico biomimetico"
+        categories = {first: "sottovuoto", second: "sottovuoto", other: "taglio"}
+
+        def run(names, number=2, complete=True, covered=categories, negate=False):
+            data = dataset()
+            dish = data["menus"][0]["value"]["dishes"][0]
+            dish["techniques"] = [{"name": name, "count": 2, "quote": "q"} for name in names]
+            dish["techniques_complete"] = complete
+            data["rules"][0]["value"] = {
+                "coverage": [{"kind": "family", "subject": name, "quote": "q"} for name in covered],
+                "rules": [{"kind": "family", "subject": name, "value": value, "grade": None, "amount": None, "unit": None, "quote": f"{name}: {value}"}
+                          for name, value in categories.items()] * 2}
+            node = condition("family", "at_least", ["sottovuoto"], number)
+            return self.execute({"kind": "not", "conditions": [node]} if negate else node, data)
+
+        cases = [
+            (([first, second],), {}, "true"),
+            (([first, second],), {"complete": False}, "true"),
+            (([first, other],), {"number": 1}, "true"),
+            (([first, first.upper(), other],), {}, "false"),  # one technique, repeated: counts once
+            (([first, second],), {"number": 3}, "false"),
+            (([first, other],), {"complete": False}, "unknown"),
+            (([first, other],), {"covered": [first]}, "unknown"),
+        ]
+        negated = {"true": "false", "false": "true", "unknown": "unknown"}
+        for args, kwargs, outcome in cases:
+            with self.subTest(args=args, kwargs=kwargs):
+                self.assertEqual(run(*args, **kwargs)["evidence"][0]["outcome"], outcome)
+                self.assertEqual(run(*args, **kwargs, negate=True)["evidence"][0]["outcome"], negated[outcome])
+        row = run([first, second, other])["evidence"][0]
+        self.assertEqual(row["predicates"][0]["counted_techniques"], [first, second])
+        self.assertLessEqual({f"{first}: sottovuoto", f"{second}: sottovuoto"}, {f["quote"] for f in row["facts"] if f["kind"] == "family"})
+
+    def test_family_at_least_needs_one_category_and_a_positive_number(self):
+        for values, number in ((["taglio"], None), (["taglio"], 0), (["taglio", "impasto"], 2), ([], 1)):
+            data = dataset()
+            data["rules"][0]["value"]["rules"].append(dict(data["rules"][0]["value"]["rules"][0], value="impasto"))
+            with self.subTest(values=values, number=number), self.assertRaises(UnsupportedPlan):
+                self.execute(condition("family", "at_least", values, number), data)
+
     def test_or_branch_legal_unknown_does_not_veto_independent_true(self):
         data = dataset()
         data["rules"] = []
-        result = self.execute({"kind": "any", "conditions": [condition("planet", values=["Asgard"]), condition("legal_quantities")]}, data)
+        result = self.execute({"kind": "any", "conditions": [condition("planet", values=["Asgard"]), condition("known_quantities_legal")]}, data)
         self.assertEqual(result["ids"], [1, 2])
         self.assertEqual(result["status"], "complete")
 
@@ -221,52 +264,123 @@ class SafetyRegressionTests(unittest.TestCase):
                 self.assertEqual(result["excluded_ids"], [1] if expected == 0 else [])
                 self.assertEqual(result["unresolved_ids"], [1, 2] if expected is None else [2])
 
-    def test_all_compatible_legal_maxima_and_boundaries(self):
-        for limit, expected in [(1, []), (2, [1]), (3, [1])]:
-            data = dataset()
-            rule = dict(data["rules"][0]["value"]["rules"][-1], amount=limit, quote=f"A max {limit}g")
-            data["rules"][0]["value"]["rules"].append(rule)
-            result = self.execute(condition("legal_quantities"), data)
-            self.assertEqual(result["ids"], expected)
-            if limit == 1:
-                self.assertEqual(result["excluded_ids"], [1])
+    def legal(self, percent=2, basis=None, substances=(("K", 1),), rules=(("K", "above", 0.5, None, 3, "massa"),), negate=False, ingredients=None, name="A", also=None):
+        """Outcome of dish 1; rules are (coefficient, comparator, lower, upper, limit, basis)."""
+        data = dataset()
+        value = data["rules"][0]["value"]
+        value["regulated_substances"] = [{"name": name, "subject_match": "exact", "category": "c", "coefficient": symbol,
+                                          "value": number, "quote": f"{symbol}: {number}"} for symbol, number in substances]
+        if also:
+            value["regulated_substances"].append(dict(value["regulated_substances"][0], name=also))
+        value["quantity_rules"] = [dict(zip(("coefficient", "comparator", "lower", "upper", "limit_percent", "basis"), row),
+                                        quote=f"limit {row}") for row in rules]
+        value["reviewed_quantities"] = [] if percent is None else [
+            {"dish_id": 1, "name": name, "percent": percent, "basis": basis, "quote": f"A ({percent}%)"}]
+        if ingredients is not None:
+            data["menus"][0]["value"]["dishes"][0]["ingredients"] = ingredients
+        node = condition("known_quantities_legal")
+        row = self.execute({"kind": "not", "conditions": [node]} if negate else node, data)["evidence"][0]
+        return row["outcome"], row["predicates"][0]
+
+    def test_quantity_limits_boundaries_classes_and_bases(self):
+        default = (None, None, None, None, 5, "massa o volume")
+        above = ("K", "above", 0.5, None, 3, "massa")
+        strict = ("H", "between", 0.2, 0.9, 1, None)
+        below = ("K", "below", None, 2, 3, None)
+        broken = ("K", "above", None, None, 3, "massa")
+        both = (("K", 1), ("H", 0.5))
+        cases = [
+            ({}, "true", []),
+            ({"percent": 3}, "true", []),
+            ({"percent": 3.01}, "false", []),
+            ({"percent": 3, "basis": "massa"}, "true", []),
+            ({"basis": "volume"}, "unknown", ["basis_not_comparable"]),
+            ({"percent": 4, "basis": "volume"}, "unknown", ["basis_not_comparable"]),
+            ({"percent": 6, "basis": "volume", "rules": [default], "substances": (("K", 1),)}, "false", []),
+            ({"percent": None}, "unknown", ["quantity_missing"]),
+            ({"substances": both, "rules": [above, strict, default]}, "false", []),  # strictest class wins
+            ({"percent": 1, "substances": both, "rules": [above, strict]}, "true", []),
+            ({"percent": 3, "rules": [below, default]}, "true", []),
+            ({"percent": 4, "rules": [default, above], "substances": (("K", 0.5),)}, "true", []),  # no class: 5%
+            ({"percent": 5.1, "rules": [default, above], "substances": (("K", 0.5),)}, "false", []),
+            ({"percent": 9, "rules": [default, broken]}, "unknown", ["substance_class_unresolved", "limit_missing"]),
+            ({"percent": 1, "rules": [default, above], "substances": (("K", None),)}, "unknown",
+             ["substance_class_unresolved", "limit_missing"]),
+            ({"percent": 1, "substances": both, "rules": [above, ("H", None, None, None, 1, None)]}, "unknown",
+             ["substance_class_unresolved"]),
+            ({"percent": 4, "substances": both, "rules": [above, ("H", None, None, None, 1, None)]}, "false", []),
+            ({"rules": []}, "unknown", ["limit_missing"]),
+        ]
+        negated = {"true": "false", "false": "true", "unknown": "unknown"}
+        for kwargs, outcome, missing in cases:
+            with self.subTest(**kwargs):
+                result, predicate = self.legal(**kwargs)
+                self.assertEqual(result, outcome)
+                self.assertEqual(self.legal(**kwargs, negate=True)[0], negated[outcome])
+                if outcome == "unknown":
+                    self.assertEqual(predicate["regulated_ingredients"][0]["missing"], missing)
+
+    def test_quantity_limits_at_coefficient_thresholds(self):
+        above = ("K", "above", 0.9, None, 0.5, None)
+        between = ("K", "between", 0.65, 0.9, 1, None)
+        below = ("K", "below", None, 0.7, 3, None)
+        default = (None, None, None, None, 5, None)
+        for value, percent, rules, outcome in (
+                (0.65, 2, [between, default], "false"), (0.9, 2, [between, default], "false"),
+                (0.9, 1, [above, between], "true"), (0.7, 4, [below, default], "true")):
+            with self.subTest(value=value, percent=percent):
+                self.assertEqual(self.legal(percent=percent, substances=(("K", value),), rules=rules)[0], outcome)
+
+    def test_near_spelling_of_a_substance_blocks_true_only(self):
+        def ingredient(name):
+            return {"name": name, "quantity": None, "unit": None, "quote": name}
+
+        substances = (("K", 1),)
+        data = {"substances": substances, "ingredients": [ingredient("Uova di fenice"), ingredient("Uovo di fenice")]}
+        for percent, outcome in ((2, "unknown"), (4, "false")):
+            result, predicate = self.legal(percent=percent, name="Uova di fenice", **data)
+            self.assertEqual(result, outcome)
+            self.assertEqual(predicate["unresolved_ingredients"],
+                             [{"name": "uovo di fenice", "near_substance": "uova di fenice"}])
+        self.assertIn("near_spelling:uovo di fenice", self.legal(name="Uova di fenice", **data)[1]["unknown_facts"])
+        # Two stored substances with near names are distinct, not unresolved.
+        result, predicate = self.legal(name="Uova di fenice", also="Uovo di fenice", **data)
+        self.assertEqual((result, predicate["unresolved_ingredients"]), ("unknown", []))
+        self.assertEqual(predicate["unknown_facts"].count("quantity_missing:uovo di fenice"), 1)
+
+    def test_quantity_evidence_names_sources_scope_and_missing_item(self):
+        _, predicate = self.legal()
+        self.assertIn("not proof of legality", predicate["scope"])
+        entry, = predicate["regulated_ingredients"]
+        self.assertEqual((entry["name"], entry["quantities"][0]["percent"], entry["quantities"][0]["source"]), ("a", 2, "manual"))
+        self.assertEqual((entry["limits"][0]["limit_percent"], entry["limits"][0]["source_sha256"]), (3, "def"))
+        _, predicate = self.legal(percent=None)
+        self.assertIn("quantity_missing:a", predicate["unknown_facts"])
+        outcome, predicate = self.legal(substances=())
+        self.assertEqual((outcome, predicate["regulated_ingredients"]), ("unknown", []))
+        self.assertIn("no_regulated_ingredient", predicate["unknown_facts"])
 
     def test_empty_fact_lists_do_not_establish_compliance(self):
         data = dataset()
         dish = data["menus"][0]["value"]["dishes"][0]
         dish["ingredients"] = []
         dish["techniques"] = []
-        for field in ("legal_quantities", "chef_licensed"):
+        for field in ("known_quantities_legal", "chef_licensed"):
             self.assertEqual(self.execute(condition(field), data)["unresolved_ids"], [1, 2])
-
-    def test_legal_units_scope_quantity_and_coverage_are_unknown(self):
-        for mutation in ["units", "scope", "quantity", "coverage", "rules"]:
-            data = dataset()
-            rule = data["rules"][0]["value"]["rules"][-1]
-            if mutation == "units":
-                rule["unit"] = "mg"
-            elif mutation == "scope":
-                rule["value"] = "daily"
-            elif mutation == "quantity":
-                data["menus"][0]["value"]["dishes"][0]["ingredients"][0]["quantity"] = None
-            elif mutation == "coverage":
-                data["rules"][0]["value"]["coverage"] = []
-            else:
-                data["rules"] = []
-            result = self.execute(condition("legal_quantities"), data)
-            self.assertEqual(result["ids"], [], mutation)
-            self.assertEqual(result["unresolved_ids"], [1, 2], mutation)
 
     def test_known_legal_violation_wins_other_unknown_facts(self):
         data = dataset()
         dish = data["menus"][0]["value"]["dishes"][0]
         dish["ingredients_complete"] = False
         dish["ingredients"].append({"name": "B", "quantity": None, "unit": None, "quote": "B"})
-        data["rules"][0]["value"]["rules"][-1]["amount"] = 1
-        data["rules"][0]["value"]["coverage"] = []
-        result = self.execute(condition("legal_quantities"), data)
+        value = data["rules"][0]["value"]
+        value["regulated_substances"].append(dict(value["regulated_substances"][0], name="B"))
+        value["reviewed_quantities"][0]["percent"] = 4
+        result = self.execute(condition("known_quantities_legal"), data)
         self.assertEqual(result["excluded_ids"], [1])
         self.assertEqual(result["unresolved_ids"], [2])
+        value["reviewed_quantities"][0]["percent"] = 2  # B has no quantity: not provable
+        self.assertEqual(self.execute(condition("known_quantities_legal"), data)["unresolved_ids"], [1, 2])
 
     def test_decisive_nonmenu_provenance_and_matrix_cell(self):
         data = dataset()
@@ -322,12 +436,12 @@ class SafetyRegressionTests(unittest.TestCase):
 
     def test_duplicate_rules_do_not_change_truth(self):
         data = dataset()
-        before = self.execute(condition("legal_quantities"), data)
+        before = self.execute(condition("known_quantities_legal"), data)
         data["rules"] *= 3
         dish = data["menus"][0]["value"]["dishes"][0]
         dish["ingredients"] *= 3
         dish["techniques"] *= 3
-        after = self.execute(condition("legal_quantities"), data)
+        after = self.execute(condition("known_quantities_legal"), data)
         for key in ["ids", "excluded_ids", "unresolved_ids", "status"]:
             self.assertEqual(before[key], after[key])
         self.assertEqual(before["evidence"][0]["facts"], after["evidence"][0]["facts"])

@@ -80,8 +80,22 @@ class PlannerSchemaTests(unittest.TestCase):
         self.assertIn("never a reason", text)
         self.assertIn("supported=false", text)
 
+    def test_prompt_offers_distinct_category_counts_not_repeated_techniques(self):
+        text = qa_pipeline.PLANNER_INSTRUCTION
+        self.assertNotIn("technique has number=2", text)
+        self.assertIn("family at_least ['surgelamento'] number2", text)
+        self.assertIn("'una doppia cottura a vapore' is family at_least ['vapore'] number2", text)
+        self.assertIn("not repetitions of one technique", text)
+
+    def test_prompt_limits_the_quantity_predicate_to_known_ingredients(self):
+        text = qa_pipeline.PLANNER_INSTRUCTION
+        self.assertIn("known_quantities_legal has values=[] checks only the known regulated ingredients", text)
+        self.assertIn("never proof that the dish is legal", text)
+        self.assertIn("known_quantities_legal has []]", text)
+        self.assertNotIn("legal_quantities", text)
+
     def test_versions(self):
-        self.assertNotEqual(qa_pipeline.PLAN_VERSION, "bounded-plan-v5-closed-world-canonical")
+        self.assertNotEqual(qa_pipeline.PLAN_VERSION, "bounded-plan-v7-distinct-category-techniques")
         self.assertEqual(qa_pipeline.EXTRACTION_PIPELINE_VERSION, "bounded-plan-v3-entity-repair")
 
 
