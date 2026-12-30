@@ -18,7 +18,7 @@ Multi-hop does **not** mean multiple constraints on the same dish. Prompts 9–1
 The main ambiguities to preserve for later review are:
 
 - Prompts 15 and 44 say “exclusively”; this may mean the complete technique set must contain only the named technique, rather than just excluding the listed alternatives. Record the unresolved scope.
-- Prompts 25–26 require a *double* application. A set of techniques loses multiplicity; store application counts only when evidenced and leave missing counts unknown.
+- Prompts 25–26 require a *double* application. No menu applies one technique twice; the dishes that describe a double cooking use two techniques of one category, so `family` counts distinct techniques.
 - Prompt 22 says “vostro pianeta” without binding a planet. It receives ingredient/technique labels, but no named-location label. No planet should be guessed.
 - Prompts 39–43 exclude listed alternatives: avoid each prohibited ingredient/technique, with explicit Boolean scope. Prompts 61–72 use positive OR, not AND.
 - Prompts 73–76 require at least two distinct listed ingredients; duplicate mentions must not satisfy the threshold. “Spezie di Melange” in 75 needs a reviewed alias to “Spezie Melange”.
