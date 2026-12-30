@@ -15,8 +15,9 @@ uv run --offline --no-sync python -B scripts/check_project.py
 uv run --offline --no-sync python -B scripts/check_security.py
 ```
 
-The security guard uses standard-library TOML parsing on Python 3.11+ and the
-explicitly pinned dev-group parser on Python 3.10. The system pre-commit hook
+Declare libraries in `pyproject.toml` without versions: uv resolves them and
+`uv lock --upgrade` updates them. Never overwrite `.cache/hackapizza/ingested.json`
+([reason](docs/reproduction.md#source-parsing-demo)). The system pre-commit hook
 uses `uv run --offline --no-sync`; keep the external environment/cache variables
 above exported in the commit shell after syncing the dev group.
 

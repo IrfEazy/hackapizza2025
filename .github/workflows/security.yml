@@ -12,6 +12,9 @@ jobs:
         with:
           fetch-depth: 1
           persist-credentials: false
+      - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+        with:
+          enable-cache: false
       - name: Install verified pinned native Gitleaks
         shell: bash
         run: |
@@ -24,4 +27,4 @@ jobs:
           tar -xzf "$scanner_dir/release.tar.gz" -C "$scanner_dir" gitleaks
           echo "$scanner_dir" >> "$GITHUB_PATH"
       - name: Verify structure, detection and complete candidate tree
-        run: python3 -B scripts/check_security.py
+        run: uv run --no-project python -B scripts/check_security.py

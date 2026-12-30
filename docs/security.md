@@ -32,9 +32,9 @@ Other platforms require their corresponding upstream archive/checksum. Put the
 verified executable on `PATH`; the checks reject missing or different versions.
 `check_security.py` verifies this first and stops, naming the expected and found
 version, before running any test.
-Python 3.10 or later is required. The guard parses TOML with standard-library
-`tomllib` on Python 3.11+, or the explicitly pinned `tomli==2.5.0` development
-dependency on Python 3.10. Keep the environment and cache outside the scanned tree:
+Python 3.15 is required. Keep the environment and cache outside the scanned tree,
+and leave free space in the temporary directory: a full one makes the scan fail
+with suppressed diagnostics.
 
 ```sh
 export UV_PROJECT_ENVIRONMENT=/tmp/hackapizza-project-venv
