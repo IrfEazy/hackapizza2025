@@ -53,7 +53,7 @@ The [summary](artifacts/experiments/summary.md) also lists the earlier Public de
 | [Previous planner contract](artifacts/eval/planner-v8-gpt-6-luna.json) | 0.663333 | 1 | 7 | USD 0.10 |
 | [Current planner contract](artifacts/eval/planner-v9-gpt-6-luna.json) | 0.780000 | 0 | 3 | USD 0.10 |
 
-Both runs use the same extraction, questions and labels, so the difference comes from the planner contract and prompt. They are development results on the questions used for tuning: only a new frozen experiment can say how well they generalize.
+Both runs use the same extraction, questions and labels, and differ only in the planner contract and prompt. Each was run once, so part of the difference can be model variation. They are development results on the questions used for tuning: only a new frozen experiment can say how well they generalize.
 
 ## Run locally
 
