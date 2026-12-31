@@ -1,5 +1,5 @@
 """Bounded plans compile to parameterized SELECT predicates, never model SQL."""
-from typing import Literal
+from typing import Literal, Union
 from pydantic import Field, model_validator
 from hackapizza.entities import normalize_name
 from hackapizza.extract.schema import StrictModel
@@ -7,6 +7,8 @@ from hackapizza.extract.schema import StrictModel
 
 ConditionField = Literal["ingredient", "technique", "restaurant", "planet", "chef", "chef_licence", "required_licence", "family", "distance", "dietary", "known_quantities_legal", "chef_licensed"]
 ConditionOperator = Literal["has", "not_has", "only", "at_least", "exact", "within"]
+# Author of the manual that defines the technique categories: questions cite him, he is no restaurant or chef.
+MANUAL_AUTHOR = "Sirius Cosmo"
 
 
 class Condition(StrictModel):
@@ -34,8 +36,12 @@ class Node(StrictModel):
         if self.kind == "condition":
             if self.condition is None or self.conditions:
                 raise ValueError("Condition node requires exactly one predicate")
-        elif self.condition is not None or not self.conditions or (self.kind == "not" and len(self.conditions) != 1):
-            raise ValueError("Boolean node requires children")
+        elif self.condition is not None:
+            raise ValueError("Group or negation node cannot carry a condition")
+        elif not self.conditions:
+            raise ValueError("Empty boolean group")
+        elif self.kind == "not" and len(self.conditions) != 1:
+            raise ValueError("Negation requires exactly one child")
         return self
 
 
@@ -45,27 +51,103 @@ class QueryPlan(StrictModel):
     root: Node | None = None
 
 
-class PlannerCondition(StrictModel):
-    """Planner output leaf: the Condition vocabulary as native enums, without validator-only limits."""
-    field: ConditionField
-    operator: ConditionOperator
-    values: list[str]
-    number: int | None
+# Planner output leaves: one model per value/number shape that compile_plan supports.
+class MembershipLeaf(StrictModel):
+    field: Literal["ingredient", "technique"]
+    operator: Literal["has", "not_has", "only"]
+    values: list[str] = Field(min_length=1, max_length=20)
+    number: None
 
 
-class PlannerNode(StrictModel):
-    """Planner output node; entity-repair slots are never requested from the planner."""
-    kind: Literal["all", "any", "not", "condition"]
-    conditions: list["PlannerNode"]
-    condition: PlannerCondition | None
+class MembershipCountLeaf(StrictModel):
+    field: Literal["ingredient", "technique"]
+    operator: Literal["at_least"]
+    values: list[str] = Field(min_length=1, max_length=20)
+    number: int = Field(ge=1, le=100000)
+
+
+class MetadataLeaf(StrictModel):
+    field: Literal["restaurant", "planet", "chef"]
+    operator: Literal["has"]
+    values: list[str] = Field(min_length=1, max_length=20)
+    number: None
+
+
+class DistanceLeaf(StrictModel):
+    field: Literal["distance"]
+    operator: Literal["within"]
+    values: list[str] = Field(min_length=1, max_length=1)
+    number: int = Field(ge=0, le=100000)
+
+
+class LicenceLeaf(StrictModel):
+    field: Literal["chef_licence", "required_licence"]
+    operator: Literal["has", "at_least", "exact"]
+    values: list[str] = Field(max_length=1)
+    number: int = Field(ge=0, le=100000)
+
+
+class FamilyLeaf(StrictModel):
+    field: Literal["family"]
+    operator: Literal["has"]
+    values: list[str] = Field(min_length=1, max_length=20)
+    number: None
+
+
+class FamilyCountLeaf(StrictModel):
+    field: Literal["family"]
+    operator: Literal["at_least"]
+    values: list[str] = Field(min_length=1, max_length=1)
+    number: int = Field(ge=1, le=100000)
+
+
+class DietaryLeaf(StrictModel):
+    field: Literal["dietary"]
+    operator: Literal["has"]
+    values: list[str] = Field(min_length=1, max_length=1)
+    number: None
+
+
+class FlagLeaf(StrictModel):
+    field: Literal["known_quantities_legal", "chef_licensed"]
+    operator: Literal["has"]
+    values: list[str] = Field(max_length=0)
+    number: None
+
+
+PlannerCondition = Union[MembershipLeaf, MembershipCountLeaf, MetadataLeaf, DistanceLeaf, LicenceLeaf,
+                         FamilyLeaf, FamilyCountLeaf, DietaryLeaf, FlagLeaf]
+
+
+class PlannerGroup(StrictModel):
+    kind: Literal["all", "any"]
+    conditions: list["PlannerNode"] = Field(min_length=1, max_length=20)
+    condition: None
+
+
+class PlannerNot(StrictModel):
+    kind: Literal["not"]
+    conditions: list["PlannerNode"] = Field(min_length=1, max_length=1)
+    condition: None
+
+
+class PlannerLeafNode(StrictModel):
+    kind: Literal["condition"]
+    conditions: list["PlannerNode"] = Field(max_length=0)
+    condition: PlannerCondition
+
+
+# Entity-repair slots are never requested from the planner.
+PlannerNode = Union[PlannerGroup, PlannerNot, PlannerLeafNode]
 
 
 class PlannerPlan(StrictModel):
     """Native structured-output contract of the planner call (recursive via $ref).
 
-    A schema-valid payload is not necessarily a valid QueryPlan: the bounds in
-    `validate_plan_bounds` and the Node/Condition invariants (child counts, operator and
-    value shapes) are checked locally, and a payload failing them is an invalid_plan.
+    Its JSON validates as QueryPlan as is. A strict schema cannot require a root when
+    `supported` is true, compare `number` with the count of values or forbid repeated
+    values, and `validate_plan_bounds` bounds the tree: these are checked locally and a
+    payload failing them is an invalid_plan.
     """
     supported: bool
     reason: str
@@ -202,10 +284,13 @@ def compile_plan(plan: QueryPlan, *, unresolved=frozenset(), sections=True, vari
             return "(" + join.join(visit(c, depth + 1) for c in node.conditions) + ")"
         c = node.condition
         leaf, leaves = leaves, leaves + 1
+        values = [normalize_name(v) for v in c.values]
+        clean = all(values) and len(set(values)) == len(values)
+        if clean and values and c.field in {"ingredient", "technique"} and c.operator == "at_least" and c.number is not None and not 1 <= c.number <= len(values):
+            raise UnsupportedPlan("Count must be from 1 to the number of named values")
         if leaf in unresolved:  # blank/duplicate/unresolved values: unknown, never a plan rejection
             return "NULL"
-        values = [normalize_name(v) for v in c.values]
-        if any(not value for value in values) or len(set(values)) != len(values):
+        if not clean:
             raise UnsupportedPlan("Empty or duplicate predicate values")
         if c.number is not None and not (c.field in {"chef_licence", "required_licence", "distance"} or (c.field in {"ingredient", "technique", "family"} and c.operator == "at_least") or (c.field == "technique" and c.operator == "has" and c.number == 1)):
             raise UnsupportedPlan("Numeric argument is not supported for this predicate")
@@ -301,21 +386,34 @@ def compile_plan(plan: QueryPlan, *, unresolved=frozenset(), sections=True, vari
             uncertain = f"EXISTS (SELECT 1 FROM rules z WHERE {required} AND (z.grade IS NULL OR z.value IS NULL OR z.value='' OR NOT {sufficient}))"
             fact = f"CASE WHEN {violation} THEN 0 WHEN NOT {coverage('licence_requirement', 'f.name')} OR NOT EXISTS (SELECT 1 FROM rules z WHERE {required}) OR {uncertain} THEN NULL ELSE 1 END"
             return all_facts("techniques", "techniques_complete", fact)
-        raise UnsupportedPlan("Unsupported predicate")
+        raise UnsupportedPlan("Unsupported field and operator pair or value count")
 
     expression = visit(plan.root)
     return "SELECT c.id,c.name,d.quote,d.ingredients_complete,d.techniques_complete,r.licences_complete,r.source,r.source_sha256,r.quote AS restaurant_quote,(" + expression + ") AS truth FROM canonical_dishes c LEFT JOIN dishes d ON d.id=c.id LEFT JOIN restaurants r ON d.restaurant_id=r.id ORDER BY c.id", parameters
+
+
+def reject_manual_author(node, vocabulary):
+    """A planner reading of the manual's author as a restaurant or chef, unless the store has one so named."""
+    author, leaf = normalize_name(MANUAL_AUTHOR), node.condition
+    if leaf and leaf.field in {"restaurant", "chef"} and author in map(normalize_name, leaf.values) and author not in vocabulary[f"{leaf.field}s"]:
+        raise UnsupportedPlan("The manual author is not a restaurant or chef")
+    for child in node.conditions:
+        reject_manual_author(child, vocabulary)
 
 
 def execute_plan(connection, plan: QueryPlan, *, config=None) -> dict:
     from hackapizza.qa.evidence import collect_evidence
     from hackapizza.qa.resolve import is_near_variant, resolution_policy, resolve_plan, store_vocabulary
 
-    if not plan.supported or plan.root is None:
+    if not plan.supported:
         raise UnsupportedPlan("Unsupported or missing plan")
+    if plan.root is None:
+        raise UnsupportedPlan("Supported plan has no root node")
     policy = unknown_policy(config)
     connection.create_function("near_variant", 2, is_near_variant, deterministic=True)
-    plan, unresolved, resolution = resolve_plan(canonicalise_plan(plan), store_vocabulary(connection), resolution_policy(config))
+    vocabulary = store_vocabulary(connection)
+    reject_manual_author(plan.root, vocabulary)
+    plan, unresolved, resolution = resolve_plan(canonicalise_plan(plan), vocabulary, resolution_policy(config))
     variants = {record["leaf"]: record["variant_unknown"] for record in resolution if record.get("variant_unknown")}
     sections = connection.execute("SELECT 1 FROM sqlite_master WHERE name='fact_spans'").fetchone() is not None
     hedged = connection.execute("SELECT 1 FROM sqlite_master WHERE name='hedged_mentions'").fetchone() is not None
