@@ -136,6 +136,19 @@ class FailedDocumentTests(unittest.TestCase):
             pipeline.prepare_assets(self.config)[2].close()
         self.assertTrue((self.root / "store.sqlite").exists())
 
+    def test_extraction_chat_model_creates_and_reuses_the_extraction(self):
+        newer = {**self.config, "chat_model": "newer", "extraction_chat_model": MODEL}
+        plain, keyed = Gateway({}), Gateway({})
+        with self.patched(plain):
+            pipeline.prepare_assets(self.config)[2].close()
+        (self.root / "extraction.json").unlink()
+        with self.patched(keyed):
+            pipeline.prepare_assets(newer)[2].close()
+            self.assertEqual(keyed.requests, plain.requests)
+            pipeline.prepare_assets(newer)[2].close()
+            with self.assertRaisesRegex(ValueError, "Stale extraction"):
+                pipeline.prepare_assets({**self.config, "chat_model": "newer"})
+
     def test_existing_extraction_is_kept_and_needs_explicit_acceptance(self):
         gateway = Gateway({"first": GHOST, "second": ProviderError("x")})
         self.extract(gateway)
@@ -151,7 +164,7 @@ class FailedDocumentTests(unittest.TestCase):
 
     def test_acceptance_and_alias_path_stay_out_of_the_request_identity(self):
         hashes = []
-        for extra in ({}, {"accepted_failed_documents": ["Menu/1.pdf"]}):
+        for extra in ({}, {"accepted_failed_documents": ["Menu/1.pdf"], "extraction_chat_model": "other"}):
             (self.root / "config.json").write_text(json.dumps({"mapping": "mapping.json", **extra}))
             (self.root / "config").mkdir(exist_ok=True)
             (self.root / "config/dish-aliases.json").write_text("{}")

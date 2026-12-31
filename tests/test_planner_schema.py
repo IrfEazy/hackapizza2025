@@ -128,6 +128,14 @@ class PlannerSchemaTests(unittest.TestCase):
         self.assertIn("'una doppia cottura a vapore' is family at_least ['vapore'] number2", text)
         self.assertIn("not repetitions of one technique", text)
 
+    def test_prompt_negates_other_fields_and_grades_an_ungraded_licence_as_zero(self):
+        text = qa_pipeline.PLANNER_INSTRUCTION
+        self.assertIn("'non su Asgard' not[planet has Asgard]", text)
+        self.assertIn("A licence named without a grade is at_least with number 0", text)
+        root = node("not", leaf("planet", "has", ["Asgard"]))
+        raw = PlannerPlan.model_validate({"supported": True, "reason": "", "root": root}).model_dump()
+        compile_plan(QueryPlan.model_validate(raw))
+
     def test_prompt_limits_the_quantity_predicate_to_known_ingredients(self):
         text = qa_pipeline.PLANNER_INSTRUCTION
         self.assertIn("known_quantities_legal has values=[] checks only the known regulated ingredients", text)
@@ -213,7 +221,7 @@ class PlannerRequestTests(unittest.TestCase):
 
     def test_manual_author_is_no_restaurant_or_chef_unless_stored(self):
         for field in ("restaurant", "chef"):
-            result = self.answer(leaf(field, "has", [MANUAL_AUTHOR.upper()]))
+            result = self.answer(node("all", leaf(field, "has", [MANUAL_AUTHOR.upper()])))
             self.assertEqual(result.get("rejection"), "The manual author is not a restaurant or chef")
         data = dataset()
         data["menus"][0]["value"]["chef"] = MANUAL_AUTHOR
@@ -238,6 +246,13 @@ class PlannerRequestTests(unittest.TestCase):
             model = real.config["default_chat_model"]
             real_request = {**request, "model": model, "reasoning_effort": real.config["models"][model]["reasoning_effort"]}
             real._bounds("chat/completions", real_request)
+
+    def test_extraction_chat_model_stays_out_of_the_answer_request_identity(self):
+        gateway = CapturingGateway({"supported": True, "reason": "", "root": LEAF})
+        for config in ({}, {"extraction_chat_model": "other"}):
+            qa_pipeline.answer_structured("q", self.db, gateway, config=config)
+        (first, second) = [(request, kwargs["config_hash"]) for request, kwargs in gateway.requests]
+        self.assertEqual(first, second)
 
     def test_schema_keys_the_request_identity(self):
         gateway = CapturingGateway({"supported": False, "reason": "x", "root": None})
