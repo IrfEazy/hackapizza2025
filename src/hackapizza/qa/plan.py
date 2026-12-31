@@ -6,7 +6,7 @@ from hackapizza.extract.schema import StrictModel
 
 
 ConditionField = Literal["ingredient", "technique", "restaurant", "planet", "chef", "chef_licence", "required_licence", "family", "distance", "dietary", "known_quantities_legal", "chef_licensed"]
-ConditionOperator = Literal["has", "not_has", "only", "at_least", "exact", "within"]
+ConditionOperator = Literal["has", "not_has", "only", "at_least", "exact", "within", "above_base"]
 # Author of the manual that defines the technique categories: questions cite him, he is no restaurant or chef.
 MANUAL_AUTHOR = "Sirius Cosmo"
 
@@ -87,6 +87,13 @@ class LicenceLeaf(StrictModel):
     number: int = Field(ge=0, le=100000)
 
 
+class LicenceBaseLeaf(StrictModel):
+    field: Literal["chef_licence", "required_licence"]
+    operator: Literal["above_base"]
+    values: list[str] = Field(min_length=1, max_length=1)
+    number: None
+
+
 class FamilyLeaf(StrictModel):
     field: Literal["family"]
     operator: Literal["has"]
@@ -116,7 +123,7 @@ class FlagLeaf(StrictModel):
 
 
 PlannerCondition = Union[MembershipLeaf, MembershipCountLeaf, MetadataLeaf, DistanceLeaf, LicenceLeaf,
-                         FamilyLeaf, FamilyCountLeaf, DietaryLeaf, FlagLeaf]
+                         LicenceBaseLeaf, FamilyLeaf, FamilyCountLeaf, DietaryLeaf, FlagLeaf]
 
 
 class PlannerGroup(StrictModel):
@@ -155,6 +162,10 @@ class PlannerPlan(StrictModel):
 
 
 class UnsupportedPlan(ValueError):
+    pass
+
+
+class MissingBaseGrade(UnsupportedPlan):
     pass
 
 
@@ -231,6 +242,15 @@ def unresolved_class(name):
     return (f"EXISTS (SELECT 1 FROM regulated_substances s JOIN quantity_rules u ON u.coefficient=s.coefficient WHERE s.name={name} "
             "AND (s.value IS NULL OR NOT COALESCE((u.comparator='above' AND u.lower IS NOT NULL) OR (u.comparator='below' AND "
             "u.upper IS NOT NULL) OR (u.comparator='between' AND u.lower IS NOT NULL AND u.upper IS NOT NULL),0)))")
+
+
+def licence_named(column, slot):
+    """`column` is the licence class `slot` or an alias of it (name or abbreviation)."""
+    return f"({column}={slot} OR {column} IN (SELECT value FROM rules WHERE kind='licence_alias' AND subject={slot}))"
+
+
+def base_grade(slot):
+    return f"(SELECT b.base_grade FROM licence_categories b WHERE {licence_named('b.name', slot)})"
 
 
 # An unstated basis is compared as is (documented assumption); two different explicit ones are not.
@@ -332,18 +352,18 @@ def compile_plan(plan: QueryPlan, *, unresolved=frozenset(), sections=True, vari
                 raise UnsupportedPlan("Invalid direct-distance predicate")
             return f"(SELECT z.distance<={bind(c.number)} FROM distances z WHERE z.origin={bind(values[0])} AND z.destination=r.planet)"
         if c.field in {"chef_licence", "required_licence"}:
-            if c.operator not in {"at_least", "exact", "has"} or c.number is None or len(values) > 1:
+            above_base = c.operator == "above_base"
+            if c.operator not in {"at_least", "exact", "has", "above_base"} or (c.number is None) != above_base or len(values) > 1 or (above_base and not values):
                 raise UnsupportedPlan("Invalid licence predicate")
-            comparison = "=" if c.operator == "exact" else ">="
-            if c.field == "chef_licence":
-                slot = bind(values[0]) if values else None
-                name = f"AND (l.name={slot} OR l.name IN (SELECT value FROM rules WHERE kind='licence_alias' AND subject={slot}))" if slot else ""
-                match = f"EXISTS (SELECT 1 FROM licences l WHERE l.restaurant_id=r.id {name} AND l.grade {comparison} {bind(c.number)})"
-                return membership(match, "r.licences_complete")
             slot = bind(values[0]) if values else None
-            name = f"AND (z.value={slot} OR z.value IN (SELECT value FROM rules WHERE kind='licence_alias' AND subject={slot}))" if slot else ""
+            threshold = f"> {base_grade(slot)}" if above_base else f"{'=' if c.operator == 'exact' else '>='} {bind(c.number)}"
+            if c.field == "chef_licence":
+                name = f"AND {licence_named('l.name', slot)}" if slot else ""
+                match = f"EXISTS (SELECT 1 FROM licences l WHERE l.restaurant_id=r.id {name} AND l.grade {threshold})"
+                return membership(match, "r.licences_complete")
+            name = f"AND {licence_named('z.value', slot)}" if slot else ""
             applicable = f"FROM techniques t JOIN rules z ON z.kind='licence_requirement' AND z.subject=t.name WHERE t.dish_id=d.id {name}"
-            match = f"EXISTS (SELECT 1 {applicable} AND z.grade {comparison} {bind(c.number)})"
+            match = f"EXISTS (SELECT 1 {applicable} AND z.grade {threshold})"
             # Exhaustive rule coverage cannot resolve a witnessed missing grade.
             uncertain = f"EXISTS (SELECT 1 {applicable} AND z.grade IS NULL)"
             complete = f"(d.techniques_complete=1 AND NOT EXISTS (SELECT 1 FROM techniques t WHERE t.dish_id=d.id AND NOT {coverage('licence_requirement', 't.name')}) AND NOT {uncertain})"
@@ -401,6 +421,17 @@ def reject_manual_author(node, vocabulary):
         reject_manual_author(child, vocabulary)
 
 
+def require_base_grades(connection, node):
+    """`above_base` compares with a grade the code states; a class without one cannot be answered."""
+    leaf = node.condition
+    if leaf and leaf.operator == "above_base":
+        for value in leaf.values:
+            if connection.execute(f"SELECT {base_grade('?1')}", (normalize_name(value),)).fetchone()[0] is None:
+                raise MissingBaseGrade("No base grade is stored for this licence name")
+    for child in node.conditions:
+        require_base_grades(connection, child)
+
+
 def execute_plan(connection, plan: QueryPlan, *, config=None) -> dict:
     from hackapizza.qa.evidence import collect_evidence
     from hackapizza.qa.resolve import is_near_variant, resolution_policy, resolve_plan, store_vocabulary
@@ -418,6 +449,7 @@ def execute_plan(connection, plan: QueryPlan, *, config=None) -> dict:
     sections = connection.execute("SELECT 1 FROM sqlite_master WHERE name='fact_spans'").fetchone() is not None
     hedged = connection.execute("SELECT 1 FROM sqlite_master WHERE name='hedged_mentions'").fetchone() is not None
     sql, parameters = compile_plan(plan, unresolved=unresolved, sections=sections, variants=variants, hedged=hedged)
+    require_base_grades(connection, plan.root)
     rows = [dict(row) for row in connection.execute(sql, parameters)]
     ids = [row["id"] for row in rows if row["truth"] == 1]
     excluded = [row["id"] for row in rows if row["truth"] == 0]

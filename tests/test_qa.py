@@ -446,6 +446,64 @@ class SafetyRegressionTests(unittest.TestCase):
             self.assertEqual(before[key], after[key])
         self.assertEqual(before["evidence"][0]["facts"], after["evidence"][0]["facts"])
 
+    def base_licence_data(self, base, held=3, required=2):
+        data = dataset()
+        data["menus"][0]["value"]["licences"][0]["grade"] = held
+        value = data["rules"][0]["value"]
+        value["rules"][1]["grade"] = required
+        value["rules"] += [{"kind": "licence_alias", "subject": subject, "value": other, "grade": None, "amount": None,
+                            "unit": None, "quote": "Quantistica (Q)"} for subject, other in (("Q", "Quantistica"), ("Quantistica", "Q"))]
+        value["licence_categories"] = [{"name": "Quantistica", "abbreviation": "Q", "base_grade": None, "quote": "Quantistica (Q)"}]
+        if base is not None:
+            value["licence_categories"].append({"name": "Quantistica", "abbreviation": "Q", "base_grade": base, "quote": "base grant"})
+        return data
+
+    def test_above_base_compares_with_the_stored_base_grade_by_name_or_abbreviation(self):
+        for field, grade, expected in [("chef_licence", 3, [1, 2]), ("required_licence", 2, [1])]:
+            for base, ids in ((grade - 1, expected), (grade, []), (grade + 1, [])):
+                for name in ("Q", "Quantistica"):
+                    with self.subTest(field=field, base=base, name=name):
+                        result = self.execute(condition(field, "above_base", [name]), self.base_licence_data(base))
+                        self.assertEqual(result["ids"], ids)
+                        if ids:
+                            grants = [f for f in result["evidence"][0]["facts"] if f["kind"] == "base_licence"]
+                            self.assertEqual([f["grade"] for f in grants], [base])
+
+        # A class no held or required licence names still traces its alias.
+        data = self.base_licence_data(1)
+        data["rules"][0]["value"]["rules"] += [{"kind": "licence_alias", "subject": "G", "value": "Gravitazionale", "grade": None,
+                                                "amount": None, "unit": None, "quote": "Gravitazionale (G)"}]
+        data["rules"][0]["value"]["licence_categories"].append(
+            {"name": "Gravitazionale", "abbreviation": "G", "base_grade": 1, "quote": "base grant"})
+        result = self.execute({"kind": "not", "conditions": [condition("required_licence", "above_base", ["G"])]}, data)
+        self.assertIn("Gravitazionale (G)", [f["quote"] for f in result["evidence"][0]["facts"] if f["kind"] == "licence_alias"])
+
+    def test_above_base_with_a_missing_grade_is_unknown(self):
+        data = self.base_licence_data(1, held=None, required=None)
+        data["menus"][0]["value"]["licences_complete"] = False
+        for field in ("chef_licence", "required_licence"):
+            with self.subTest(field=field):
+                result = self.execute(condition(field, "above_base", ["Q"]), data)
+                self.assertEqual((result["ids"], result["excluded_ids"]), ([], []))
+
+    def test_above_base_without_a_stored_base_grade_is_unsupported_even_when_nested(self):
+        node = {"kind": "not", "conditions": [{"kind": "any", "conditions": [
+            condition("ingredient", values=["A"]), condition("required_licence", "above_base", ["Q"])]}]}
+        response = {"supported": True, "reason": "", "root": node}
+
+        class Gateway(RecordedGateway):
+            def invoke(self, request, **kwargs):
+                import json
+                return LLMResult({"choices": [{"message": {"content": json.dumps(response)}}]}, {"cache_hit": True, "cost_usd": "0"})
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "store.sqlite"
+            build_store(self.base_licence_data(None), {}, path)
+            with connect_readonly(path) as db:
+                answer = answer_structured("q", db, Gateway())
+        self.assertEqual((answer["status"], answer["ids"]), ("unsupported", []))
+        self.assertIn("No base grade", answer["reason"])
+
     def test_named_licence_alias_evidence_uses_sql_direction(self):
         for subject, value, expected in [("Quantistica", "Q", [1]), ("Q", "Quantistica", [])]:
             data = dataset()
