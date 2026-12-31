@@ -43,3 +43,5 @@
 - 2026-12-30 toolchain (owner decision): target Python 3.15 and let uv choose the libraries through `uv add`. It writes the newest compatible version as a lower bound, which prevents a silent return to an old release, and `uv.lock` records the exact result. Gitleaks stays pinned by version and checksum. The frozen experiment is not replayed on the new libraries; [reproduction](reproduction.md) names the versions that produced it.
 
 - 2026-12-31 spend ledger recovery: an unresolved request can be [retried explicitly](providers.md#retrying-an-unresolved-request) without releasing its charge, and the stored policy can only [gain models](providers.md#adding-a-model).
+
+- 2026-12-31 chat model (owner decision): use low-cost current models and compare them again when a choice ages. `gpt-6-luna` replaces the retired GPT-5 models for new runs: it had the lowest list price among the OpenAI chat models compared, and its Public result is in the [README](../README.md#after-the-closed-experiment). It has no dated snapshot, so a fresh run may differ from the cached one.

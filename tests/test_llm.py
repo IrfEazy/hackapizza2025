@@ -165,6 +165,15 @@ class GatewayTests(unittest.TestCase):
         with self.assertRaises(BudgetError):
             OpenAIGateway(self.root / "cache", self.root / "ledger", path)
 
+    def test_gpt_6_luna_configuration_keeps_the_budget_and_extends_the_ledger(self):
+        old, new = (OpenAIGateway(self.root / "cache", self.root / "ledger.sqlite", f"config/{name}.json")
+                    for name in ("models", "models-gpt-6-luna"))
+        old.ledger()
+        new.ledger()
+        for key in ("budget", "limits"):
+            self.assertEqual(new.config[key], old.config[key])
+        self.assertEqual(set(new.config["models"]), {"gpt-6-luna", "text-embedding-3-small"})
+
     def test_malformed_budget_and_price_fail_before_transport(self):
         original = json.loads(Path("config/models.json").read_text())
         path = self.root / "models.json"

@@ -2,7 +2,7 @@
 
 Only OpenAI is enabled. Credentials are read from `OPENAI_API_KEY` at dispatch, never written to disk. The standard-library transport uses a fixed `https://api.openai.com/v1/` host, ignores proxy environment variables, refuses redirects and has no retry loop. Tools, images, audio, streaming, priority tiers and unbounded output are rejected. Exceptions never include response bodies, headers, credentials or transport exception text.
 
-`config/models.json` pins the chat snapshots verified in the live model list. The main tier is `gpt-5-nano-2025-08-07`; the optional single stronger-tier ablation uses `gpt-5-mini-2025-08-07`. Both use `reasoning_effort: minimal` with an explicit `max_completion_tokens`, including reasoning. Temperature is omitted because these GPT-5 snapshots do not support setting it. Exact responses are reproducible through the cache; a fresh provider call is not guaranteed to be bitwise deterministic. The [nano](https://developers.openai.com/api/docs/models/gpt-5-nano) and [mini](https://developers.openai.com/api/docs/models/gpt-5-mini) model pages list their prices and dated snapshots. They currently carry a deprecated label; their live availability was verified, and replacing them requires a new recorded configuration.
+`config/models.json` pins the chat snapshots verified in the live model list. The main tier is `gpt-5-nano-2025-08-07`; the optional single stronger-tier ablation uses `gpt-5-mini-2025-08-07`. Both use `reasoning_effort: minimal` with an explicit `max_completion_tokens`, including reasoning. Temperature is omitted because these GPT-5 snapshots do not support setting it. Exact responses are reproducible through the cache; a fresh provider call is not guaranteed to be bitwise deterministic. The [nano](https://developers.openai.com/api/docs/models/gpt-5-nano) and [mini](https://developers.openai.com/api/docs/models/gpt-5-mini) model pages list their prices and dated snapshots. Both chat models have since been shut down, so their requests can only be replayed from the cache.
 
 Embeddings use [`text-embedding-3-small`](https://developers.openai.com/api/docs/models/text-embedding-3-small). OpenAI exposes no dated embedding snapshot for this model. The exact requested and returned IDs are recorded, while cached embeddings provide repeatability. These model pages are the price sources recorded in configuration, not measured project expenditure.
 
@@ -21,6 +21,8 @@ The refusal of a repeated request names its id. `hackapizza retry <request-id>` 
 ## Adding a model
 
 Copy `config/models.json` to a new file, add the model and its prices there, and select it with `models_config` in the run configuration. Do not edit the original: its digest is part of every cache key, and the frozen experiment pins it. For the same reason a run with the new file reuses no earlier response: it pays again for every request, including unresolved ones, within the same ceiling. The ledger appends new models to its stored policy and refuses a change to anything already stored.
+
+[`config/models-gpt-6-luna.json`](../config/models-gpt-6-luna.json) is such a file for `gpt-6-luna`; it prices all input at the cache-write rate, because usage does not report cache writes separately. To reuse an extraction made by another model, name that model as `extraction_chat_model` in the configuration of `hackapizza answer`; `extract` and the experiment runner ignore the key.
 
 ## Integration
 

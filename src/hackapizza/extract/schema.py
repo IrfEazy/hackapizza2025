@@ -81,6 +81,8 @@ def strict_json_schema(model: type[BaseModel]) -> dict:
             # Property and definition names are data, including names like 'title'.
             result[key] = ({name: convert(item) for name, item in value.items()}
                            if key in {"properties", "$defs"} else convert(value))
+        if "const" in result:  # not a strict-mode keyword; pydantic emits it for one-value literals
+            result["enum"] = [result.pop("const")]
         if result.get("type") == "object":
             result["required"] = list(result.get("properties", {}))
             result["additionalProperties"] = False
