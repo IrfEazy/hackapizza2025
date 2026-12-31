@@ -10,6 +10,7 @@ from hackapizza.entities import load_mapping
 from hackapizza.eval.scorer import GT_URL, evaluate, freeze, split_manifest
 from hackapizza.ingest.sources import run_ingest
 from hackapizza.ingest.sources import sha256
+from hackapizza.llm import ProviderError
 
 
 def main(argv=None) -> int:
@@ -48,6 +49,8 @@ def main(argv=None) -> int:
             child.add_argument("--questions", type=Path, default=Path("data/domande.csv"))
             child.add_argument("--variant", choices=["vector", "hybrid", "structured", "structured_fallback"],
                                default="structured")
+            child.add_argument("--accept-failed", action="append", default=[], metavar="SOURCE",
+                               help="Answer although this document failed extraction (repeatable)")
     retry = sub.add_parser("retry", help="Authorize one new paid attempt for an unresolved request")
     retry.add_argument("request_id")
     args = parser.parse_args(argv)
@@ -115,7 +118,10 @@ def main(argv=None) -> int:
                 from hackapizza.qa.pipeline import run_answer, run_extract
             except ImportError as error:
                 raise ValueError("QA implementation is not installed yet; see docs/progress.md") from error
-            (run_extract if args.command == "extract" else run_answer)(args)
-    except (ValueError, OSError, KeyError, BudgetError) as error:
+            result = (run_extract if args.command == "extract" else run_answer)(args)
+            if args.command == "extract":
+                print(json.dumps(result, ensure_ascii=False))
+                return 1 if result["failed_documents"] else 0
+    except (ValueError, OSError, KeyError, BudgetError, ProviderError) as error:
         parser.exit(1, f"{type(error).__name__}: {error}\n")
     return 0

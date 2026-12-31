@@ -86,11 +86,20 @@ hashes identify the execution inputs; missing cache payloads are not rehashed.
 `python -B scripts/replay.py --offline --require-predictions` additionally checks
 local historical Public and final prediction CSVs and predicted set counts.
 This is still artifact verification. Full answer regeneration is a separate
-`hackapizza answer --config config/experiments.json --variant <variant>
---questions data/domande.csv --out <fresh-ignored-path>` invocation with no
-`--online`; it requires the original local assets and verified provider cache.
-An offline cache miss fails without credentials or network. Regenerated answers
-do not replace sealed experiment predictions or authorize another Private score.
+`hackapizza answer` run without `--online`; it requires the original local assets
+and verified provider cache. The retained extraction and store predate the current
+validation, so give a copy of the pipeline configuration fresh paths for both:
+
+```bash
+python3 -c 'import json; c = json.load(open("config/experiments.json")); c.update(extraction=".local/extraction-answer.json", store=".local/store-answer.sqlite"); json.dump(c, open(".local/answer.json", "w"))'
+uv run --offline --no-sync hackapizza answer --config .local/answer.json --variant vector --questions data/domande.csv --out .local/answers.csv --accept-failed "Menu/Eredita Galattica.pdf"
+```
+
+([why the last option](architecture.md#failed-documents-and-dish-aliases)). On the
+retained cache, `vector` and `hybrid` complete offline; `structured` and
+`structured_fallback` stop because planner responses are missing. An offline cache
+miss fails without credentials or network. Regenerated answers do not replace
+sealed experiment predictions or authorize another Private score.
 
 Accounting preserves every ledger attempt, including failed preparation and
 unresolved reservations. Pilot attempts are distinguished from shared production

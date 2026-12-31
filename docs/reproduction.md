@@ -23,7 +23,7 @@ echo '{"chat_model": "gpt-5-nano-2025-08-07", "pipeline_version": "bounded-plan-
 uv run --offline --no-sync hackapizza extract --config .local/extract.json --ingested .cache/hackapizza/ingested.json --out .local/extraction.json
 ```
 
-The configuration is part of the cache key: with any other content every response is missing. The command exits 0 even then, so check that `failures` lists one `OfflineCacheMiss` only (`Menu/Eredita Galattica.pdf`).
+The configuration is part of the cache key: with any other content every response is missing. The command [exits 1 on any failed document](architecture.md#failed-documents-and-dish-aliases), so on the retained cache it exits 1 and `failed_documents` must list one `OfflineCacheMiss` only (`Menu/Eredita Galattica.pdf`).
 
 ## Evaluation artifacts and cache replay
 

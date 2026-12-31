@@ -721,6 +721,7 @@ class ExperimentTests(unittest.TestCase):
         self.write("ingested.json", json.dumps({"documents": [
             {"source": "Menu/a.pdf", "source_sha256": "a" * 64, "pages": [{"page": 1, "text": "R P C dish ingredient"}]}]}))
         self.write("data/Misc/Distanze.csv", ",P\nP,0\n")
+        self.write("config/dish-aliases.json", "{}")
 
         def preflight_requests():
             with patch.object(runner, "gateway_from", return_value=self.gateway(False, lambda *a: self.fail("Transport reached"))), \

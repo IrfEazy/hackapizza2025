@@ -18,6 +18,10 @@ class ProviderError(RuntimeError):
     pass
 
 
+class LostResponseError(ProviderError):
+    """A paid response that could not be saved: stop dispatching."""
+
+
 @dataclass(frozen=True)
 class LLMResult:
     response: dict
@@ -181,6 +185,6 @@ class OpenAIGateway:
             self.cache.put(key, {"response": response, "metadata": metadata})
         except Exception:
             ledger.finish(reservation_id, status="unknown_exposure")
-            raise ProviderError("Paid response was lost: cache save failed; full exposure retained") from None
+            raise LostResponseError("Paid response was lost: cache save failed; full exposure retained") from None
         ledger.finish(reservation_id, actual=actual, metadata=metadata, status="complete" if actual is not None else "unknown_usage")
         return LLMResult(response, metadata)

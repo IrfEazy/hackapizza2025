@@ -10,6 +10,12 @@ SQLite stores normalized facts and provenance. Unicode NFC, case folding and whi
 
 The question planner receives the schema vocabulary and explicit rules, then emits a bounded typed Boolean tree. An allowlisted compiler emits parameterized SELECT templates against a read-only connection. Nested conjunction/disjunction, membership, exclusions, ingredient and technique counts over named values, chef licences, required licences, technique families (including at least N distinct techniques of one manual category) and inclusive direct planet distances are supported. A category count is true when enough distinct stored technique names belong to it, and false only for a complete technique list whose techniques all have category coverage. Repeated use of one technique is not a predicate: the stored `count` column and its extraction checks are not queried. SQL evaluates each predicate as TRUE, FALSE or NULL for every canonical dish, preserving nested AND, OR and NOT before selecting IDs. Positive membership is true when witnessed; absence is false only for a complete list. Results include matching `ids`, `excluded_ids`, `unresolved_ids`, and `status=partial` when any candidate or the canonical universe remains unresolved. A complete empty set therefore requires every candidate to be excluded.
 
+## Failed documents and dish aliases
+
+A document whose request gave no usable response is a failed document; a rejected fact is not. `extract` still writes its file, prints the failed sources and exits 1 if there is any. Its menu facts then come from the local parser alone. Answering refuses such an extraction unless every failed source is accepted, with `answer --accept-failed SOURCE` (repeatable) or `accepted_failed_documents` in the pipeline configuration. An extraction that the refused run created itself is removed, so a later run with a filled cache extracts again. Acceptance is not part of any request or cache key. The failure entry keeps the message of the gateway's and budget's own errors, and only the type of any other one, whose text may contain source or secret data.
+
+[`config/dish-aliases.json`](../config/dish-aliases.json) maps a reviewed source spelling to its canonical dish name. It applies to validation only, after the responses, so requests and cache keys do not depend on it; a change makes an existing extraction stale.
+
 ## Predicates and what the sources support
 
 Every predicate is true, false or unknown. Unknown means that the sources or the extraction do not settle it; it never counts as a match.

@@ -2,8 +2,8 @@
 import json
 from pathlib import Path
 from hackapizza.cache import digest
-from hackapizza.entities import load_mapping
-from hackapizza.extract.pipeline import MENU_INSTRUCTION, RULE_INSTRUCTION, chat_json, extract_corpus
+from hackapizza.entities import load_aliases, load_mapping
+from hackapizza.extract.pipeline import MENU_INSTRUCTION, RULE_INSTRUCTION, chat_json, extract_corpus, failed_documents
 from hackapizza.ingest.sources import load_distances
 from hackapizza.llm import OpenAIGateway
 from hackapizza.qa.plan import PlannerPlan, QueryPlan, UnsupportedPlan, execute_plan, validate_plan_bounds
@@ -74,25 +74,44 @@ def gateway_from(config, online=False):
     return OpenAIGateway(project_path(config.get("cache_dir", ".cache/hackapizza/llm")), project_path(".cache/hackapizza/spend.sqlite"), project_path(config.get("models_config", "config/models.json")), offline=not online)
 
 
+def dish_aliases(config, mapping):
+    return load_aliases(project_path(config.get("dish_aliases", "config/dish-aliases.json")), mapping)
+
+
 def run_extract(args):
     config = json.loads(args.config.read_text())
     manifest = json.loads(args.ingested.read_text())
     gateway = gateway_from(config, args.online)
     mapping = load_mapping(project_path(config.get("mapping", "data/Misc/dish_mapping.json")))
-    result = extract_corpus(manifest, mapping, gateway, args.out, config=config)
-    return {"menus": len(result["menus"]), "rule_documents": len(result["rules"]), "failures": len(result["failures"])}
+    # Local settings stay out of the request identity.
+    identity = {key: value for key, value in config.items() if key not in {"dish_aliases", "accepted_failed_documents"}}
+    result = extract_corpus(manifest, mapping, gateway, args.out, config=identity, aliases=dish_aliases(config, mapping))
+    failed = failed_documents(result)
+    return {"menus": len(result["menus"]), "rule_documents": len(result["rules"]), "failed_documents": failed,
+            "rejected_facts": len(result["failures"]) - len(failed)}
 
 
-def prepare_assets(config, *, online=False):
+def prepare_assets(config, *, online=False, accept_failed=()):
     gateway = gateway_from(config, online)
     mapping = load_mapping(project_path(config.get("mapping", "data/Misc/dish_mapping.json")))
     manifest = json.loads(project_path(config.get("ingested", ".cache/hackapizza/ingested.json")).read_text())
+    aliases = dish_aliases(config, mapping)
     extraction_path = project_path(config.get("extraction", ".cache/hackapizza/extraction.json"))
-    if not extraction_path.exists():
-        extract_corpus(manifest, mapping, gateway, extraction_path, config={"chat_model": config.get("chat_model", gateway.config["default_chat_model"]), "pipeline_version": EXTRACTION_PIPELINE_VERSION})
+    created = not extraction_path.exists()
+    if created:
+        extract_corpus(manifest, mapping, gateway, extraction_path, config={"chat_model": config.get("chat_model", gateway.config["default_chat_model"]), "pipeline_version": EXTRACTION_PIPELINE_VERSION}, aliases=aliases)
     extraction = json.loads(extraction_path.read_text())
-    if extraction.get("source_identity") != digest(manifest) or extraction.get("mapping_hash") != digest(mapping) or extraction.get("prompt_hash") != digest([MENU_INSTRUCTION, RULE_INSTRUCTION]) or extraction["config"].get("chat_model") != config.get("chat_model", gateway.config["default_chat_model"]):
+    if extraction.get("source_identity") != digest(manifest) or extraction.get("mapping_hash") != digest(mapping) or extraction.get("alias_hash") != digest(aliases) or extraction.get("prompt_hash") != digest([MENU_INSTRUCTION, RULE_INSTRUCTION]) or extraction["config"].get("chat_model") != config.get("chat_model", gateway.config["default_chat_model"]):
         raise ValueError("Stale extraction; select a new asset path and replay cache")
+    accepted = {*accept_failed, *config.get("accepted_failed_documents", ())}
+    refused = [failure for failure in failed_documents(extraction) if failure["source"] not in accepted]
+    if refused:
+        # Never keep an incomplete extraction made here: a filled cache must build a full one.
+        if created:
+            extraction_path.unlink()
+        names = "; ".join(f"{failure['source']} ({failure.get('message', failure['error_type'])})" for failure in refused)
+        raise ValueError(f"Extraction has failed documents: {names}. Fix them, or accept each with "
+                         "`answer --accept-failed SOURCE` (experiments: accepted_failed_documents in the pipeline configuration)")
     store_path = project_path(config.get("store", ".cache/hackapizza/store.sqlite"))
     if not store_path.exists():
         build_store(extraction, load_distances(project_path("data/Misc/Distanze.csv")), store_path, mapping=mapping)
@@ -113,7 +132,7 @@ def prepare_assets(config, *, online=False):
 def run_answer(args):
     import csv
     config = json.loads(args.config.read_text())
-    gateway, mapping, connection, index = prepare_assets(config, online=args.online)
+    gateway, mapping, connection, index = prepare_assets(config, online=args.online, accept_failed=args.accept_failed)
     with args.questions.open(encoding="utf-8", newline="") as stream:
         rows = list(csv.DictReader(stream))
     predictions, records = [], []
