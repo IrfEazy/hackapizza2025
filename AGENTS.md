@@ -15,8 +15,9 @@ uv run --offline --no-sync python -B scripts/check_project.py
 uv run --offline --no-sync python -B scripts/check_security.py
 ```
 
-Declare libraries in `pyproject.toml` without versions: uv resolves them and
-`uv lock --upgrade` updates them. Never overwrite `.cache/hackapizza/ingested.json`
+Add and remove libraries only with `uv add` and `uv remove` (`--dev` for tools),
+never by editing `pyproject.toml`: uv picks the newest compatible versions and
+writes their lower bounds. `uv lock --upgrade` updates them. Never overwrite `.cache/hackapizza/ingested.json`
 ([reason](docs/reproduction.md#source-parsing-demo)). The system pre-commit hook
 uses `uv run --offline --no-sync`; keep the external environment/cache variables
 above exported in the commit shell after syncing the dev group.

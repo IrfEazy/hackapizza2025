@@ -52,16 +52,16 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "beautifulsoup4" },
-    { name = "numpy" },
-    { name = "pydantic" },
-    { name = "pypdf" },
+    { name = "beautifulsoup4", specifier = ">=4.15.0" },
+    { name = "numpy", specifier = ">=2.6.0" },
+    { name = "pydantic", specifier = ">=2.14.4" },
+    { name = "pypdf", specifier = ">=7.4.2" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "pytest" },
-    { name = "ruff" },
+    { name = "pytest", specifier = ">=9.2.0" },
+    { name = "ruff", specifier = ">=0.17.8" },
 ]
 
 [[package]]
