@@ -24,9 +24,9 @@ RULE_INSTRUCTION += """ All schema fields are required. Use null only for nullab
 
 
 def chat_json(gateway, system: str, user: str, *, config: dict, stage: str, max_tokens=16000,
-              schema: type[BaseModel] | None = None):
+              schema: type[BaseModel] | None = None, reasoning_effort: str | None = None):
     model = config.get("chat_model", gateway.config["default_chat_model"])
-    request = {"model": model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "max_completion_tokens": max_tokens, "reasoning_effort": gateway.config["models"][model]["reasoning_effort"], "response_format": {"type": "json_object"}}
+    request = {"model": model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "max_completion_tokens": max_tokens, "reasoning_effort": gateway.config["models"][model]["reasoning_effort"] if reasoning_effort is None else reasoning_effort, "response_format": {"type": "json_object"}}
     if schema is not None:
         native_schema = strict_json_schema(schema)
         request["response_format"] = {"type": "json_schema", "json_schema": {

@@ -18,7 +18,10 @@ sent. The scorer needs all 100 rows: add `[]` for the Private ones, which `--spl
 public` does not score. To judge a planner change, run the old and the new contract
 on the same model and extraction. Fix an entity that the store can recognise in the
 deterministic resolution rather than in the prompt: a prompt change can alter other
-answers and needs a new paid run, while a resolution change replays for free. Delete the `.evidence.json` file and any extraction
+answers and needs a new paid run, while a resolution change replays for free.
+The run configuration can set the planner's `reasoning_effort` (default: the model
+entry's) and `repeat` (2 or more), which pays for the same requests again under a new
+cache identity; the same number replays. Delete the `.evidence.json` file and any extraction
 written under `.local/` before the security check, which rejects their cache keys
 there; both are rebuilt offline from the cache.
 
