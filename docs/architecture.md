@@ -31,6 +31,7 @@ Every predicate is true, false or unknown. Unknown means that the sources or the
 | `restaurant`, `planet`, `chef`, `distance` | menu or blog metadata and the distance matrix match | they are known and do not match |
 | `chef_licence` | the restaurant states the grade | never: menus do not list every licence |
 | `required_licence` | a technique of the dish requires the grade | complete technique list, all requirements known |
+| `chef_licence`, `required_licence` `above_base` | a held or required grade is above the code's base grade of that class | as for the same predicate with a grade |
 | `chef_licensed` | every technique of a complete list is covered | a stated grade is below a requirement |
 | `dietary` | the title has the order's legend symbol | the menu has the legend, the title has no symbol |
 | `known_quantities_legal` | every known regulated ingredient is within its limits | one exceeds a limit |
@@ -44,7 +45,7 @@ Quantitative checks use `known_quantities_legal`. It looks only at the known ing
 
 ### Chef licences
 
-Chef compliance (`chef_licensed`) is true only for a complete technique list where every technique has exhaustive requirement coverage, a stated requirement with a known grade, and each requirement is met by a licence the restaurant states or by a base grant the code gives every chef. It is false when the restaurant states a grade of a required class (including LTK) that is below a requirement, with no ungraded statement of that class and no base grant covering it, even on an incomplete list. An unstated class is unknown, never absent. Base grants are read from the code into `licence_categories` and do not change `chef_licence`, which compares stated licences only. Unknown rules cannot establish compliance.
+Chef compliance (`chef_licensed`) is true only for a complete technique list where every technique has exhaustive requirement coverage, a stated requirement with a known grade, and each requirement is met by a licence the restaurant states or by a base grant the code gives every chef. It is false when the restaurant states a grade of a required class (including LTK) that is below a requirement, with no ungraded statement of that class and no base grant covering it, even on an incomplete list. An unstated class is unknown, never absent. Base grants are read from the code into `licence_categories` and do not change `chef_licence`, which compares stated licences only. `above_base` takes one class, by name or abbreviation, and compares with its base grade; a class without a stored one makes the plan `unsupported`. Unknown rules cannot establish compliance.
 
 ### Culinary orders
 

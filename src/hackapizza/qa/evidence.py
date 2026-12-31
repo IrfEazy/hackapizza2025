@@ -120,7 +120,9 @@ def collect_evidence(connection, plan, rows, *, unresolved=frozenset(), sections
         required_licences = {r["value"] for r in rules if r["kind"] == "licence_requirement" and r["subject"] in techniques}
         alias_pairs = set()
         base = []
-        if any(condition["field"] == "chef_licensed" for condition, _ in evaluations):
+        checks_chef = any(condition["field"] == "chef_licensed" for condition, _ in evaluations)
+        above_base = {normalize_name(v) for condition, _ in evaluations if condition["operator"] == "above_base" for v in condition["values"]}
+        if checks_chef or above_base:
             base = list(connection.execute("SELECT name,base_grade,base_source,base_source_sha256,base_quote FROM licence_categories WHERE base_grade IS NOT NULL"))
         for condition, _ in evaluations:
             values = {normalize_name(v) for v in condition["values"]}
@@ -132,6 +134,8 @@ def collect_evidence(connection, plan, rows, *, unresolved=frozenset(), sections
                 alias_pairs.update((value, held) for value in values for held in held_licences)
             elif condition["field"] == "required_licence":
                 alias_pairs.update((value, required) for value in values for required in required_licences)
+            if condition["operator"] == "above_base":
+                alias_pairs.update((value, b["name"]) for value in values for b in base)
         # Match the alias directions supported by SQL, without implying transitive truth.
         for table, records in (("rules", rules), ("coverage", connection.execute("SELECT * FROM coverage"))):
             for record in records:
@@ -142,10 +146,11 @@ def collect_evidence(connection, plan, rows, *, unresolved=frozenset(), sections
                     item = fact(table, record)
                     item["record_type"] = table
                     facts.append(item)
-        # Base grants the code gives every chef, for the classes this dish's techniques require.
+        # Base grants the code gives every chef, for the classes compared with them or required by this dish.
         aliases = {(r["subject"], r["value"]) for r in rules if r["kind"] == "licence_alias"}
         for b in base:
-            if any(b["name"] == required or {(required, b["name"]), (b["name"], required)} & aliases for required in required_licences):
+            classes = above_base | (required_licences if checks_chef else set())
+            if any(b["name"] == name or {(name, b["name"]), (b["name"], name)} & aliases for name in classes):
                 facts.append(fact("base_licence", {"name": b["name"], "grade": b["base_grade"], "quote": b["base_quote"]},
                                   b["base_source"], b["base_source_sha256"]))
         # Deduplication affects presentation only; SQL truth uses existential/distinct facts.

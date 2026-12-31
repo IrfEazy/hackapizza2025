@@ -131,14 +131,16 @@ class PlannerSchemaTests(unittest.TestCase):
     def test_prompt_negates_other_fields_and_grades_an_ungraded_licence_as_zero(self):
         text = qa_pipeline.PLANNER_INSTRUCTION
         self.assertIn("'non su Asgard' not[planet has Asgard]", text)
-        self.assertIn("A licence named without a grade is at_least with number 0", text)
+        self.assertIn("Otherwise a licence named without a grade is at_least with number 0", text)
         root = node("not", leaf("planet", "has", ["Asgard"]))
         raw = PlannerPlan.model_validate({"supported": True, "reason": "", "root": root}).model_dump()
         compile_plan(QueryPlan.model_validate(raw))
 
-    def test_prompt_refuses_only_an_ungraded_non_base_licence_and_ignores_generic_nouns(self):
+    def test_prompt_compares_non_base_licences_and_ignores_generic_and_descriptive_words(self):
         text = qa_pipeline.PLANNER_INSTRUCTION
-        self.assertIn("A licence with a stated grade is always supported; only the words 'non base' without a grade give supported=false", text)
+        self.assertIn("A licence with a stated grade is always supported; 'non base' without a grade is above_base", text)
+        self.assertNotIn("give supported=false", text)
+        self.assertIn("set a theme, add no condition; every named entity and verifiable condition stays mandatory", text)
         self.assertIn("only a proper name is a value: a generic noun such as 'un ristorante', 'un pianeta' or 'uno chef' adds no condition", text)
 
     def test_prompt_limits_the_quantity_predicate_to_known_ingredients(self):
@@ -149,7 +151,7 @@ class PlannerSchemaTests(unittest.TestCase):
         self.assertNotIn("legal_quantities", text)
 
     def test_versions(self):
-        self.assertEqual(qa_pipeline.PLAN_VERSION, "bounded-plan-v11-proper-names")
+        self.assertEqual(qa_pipeline.PLAN_VERSION, "bounded-plan-v12-base-licences")
         self.assertEqual(qa_pipeline.EXTRACTION_PIPELINE_VERSION, "bounded-plan-v3-entity-repair")
 
     def test_prompt_reads_the_manual_author_as_the_source_of_categories(self):
