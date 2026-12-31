@@ -32,15 +32,11 @@ Other platforms require their corresponding upstream archive/checksum. Put the
 verified executable on `PATH`; the checks reject missing or different versions.
 `check_security.py` verifies this first and stops, naming the expected and found
 version, before running any test.
-Python 3.15 is required. Keep the environment and cache outside the scanned tree,
-and leave free space in the temporary directory: a full one makes the scan fail
-with suppressed diagnostics.
+Set up the environment as in the [README](../README.md#run-locally), and leave free
+space in the temporary directory: a full one makes the scan fail with suppressed
+diagnostics.
 
 ```sh
-export UV_PROJECT_ENVIRONMENT=/tmp/hackapizza-project-venv
-export UV_CACHE_DIR=/tmp/hackapizza-uv-cache
-export PYTHONDONTWRITEBYTECODE=1
-uv sync --locked --group dev
 uv run --offline --no-sync python -B scripts/check_security.py
 ```
 
@@ -136,7 +132,7 @@ Rule-specific `AND` and
 
 Install `pre-commit`, then run `pre-commit install` when ready to enable the hook.
 The local system hook uses `uv run --offline --no-sync`; keep the exported external
-environment/cache paths above in the shell used for commits, and sync the dev
+environment/cache paths in the shell used for commits, and sync the dev
 group before enabling the hook. It requires the same verified Gitleaks **8.24.2** release
 binary on `PATH` as the standalone checks and CI; it does not build Gitleaks from
 Go source, whose default version string fails the strict release-version check.

@@ -48,7 +48,7 @@ The [summary](artifacts/experiments/summary.md) also lists the earlier Public de
 
 ## Run locally
 
-Python 3.15 and uv; `uv.lock` records the resolved libraries, and `uv lock --upgrade` is the one command to update them. Keep tooling outside the scanned tree:
+Python 3.15 and uv; `uv.lock` records the resolved libraries. Keep tooling outside the scanned tree:
 
 ```bash
 export UV_PROJECT_ENVIRONMENT=/tmp/hackapizza-project-venv
