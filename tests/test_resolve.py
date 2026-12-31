@@ -81,6 +81,32 @@ class MarginTests(unittest.TestCase):
         self.assertEqual(resolve_value("polvere di stele", terms, {**POLICY, "margin": gap / 2}), ("polvere di stelle", "fuzzy"))
 
 
+class CategoryNamedAsTechniqueTests(unittest.TestCase):
+    VOCABULARY = {"techniques": ["cottura al vapore", "marinature", "affumicatura"],
+                  "families": ["vapore", "marinatura", "taglio", "affumicatura"]}
+
+    def resolve(self, node):
+        resolved, _, records = resolve_plan(plan(node), self.VOCABULARY, POLICY)
+        return resolved.root, records
+
+    def test_category_becomes_family_also_when_nested(self):
+        root, records = self.resolve({"kind": "any", "conditions": [{"kind": "all", "conditions": [condition("technique", values=["Taglio"])]}]})
+        leaf = root.conditions[0].conditions[0].condition
+        self.assertEqual((leaf.field, leaf.values), ("family", ["taglio"]))
+        self.assertEqual((records[0]["field"], records[0]["read_from"]), ("family", "technique"))
+
+    def test_stored_techniques_and_other_conditions_stay(self):
+        # "vapore" is part of a stored technique's name yet is not that technique; "Marinatura" is a near variant of one.
+        self.assertEqual(self.resolve(condition("technique", values=["Vapore"]))[0].condition.field, "family")
+        for node in (condition("technique", values=["Cottura al Vapore"]), condition("technique", values=["Marinatura"]), condition("technique", values=["Affumicatura"]), condition("technique", values=["Sferificazione"]),
+                     condition("technique", "not_has", ["Taglio"]), condition("technique", "only", ["Taglio"]),
+                     condition("technique", "at_least", ["Taglio"], 1), condition("technique", "has", ["Taglio"], 1),
+                     condition("technique", "has", ["Taglio", "Vapore"])):
+            root, records = self.resolve(node)
+            self.assertEqual(root.condition.field, "technique", node)
+            self.assertNotIn("read_from", records[0])
+
+
 class StoreTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

@@ -154,6 +154,16 @@ def near_variants(resolved, terms):
     return sorted({t for term in resolved for t in terms if t not in resolved and is_near_variant(term, t)})
 
 
+def category_as_family(condition, vocabulary):
+    """The family name when `technique has` names a category and no stored technique, else None."""
+    if (condition.field, condition.operator, condition.number, len(condition.values)) != ("technique", "has", None, 1):
+        return None
+    name, techniques = normalize_name(condition.values[0]), vocabulary.get("techniques", [])
+    if name not in vocabulary.get("families", []) or name in techniques or near_variants([name], techniques):
+        return None
+    return name
+
+
 def resolve_plan(plan, vocabulary, policy):
     """Rewrite entity values to store terms; return (plan, unresolved leaf ordinals, records).
 
@@ -169,7 +179,9 @@ def resolve_plan(plan, vocabulary, policy):
         if node.kind != "condition":
             return node.model_copy(update={"conditions": [visit(child) for child in node.conditions]})
         index, ordinal = ordinal, ordinal + 1
-        condition = node.condition
+        condition, read_as = node.condition, {}
+        if category_as_family(condition, vocabulary):
+            condition, read_as = condition.model_copy(update={"field": "family"}), {"read_from": "technique"}
         collection = VOCABULARY_FIELD.get(condition.field)
         if condition.field == "distance":
             collection = "planets"
@@ -200,7 +212,7 @@ def resolve_plan(plan, vocabulary, policy):
                 resolved.append(term)
         failed = any(d["resolved"] is None for d in details)
         record = {"leaf": index, "field": condition.field, "operator": condition.operator,
-                  "values": details, "unresolved": failed}
+                  "values": details, "unresolved": failed, **read_as}
         records.append(record)
         if failed:
             unresolved.add(index)
