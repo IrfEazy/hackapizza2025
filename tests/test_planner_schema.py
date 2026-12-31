@@ -136,6 +136,11 @@ class PlannerSchemaTests(unittest.TestCase):
         raw = PlannerPlan.model_validate({"supported": True, "reason": "", "root": root}).model_dump()
         compile_plan(QueryPlan.model_validate(raw))
 
+    def test_prompt_refuses_only_an_ungraded_non_base_licence_and_ignores_generic_nouns(self):
+        text = qa_pipeline.PLANNER_INSTRUCTION
+        self.assertIn("A licence with a stated grade is always supported; only the words 'non base' without a grade give supported=false", text)
+        self.assertIn("only a proper name is a value: a generic noun such as 'un ristorante', 'un pianeta' or 'uno chef' adds no condition", text)
+
     def test_prompt_limits_the_quantity_predicate_to_known_ingredients(self):
         text = qa_pipeline.PLANNER_INSTRUCTION
         self.assertIn("known_quantities_legal has values=[] checks only the known regulated ingredients", text)
@@ -144,7 +149,7 @@ class PlannerSchemaTests(unittest.TestCase):
         self.assertNotIn("legal_quantities", text)
 
     def test_versions(self):
-        self.assertEqual(qa_pipeline.PLAN_VERSION, "bounded-plan-v10-names-first")
+        self.assertEqual(qa_pipeline.PLAN_VERSION, "bounded-plan-v11-proper-names")
         self.assertEqual(qa_pipeline.EXTRACTION_PIPELINE_VERSION, "bounded-plan-v3-entity-repair")
 
     def test_prompt_reads_the_manual_author_as_the_source_of_categories(self):
