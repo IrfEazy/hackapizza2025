@@ -45,3 +45,5 @@
 - 2026-12-31 spend ledger recovery: an unresolved request can be [retried explicitly](providers.md#retrying-an-unresolved-request) without releasing its charge, and the stored policy can only [gain models](providers.md#adding-a-model).
 
 - 2026-12-31 chat model (owner decision): use low-cost current models and compare them again when a choice ages. `gpt-6-luna` replaces the retired GPT-5 models for new runs: it had the lowest list price among the OpenAI chat models compared, and its Public result is in the [README](../README.md#after-the-closed-experiment). It has no dated snapshot, so a fresh run may differ from the cached one.
+
+- 2026-12-31 planner catalogue: the planner receives only names. The legal rules were 44 of its 51 KB, although the executor reads them from the store; without them the Public mean stayed at 0.78 and the cost of a question fell by 83% ([README](../README.md#after-the-closed-experiment)).

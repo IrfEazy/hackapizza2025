@@ -51,9 +51,10 @@ The [summary](artifacts/experiments/summary.md) also lists the earlier Public de
 | Public run with `gpt-6-luna` | Public mean Jaccard | Rejected plans | Unsupported | Accounted cost |
 | --- | ---: | ---: | ---: | ---: |
 | [Previous planner contract](artifacts/eval/planner-v8-gpt-6-luna.json) | 0.663333 | 1 | 7 | USD 0.10 |
-| [Current planner contract](artifacts/eval/planner-v9-gpt-6-luna.json) | 0.780000 | 0 | 3 | USD 0.10 |
+| [Shaped planner contract](artifacts/eval/planner-v9-gpt-6-luna.json) | 0.780000 | 0 | 3 | USD 0.10 |
+| [Current: names-only catalogue](artifacts/eval/planner-v11-gpt-6-luna.json) | 0.780000 | 0 | 3 | USD 0.02 |
 
-Both runs use the same extraction, questions and labels, and differ only in the planner contract and prompt. Each was run once, so part of the difference can be model variation. They are development results on the questions used for tuning: only a new frozen experiment can say how well they generalize.
+All runs use the same extraction, questions and labels, and differ only in the planner. The names-only catalogue cut the input from 884,629 to 213,929 tokens, and 51% of it was served from the provider cache instead of 12%. Each version was run once, so part of the difference can be model variation. They are development results on the questions used for tuning: only a new frozen experiment can say how well they generalize.
 
 ## Run locally
 

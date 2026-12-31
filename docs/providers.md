@@ -22,7 +22,7 @@ The refusal of a repeated request names its id. `hackapizza retry <request-id>` 
 
 Copy `config/models.json` to a new file, add the model and its prices there, and select it with `models_config` in the run configuration. Do not edit the original: its digest is part of every cache key, and the frozen experiment pins it. For the same reason a run with the new file reuses no earlier response: it pays again for every request, including unresolved ones, within the same ceiling. The ledger appends new models to its stored policy and refuses a change to anything already stored.
 
-[`config/models-gpt-6-luna.json`](../config/models-gpt-6-luna.json) is such a file for `gpt-6-luna`; it prices all input at the cache-write rate, because usage does not report cache writes separately. To reuse an extraction made by another model, name that model as `extraction_chat_model` in the configuration of `hackapizza answer`; `extract` and the experiment runner ignore the key.
+[`config/models-gpt-6-luna.json`](../config/models-gpt-6-luna.json) is such a file for `gpt-6-luna`; it prices all input at the cache-write rate, because usage does not report cache writes separately. To reuse an extraction made by another model, name that model as `extraction_chat_model` in the configuration of `hackapizza answer`; `extract` and the experiment runner ignore the key. Rebuild that extraction first with `hackapizza extract` and a model file that lists its model: from a file without it, every document fails with `KeyError`.
 
 ## Integration
 
