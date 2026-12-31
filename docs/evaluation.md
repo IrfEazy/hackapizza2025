@@ -16,7 +16,9 @@ A development run outside the frozen batch uses `hackapizza answer` with a quest
 file that holds only Public rows and their `row_id`, so Private questions are never
 sent. The scorer needs all 100 rows: add `[]` for the Private ones, which `--split
 public` does not score. To judge a planner change, run the old and the new contract
-on the same model and extraction. Delete the `.evidence.json` file and any extraction
+on the same model and extraction. Fix an entity that the store can recognise in the
+deterministic resolution rather than in the prompt: a prompt change can alter other
+answers and needs a new paid run, while a resolution change replays for free. Delete the `.evidence.json` file and any extraction
 written under `.local/` before the security check, which rejects their cache keys
 there; both are rebuilt offline from the cache.
 
