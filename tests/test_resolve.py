@@ -430,19 +430,18 @@ class UnknownPolicyTests(unittest.TestCase):
 
 class CatalogueTests(unittest.TestCase):
     def test_full_catalogue_when_it_fits(self):
-        catalogue = {"ingredients": ["a"], "rules": []}
-        self.assertEqual(bounded_catalogue(catalogue, "q", POLICY), (catalogue, {"mode": "full", "bytes": 35, "max_bytes": 60000}))
+        catalogue = {"ingredients": ["a"]}
+        self.assertEqual(bounded_catalogue(catalogue, "q", POLICY), (catalogue, {"mode": "full", "bytes": 22, "max_bytes": 60000}))
 
     def test_oversized_catalogue_is_preselected_from_question_only(self):
         ingredients = [f"ingrediente{i:04d} raro" for i in range(2000)] + ["polvere di stelle"]
         catalogue = {"ingredients": ingredients, "techniques": [], "restaurants": [], "planets": [], "chefs": [],
-                     "families": [], "licences": [], "rules": [{"subject": "polvere di stelle", "value": "x"}, {"subject": "altro", "value": "y"}]}
+                     "families": [], "licences": []}
         policy = {**POLICY, "catalogue_max_bytes": 2000, "catalogue_max_terms": 5}
         selected, info = bounded_catalogue(catalogue, "Quali piatti usano la Polvere di Stelle?", policy)
         self.assertEqual(info["mode"], "preselected")
         self.assertEqual(selected["ingredients"][0], "polvere di stelle")
         self.assertLessEqual(len(selected["ingredients"]), 5)
-        self.assertEqual(selected["rules"], [{"subject": "polvere di stelle", "value": "x"}])
         again = bounded_catalogue(catalogue, "Quali piatti usano la Polvere di Stelle?", policy)[0]
         self.assertEqual(again, selected)
 

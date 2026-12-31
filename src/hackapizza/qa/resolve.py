@@ -238,11 +238,6 @@ def bounded_catalogue(catalogue, question, policy):
         ranked = sorted(((_relevance(t, normalized, tokens, policy), t) for t in catalogue.get(name, [])),
                         key=lambda item: (not item[0][0], -item[0][1], item[1]))
         selected[name] = [t for score, t in ranked if score[0] or score[1] > 0][:policy["catalogue_max_terms"]]
-    kept = {t for name in ENTITY_LISTS for t in selected[name]}
-    rules = [r for r in catalogue.get("rules", []) if r.get("subject") in kept or r.get("value") in kept]
-    selected["rules"] = rules
-    while len(json.dumps(selected, ensure_ascii=False).encode()) > policy["catalogue_max_bytes"] and selected["rules"]:
-        selected["rules"] = selected["rules"][:len(selected["rules"]) // 2]
     info.update(mode="preselected", selected_bytes=len(json.dumps(selected, ensure_ascii=False).encode()),
-                terms={name: len(selected[name]) for name in ENTITY_LISTS}, rules=len(selected["rules"]))
+                terms={name: len(selected[name]) for name in ENTITY_LISTS})
     return selected, info

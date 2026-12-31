@@ -144,7 +144,7 @@ class PlannerSchemaTests(unittest.TestCase):
         self.assertNotIn("legal_quantities", text)
 
     def test_versions(self):
-        self.assertNotEqual(qa_pipeline.PLAN_VERSION, "bounded-plan-v8-known-quantities-legal")
+        self.assertEqual(qa_pipeline.PLAN_VERSION, "bounded-plan-v10-names-first")
         self.assertEqual(qa_pipeline.EXTRACTION_PIPELINE_VERSION, "bounded-plan-v3-entity-repair")
 
     def test_prompt_reads_the_manual_author_as_the_source_of_categories(self):
@@ -246,6 +246,16 @@ class PlannerRequestTests(unittest.TestCase):
             model = real.config["default_chat_model"]
             real_request = {**request, "model": model, "reasoning_effort": real.config["models"][model]["reasoning_effort"]}
             real._bounds("chat/completions", real_request)
+
+    def test_message_puts_names_only_catalogue_before_the_question(self):
+        self.assertTrue(self.db.execute("SELECT 1 FROM rules").fetchone())
+        gateway = CapturingGateway({"supported": True, "reason": "", "root": LEAF})
+        for question in ("first question", "another one"):
+            qa_pipeline.answer_structured(question, self.db, gateway)
+        first, second = (request["messages"][1]["content"] for request, _ in gateway.requests)
+        self.assertEqual(list(json.loads(first)), ["catalogue", "question"])
+        self.assertNotIn("rules", json.loads(first)["catalogue"])
+        self.assertEqual(first.split('"first question"')[0], second.split('"another one"')[0])
 
     def test_extraction_chat_model_stays_out_of_the_answer_request_identity(self):
         gateway = CapturingGateway({"supported": True, "reason": "", "root": LEAF})

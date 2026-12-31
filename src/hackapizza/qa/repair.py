@@ -12,7 +12,6 @@ from hackapizza.extract.schema import StrictModel
 from hackapizza.qa.plan import Condition, QueryPlan, UnsupportedPlan, compile_plan, validate_plan_bounds
 from hackapizza.qa.resolve import bounded_catalogue, resolution_policy, store_vocabulary
 from hackapizza.qa.retrieval import DEFAULT_TOP_K, EMBEDDING_VERSION, RETRIEVAL_VERSION, embed, retrieve
-from hackapizza.store.sqlite import inventory
 
 REPAIR_VERSION = "entity-slot-hybrid-repair-v1"
 ENTITY_FIELDS = {"ingredient", "technique", "restaurant", "planet", "chef", "family"}
@@ -56,8 +55,7 @@ def planner_catalogue(connection):
     """Full store vocabulary (facts, extracted terms and metadata); bounding happens at prompt time."""
     vocabulary = store_vocabulary(connection)
     return {**{key: vocabulary[key] for key in ("ingredients", "techniques", "restaurants", "planets", "licences", "orders")},
-            "chefs": vocabulary["chefs"], "families": vocabulary["families"],
-            "rules": inventory(connection)["rules"]}
+            "chefs": vocabulary["chefs"], "families": vocabulary["families"]}
 
 
 def repair_slots(plan):
@@ -205,8 +203,8 @@ def repair_plan(question, plan, connection, index, gateway, *, config=None):
                          "catalogue_hash": record["catalogue_hash"], "context_hash": record["context_hash"],
                          "policy_hash": record["policy_hash"],
                          "chat_model": config.get("chat_model", gateway.config["default_chat_model"])}
-        raw, _ = chat_json(recording, REPAIR_INSTRUCTION, json.dumps({"question": question, "slots": slots,
-                           "catalogue": bounded_catalogue(catalogue, question, resolution_policy(config))[0], "alias_policy": policy, "sources": chunks}, ensure_ascii=False),
+        raw, _ = chat_json(recording, REPAIR_INSTRUCTION, json.dumps({"catalogue": bounded_catalogue(catalogue, question, resolution_policy(config))[0],
+                           "alias_policy": policy, "slots": slots, "sources": chunks, "question": question}, ensure_ascii=False),
                            config=repair_config, stage="query_plan_repair", max_tokens=4000)
         record["patch_response"] = raw
         assembled, patches = assemble_repair(plan, raw, catalogue, chunks, policy=policy)
