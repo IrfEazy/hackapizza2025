@@ -12,7 +12,7 @@ Before any network dispatch the SQLite ledger acquires an immediate transaction,
 
 The full endpoint, canonical request body, model configuration digest, caller's result-affecting configuration hash and cache format version define the disk key. Callers must include source hashes, prompts, schemas, normalization, retrieval and execution settings in that configuration. Each cache document includes a payload checksum, exact response and original accounting metadata. Writes use a private temporary file and atomic replacement. A damaged cache fails closed. Offline mode is the default: a cache miss fails before credential lookup or transport. Cache hits cost zero additional API spend and retain the original usage/cost metadata separately. Cache checksums detect corruption, not malicious edits by someone who controls the filesystem; neither caches nor the ledger are trusted third-party inputs.
 
-The response is saved to the cache before its row is settled. If the save fails, the response is lost and the row is `unknown_exposure` with the full reservation; if settlement fails after the save, the next call is a cache hit.
+The response is saved to the cache before its row is settled. If the save fails, the response is lost and the row is `unknown_exposure` with the full reservation; if settlement fails after the save, the next call is a cache hit. A lost response stops extraction before the next request.
 
 ## Retrying an unresolved request
 

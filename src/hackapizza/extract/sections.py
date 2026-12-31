@@ -812,7 +812,7 @@ def validate_menu(raw, text: str, mapping: dict[str, int], vocabulary: Vocabular
 
     accepted, weak, mention_rejects, hedged = section_terms(text, segmentation, vocabulary)
     names = canonical_names(mapping)
-    by_key = {section.key: i for i, section in enumerate(segmentation.sections)}
+    by_dish = {section.dish_id: i for i, section in enumerate(segmentation.sections)}
     proposals = [{"ingredient": {}, "technique": {}} for _ in segmentation.sections]
     legend = legend_orders(text)
     menu.dietary_legend = [{"name": name, "quote": quote} for name, quote in legend.values()]
@@ -829,10 +829,10 @@ def validate_menu(raw, text: str, mapping: dict[str, int], vocabulary: Vocabular
         if key not in names:
             reject(location, "untrusted_dish_identity", nested)
             continue
-        if key not in by_key:
+        if names[key] not in by_dish:
             reject(location, "dish_section_not_found", nested)
             continue
-        index = by_key[key]
+        index = by_dish[names[key]]
         section = segmentation.sections[index]
         folded_scope = fold(text[section.start:section.end])
         scope = folded_scope.text

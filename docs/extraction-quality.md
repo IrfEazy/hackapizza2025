@@ -68,6 +68,14 @@ segmentation diagnostic `incomplete_lists` records one reason per unproven field
 `no_list_block`, `repeated_list_heading`, `empty_list`, `unmatched_line`,
 `duplicate_line`, `fact_outside_list` or `hedged_mention`.
 
+`Menu/Eredita Galattica.pdf` has no provider response in the cache: its 10 dishes
+come from the local parser only. Under validation v11 the same offline rebuild
+extracts all 287 canonical dishes. The added one is printed with a
+[reviewed alias spelling](../config/dish-aliases.json); its unrecognised heading
+had left its ingredients and techniques in the preceding dish's section, which
+loses them now. It is prose-only, so 140 dishes have neither list; the complete
+list counts below are unchanged.
+
 An offline rebuild of the corpus from the existing cache under validation v8
 extracted 286 of 287 canonical dishes: 143 have complete ingredients, 145 complete
 techniques and 141 both. In 139 prose-only dishes neither list exists

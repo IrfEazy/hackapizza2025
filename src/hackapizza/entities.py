@@ -26,5 +26,19 @@ def load_mapping(path: Path) -> dict[str, int]:
     return result
 
 
+def load_aliases(path: Path, mapping: dict[str, int]) -> dict[str, str]:
+    """Reviewed source spellings of canonical dishes: normalized alias to canonical name."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError("Dish aliases must be an object")
+    result = {}
+    for alias, target in raw.items():
+        key = normalize_name(alias)
+        if not isinstance(target, str) or normalize_name(target) not in mapping or key in mapping or key in result:
+            raise ValueError("Dish alias with an unknown target or a colliding spelling")
+        result[key] = target
+    return result
+
+
 def resolve_name(name: str, mapping: dict[str, int]) -> int | None:
     return mapping.get(normalize_name(name))
