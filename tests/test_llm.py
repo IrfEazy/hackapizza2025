@@ -1,8 +1,10 @@
 import copy
 import json
 import os
+import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
@@ -74,6 +76,43 @@ class GatewayTests(unittest.TestCase):
             self.assertGreater(float(ledger.summary()["accounted_usd"]), 0)
         self.assertEqual(len(self.calls), 1)
 
+    def test_one_retry_allows_exactly_one_new_attempt(self):
+        def timeout(endpoint, request, key):
+            self.calls.append(endpoint)
+            raise TimeoutError
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "unit-test-placeholder"}, clear=True):
+            gateway = self.gateway(transport=timeout)
+            with self.assertRaises(ProviderError):
+                self.invoke(gateway)
+            with self.assertRaisesRegex(BudgetError, "hackapizza retry") as refused:
+                self.invoke(gateway)
+            gateway.ledger().retry(str(refused.exception).split()[-1])
+            with self.assertRaises(ProviderError):
+                self.invoke(gateway)
+            with self.assertRaisesRegex(BudgetError, "hackapizza retry"):
+                self.invoke(gateway)
+        self.assertEqual(len(self.calls), 2)
+
+    def test_failed_save_is_unknown_exposure_not_complete(self):
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "unit-test-placeholder"}, clear=True):
+            gateway = self.gateway()
+            with patch.object(gateway.cache, "put", side_effect=OSError("disk full")):
+                with self.assertRaisesRegex(ProviderError, "lost"):
+                    self.invoke(gateway)
+        summary = gateway.ledger().summary()
+        self.assertEqual(summary["statuses"], {"unknown_exposure": 1})
+        with closing(sqlite3.connect(gateway.ledger_path)) as db:
+            self.assertEqual(db.execute("SELECT charged=reserved, metadata FROM requests").fetchone(), (1, "{}"))
+
+    def test_failed_settlement_keeps_saved_response(self):
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "unit-test-placeholder"}, clear=True):
+            gateway = self.gateway()
+            with patch.object(SpendLedger, "finish", side_effect=sqlite3.OperationalError("locked")):
+                with self.assertRaises(sqlite3.OperationalError):
+                    self.invoke(gateway)
+            self.assertTrue(self.invoke(gateway).metadata["cache_hit"])
+        self.assertEqual(len(self.calls), 1)
+
     def test_unbounded_settings_and_unknown_model_rejected(self):
         for modification in ({"model": "unpriced"}, {"max_completion_tokens": None}, {"tools": []}, {"temperature": 0}, {"service_tier": "priority"}, {"messages": [{"role": "user", "content": [{"type": "image_url"}]}]}):
             with self.assertRaises(ProviderError):
@@ -96,6 +135,7 @@ class GatewayTests(unittest.TestCase):
                 self.invoke(gateway)
             with self.assertRaises(BudgetError):
                 self.invoke(gateway, dict(REQUEST, messages=[{"role": "user", "content": "Different"}]))
+        self.assertFalse((self.root / "cache").exists())
 
     def test_provider_cannot_echo_credential_into_cache(self):
         def echo(endpoint, request, key):

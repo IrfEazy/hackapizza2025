@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import urllib.request
 
+from hackapizza.budget import BudgetError
 from hackapizza.entities import load_mapping
 from hackapizza.eval.scorer import GT_URL, evaluate, freeze, split_manifest
 from hackapizza.ingest.sources import run_ingest
@@ -47,6 +48,8 @@ def main(argv=None) -> int:
             child.add_argument("--questions", type=Path, default=Path("data/domande.csv"))
             child.add_argument("--variant", choices=["vector", "hybrid", "structured", "structured_fallback"],
                                default="structured")
+    retry = sub.add_parser("retry", help="Authorize one new paid attempt for an unresolved request")
+    retry.add_argument("request_id")
     args = parser.parse_args(argv)
     try:
         if args.command == "ingest":
@@ -100,12 +103,19 @@ def main(argv=None) -> int:
                                 expected_row_ids=set(range(1, 101)))
             print(json.dumps({"configuration_id": artifact["configuration_id"], "split": args.split,
                               "mean_jaccard": artifact["mean_jaccard"], "questions": artifact["question_count"]}))
+        elif args.command == "retry":
+            from hackapizza.qa.pipeline import gateway_from
+            gateway = gateway_from({})
+            if not gateway.ledger_path.exists():
+                raise ValueError("No spend ledger; nothing to retry")
+            gateway.ledger().retry(args.request_id)
+            print(json.dumps({"retired": args.request_id}))
         else:
             try:
                 from hackapizza.qa.pipeline import run_answer, run_extract
             except ImportError as error:
                 raise ValueError("QA implementation is not installed yet; see docs/progress.md") from error
             (run_extract if args.command == "extract" else run_answer)(args)
-    except (ValueError, OSError, KeyError) as error:
+    except (ValueError, OSError, KeyError, BudgetError) as error:
         parser.exit(1, f"{type(error).__name__}: {error}\n")
     return 0

@@ -7,9 +7,18 @@ from contextlib import contextmanager
 from decimal import Decimal, ROUND_CEILING
 from pathlib import Path
 
+from hackapizza.cache import digest
+
+
+UNRESOLVED = ("pending", "unknown_exposure")
+
 
 class BudgetError(RuntimeError):
     pass
+
+
+def _dump(policy):
+    return json.dumps(policy, sort_keys=True, separators=(",", ":"))
 
 
 def micro_usd(amount):
@@ -26,13 +35,20 @@ class SpendLedger:
         self.cap = micro_usd(policy["project_cap_usd"])
         if self.cap <= 0:
             raise BudgetError("Project ceiling must be positive")
-        self.policy = json.dumps(policy, sort_keys=True, separators=(",", ":"))
+        self.policy = _dump(policy)
         with self._connection() as db:
             db.execute("CREATE TABLE IF NOT EXISTS policy (id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS requests (id TEXT PRIMARY KEY, cache_key TEXT UNIQUE NOT NULL, run_id TEXT NOT NULL, stage TEXT NOT NULL, config_hash TEXT NOT NULL, reserved INTEGER NOT NULL CHECK(reserved>=0), charged INTEGER NOT NULL CHECK(charged>=0), status TEXT NOT NULL, metadata TEXT)")
+            db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT OR IGNORE INTO policy VALUES (1, ?)", (self.policy,))
-            if db.execute("SELECT value FROM policy WHERE id=1").fetchone()[0] != self.policy:
-                raise BudgetError("Project ledger policy changed; refusing to reset accounting")
+            text = db.execute("SELECT value FROM policy WHERE id=1").fetchone()[0]
+            if text != self.policy:
+                # Only new models may be added: everything already stored must be unchanged.
+                stored, new = json.loads(text), json.loads(self.policy)
+                known, prices = stored.get("prices"), new.get("prices")
+                if known is None or prices is None or _dump({**stored, "prices": {**prices, **known}}) != _dump({**new, "prices": {**known, **prices}}):
+                    raise BudgetError("Project ledger policy changed; refusing to reset accounting")
+                db.execute("UPDATE policy SET value=? WHERE id=1", (_dump({**stored, "prices": {**prices, **known}}),))
 
     @contextmanager
     def _connection(self):
@@ -50,8 +66,10 @@ class SpendLedger:
             raise BudgetError("Invalid reservation")
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
-            if db.execute("SELECT 1 FROM requests WHERE cache_key=?", (cache_key,)).fetchone():
-                raise BudgetError("Request already dispatched or pending; use its verified cache")
+            row = db.execute("SELECT id,status FROM requests WHERE cache_key=?", (cache_key,)).fetchone()
+            if row:
+                hint = f"; if its process has ended, authorize one new attempt with: hackapizza retry {row[0]}" if row[1] in UNRESOLVED else ""
+                raise BudgetError(f"Request {row[0]} already dispatched ({row[1]}); use its verified cache{hint}")
             if db.execute("SELECT COALESCE(SUM(charged),0) FROM requests").fetchone()[0] + reserve > self.cap:
                 raise BudgetError("Project spend ceiling reached")
             if db.execute("SELECT 1 FROM requests WHERE status='bound_violation'").fetchone():
@@ -73,6 +91,15 @@ class SpendLedger:
                 db.execute("UPDATE requests SET charged=?, status=?, metadata=? WHERE id=?", (charge, status, json.dumps(metadata or {}, sort_keys=True), request_id))
         if charge > row[0]:
             raise BudgetError("Usage exceeded conservative reservation; project dispatch locked")
+
+    def retry(self, request_id):
+        """Free the cache key of an unresolved request; its charge stays accounted."""
+        with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT cache_key,status,metadata FROM requests WHERE id=?", (request_id,)).fetchone()
+            if row is None or row[1] not in UNRESOLVED or json.loads(row[2] or "{}").get("retired"):
+                raise BudgetError("Only an existing, not yet retired, pending or unknown_exposure request can be retried")
+            db.execute("UPDATE requests SET cache_key=?, metadata=? WHERE id=?", (digest([row[0], request_id]), json.dumps({"retired": True}), request_id))
 
     def summary(self):
         with self._connection() as db:

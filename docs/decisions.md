@@ -41,3 +41,5 @@
   - Licences and culinary orders: an unstated licence is unknown, not absent; an order is a mark in the menu, not a check of ingredients.
 
 - 2026-12-30 toolchain (owner decision): target Python 3.15 and let uv choose the libraries through `uv add`. It writes the newest compatible version as a lower bound, which prevents a silent return to an old release, and `uv.lock` records the exact result. Gitleaks stays pinned by version and checksum. The frozen experiment is not replayed on the new libraries; [reproduction](reproduction.md) names the versions that produced it.
+
+- 2026-12-31 spend ledger recovery: an unresolved request can be [retried explicitly](providers.md#retrying-an-unresolved-request) without releasing its charge, and the stored policy can only [gain models](providers.md#adding-a-model).
