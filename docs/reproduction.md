@@ -2,7 +2,7 @@
 
 ## Offline package checks
 
-Use Python 3.10 and the pinned uv lockfile. Run from the repository root with an external environment and cache:
+Use Python 3.15 and the uv lockfile; `uv lock --upgrade` is the one command to update the libraries. The frozen artifacts were produced with Python 3.10 and the versions in the lock file of commit `e978fe6`. Run from the repository root with an external environment and cache:
 
 ```bash
 export UV_PROJECT_ENVIRONMENT=/tmp/hackapizza-project-venv
@@ -20,10 +20,19 @@ The audit preserves the historical 53-file inventory. In a fresh clone, seven ig
 ## Source parsing demo
 
 ```bash
-uv run --offline --no-sync hackapizza ingest --data data --out .cache/hackapizza/ingested.json
+uv run --offline --no-sync hackapizza ingest --data data --out .local/ingested.json
 ```
 
 This parses local documents and writes ignored source-derived evidence. No LLM runs. Empty/failed documents are reported; a successful parse does not certify layout or semantic correctness. Full source-derived parsing output is local and subject to the source data's unverified redistribution terms.
+
+`.cache/hackapizza/ingested.json` is the input of the paid responses, so never overwrite it: the cache key contains the extracted text, and pypdf 7.4.2 extracts different text than 6.1.1. With the PDFs read again, 19 of 34 responses are missing instead of 1. After a library update, rebuild offline and compare facts and verdicts before accepting it:
+
+```bash
+echo '{"chat_model": "gpt-5-nano-2025-08-07", "pipeline_version": "bounded-plan-v3-entity-repair"}' > .local/extract.json
+uv run --offline --no-sync hackapizza extract --config .local/extract.json --ingested .cache/hackapizza/ingested.json --out .local/extraction.json
+```
+
+The configuration is part of the cache key: with any other content every response is missing. The command exits 0 even then, so check that `failures` lists one `OfflineCacheMiss` only (`Menu/Eredita Galattica.pdf`).
 
 ## Evaluation artifacts and cache replay
 

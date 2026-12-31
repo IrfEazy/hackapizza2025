@@ -9,7 +9,7 @@ This project tests whether typed evidence and bounded queries improve dish-set a
 
 **Status:** the first experiment is closed with Public results only. All six frozen configurations are measured on the 50 Public questions; `structured` is the selected cheap winner and `structured_mini` a separate approved ablation. The 50 Private questions were never scored: the pinned OpenAI models were shut down on 11 December 2026 before all predictions existed, so Private is kept for a future experiment. Public scores guided development and are provisional: they do not show how the system performs on unseen questions. See the [closing record](artifacts/experiments/completion-status.json).
 
-The original team project lives in [sanitized notebook archives](notebooks/hackathon/). The portfolio refactor adds a pinned Python package, provenance-aware extraction, SQLite queries, budgeted provider caching, and an offline evaluator. The original submission is preserved; its producing model, generation cost and latency are unknown.
+The original team project lives in [sanitized notebook archives](notebooks/hackathon/). The portfolio refactor adds a locked Python package, provenance-aware extraction, SQLite queries, budgeted provider caching, and an offline evaluator. The original submission is preserved; its producing model, generation cost and latency are unknown.
 
 ```mermaid
 flowchart LR
@@ -48,7 +48,7 @@ The [summary](artifacts/experiments/summary.md) also lists the earlier Public de
 
 ## Run locally
 
-Python 3.10 and uv; dependencies are pinned in `uv.lock`. Keep tooling outside the scanned tree:
+Python 3.15 and uv; `uv.lock` records the resolved libraries, and `uv lock --upgrade` is the one command to update them. Keep tooling outside the scanned tree:
 
 ```bash
 export UV_PROJECT_ENVIRONMENT=/tmp/hackapizza-project-venv

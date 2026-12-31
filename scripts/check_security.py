@@ -8,13 +8,9 @@ import ast
 import json
 import subprocess
 import sys
+import tomllib
 
 from scan_secrets import ROOT, ScannerVersionError, scanner
-
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python 3.10; pinned in the dev dependency group.
-    import tomli as tomllib
 
 NOTEBOOKS = ("hackapizza2025.ipynb", "RAG.ipynb", "RAG_RRFRAG.ipynb",
              "agentic.ipynb", "trial.ipynb")
