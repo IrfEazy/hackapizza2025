@@ -139,6 +139,9 @@ class OpenAIGateway:
         except (KeyError, TypeError, AttributeError):
             return None, None
 
+    def ledger(self):
+        return SpendLedger(self.ledger_path, {"budget": self.config["budget"], "prices": self.config["models"], "project_cap_usd": self.config["budget"]["project_cap_usd"]})
+
     def invoke(self, request, *, run_id, stage, config_hash, endpoint="chat/completions"):
         # Freeze inputs before keying/dispatch so callers cannot mutate a billed request.
         request = json.loads(canonical(request))
@@ -153,7 +156,7 @@ class OpenAIGateway:
         api_key = os.environ.get("OPENAI_API_KEY")
         if not api_key:
             raise ProviderError("OPENAI_API_KEY environment variable is required")
-        ledger = SpendLedger(self.ledger_path, {"budget": self.config["budget"], "prices": self.config["models"], "project_cap_usd": self.config["budget"]["project_cap_usd"]})
+        ledger = self.ledger()
         reservation_id = ledger.reserve(key, reserve, run_id, stage, config_hash)
         started = time.perf_counter()
         try:
@@ -173,6 +176,11 @@ class OpenAIGateway:
             ledger.finish(reservation_id, status="bound_violation")
             raise BudgetError("Usage violates declared bounds; project dispatch locked") from None
         metadata = {"provider": "openai", "endpoint": endpoint, "requested_model": request["model"], "observed_model": observed_model, "provider_request_id": provider_request_id, "reservation_id": reservation_id, "run_id": run_id, "stage": stage, "config_hash": config_hash, "cache_key": key, "cache_hit": False, "latency_seconds": elapsed, "usage": usage, "cost_usd": str(actual) if actual is not None else None, "incremental_cost_usd": str(actual) if actual is not None else None, "reserved_usd": str(reserve), "pricing": model, "model_config_hash": digest(self.config)}
+        # Save before settling: a row must never be complete without its cached response.
+        try:
+            self.cache.put(key, {"response": response, "metadata": metadata})
+        except Exception:
+            ledger.finish(reservation_id, status="unknown_exposure")
+            raise ProviderError("Paid response was lost: cache save failed; full exposure retained") from None
         ledger.finish(reservation_id, actual=actual, metadata=metadata, status="complete" if actual is not None else "unknown_usage")
-        self.cache.put(key, {"response": response, "metadata": metadata})
         return LLMResult(response, metadata)
