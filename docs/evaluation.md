@@ -12,6 +12,14 @@ includes the immutable original submission, four cheap variants and the approved
 `structured_mini` model-size ablation; mini is excluded from cheap-winner selection.
 No additional stronger-planner comparison is part of this frozen batch.
 
+A development run outside the frozen batch uses `hackapizza answer` with a questions
+file that holds only Public rows and their `row_id`, so Private questions are never
+sent. The scorer needs all 100 rows: add `[]` for the Private ones, which `--split
+public` does not score. To judge a planner change, run the old and the new contract
+on the same model and extraction. Delete the `.evidence.json` file and any extraction
+written under `.local/` before the security check, which rejects their cache keys
+there; both are rebuilt offline from the cache.
+
 The first experiment is closed with Public results only. Its scores and status
 are in the [closing record](../artifacts/experiments/completion-status.json) and
 the [summary](../artifacts/experiments/summary.md). `structured` won the cheap
@@ -21,7 +29,7 @@ configuration, available models and approved budget. The reason is recorded in
 [decisions](decisions.md). Do not dispatch, score or alter the closed experiment.
 The commands below describe the protocol for a new experiment.
 
-Run commands in the external environment documented in `AGENTS.md`. All runner
+Run commands in the external environment documented in the [README](../README.md#run-locally). All runner
 commands are offline unless `--online` is explicitly supplied:
 
 ```bash

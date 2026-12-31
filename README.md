@@ -44,7 +44,16 @@ Plans cannot execute model-generated SQL or code. Missing facts stay unknown: a 
 
 Values come from the linked frozen Public row-level artifacts and [checkpoint status](artifacts/experiments/completion-status.json). These are **local results using external [corramr labels](https://github.com/corramr/hackapizza), whose answer provenance is unverified**, not official competition scores. Scoring averages set Jaccard over all 50 Public questions, with empty/empty = 1. The mini ablation is excluded from cheap-winner selection. Reconstructed baselines are new runs, not historical notebook reproductions.
 
-The [summary](artifacts/experiments/summary.md) also lists the earlier Public development rounds. Canonical ledger accounting is **USD 0.689289**, including **USD 0.016147** unknown exposure, leaving **USD 4.310711** under the USD 5 ceiling. No Private score, prediction seal, per-question cost report or sealed bundle exists. Historical submission model, cost and latency remain unknown.
+The [summary](artifacts/experiments/summary.md) also lists the earlier Public development rounds. At its closing, canonical ledger accounting was **USD 0.689289**, including **USD 0.016147** unknown exposure, leaving **USD 4.310711** under the USD 5 ceiling. No Private score, prediction seal, per-question cost report or sealed bundle exists. Historical submission model, cost and latency remain unknown.
+
+### After the closed experiment
+
+| Public run with `gpt-6-luna` | Public mean Jaccard | Rejected plans | Unsupported | Accounted cost |
+| --- | ---: | ---: | ---: | ---: |
+| [Previous planner contract](artifacts/eval/planner-v8-gpt-6-luna.json) | 0.663333 | 1 | 7 | USD 0.10 |
+| [Current planner contract](artifacts/eval/planner-v9-gpt-6-luna.json) | 0.780000 | 0 | 3 | USD 0.10 |
+
+Both runs use the same extraction, questions and labels, so the difference comes from the planner contract and prompt. They are development results on the questions used for tuning: only a new frozen experiment can say how well they generalize.
 
 ## Run locally
 
