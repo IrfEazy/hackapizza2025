@@ -2,16 +2,7 @@
 
 ## Offline package checks
 
-Use Python 3.15 and the uv lockfile; `uv lock --upgrade` is the one command to update the libraries. The frozen artifacts were produced with Python 3.10 and the versions in the lock file of commit `e978fe6`. Run from the repository root with an external environment and cache:
-
-```bash
-export UV_PROJECT_ENVIRONMENT=/tmp/hackapizza-project-venv
-export UV_CACHE_DIR=/tmp/hackapizza-uv-cache
-export PYTHONDONTWRITEBYTECODE=1
-uv sync --locked --group dev
-uv run --offline --no-sync python -B scripts/check_project.py
-uv run --offline --no-sync hackapizza --help
-```
+Set up and check with the commands in the [README](../README.md#run-locally). The frozen artifacts were produced with Python 3.10 and the versions in the lock file of commit `e978fe6`.
 
 Dependency installation may need network access. Once installed, package tests, lint and the frozen audit run offline without a provider credential or answer labels. Security has its own [pinned Gitleaks installation and check](security.md); `quality.yml` and `security.yml` are separate CI workflows. Both run on every push and pull request. After changing a workflow, check on GitHub that both appear in the pull request: an invalid file fails without a check there, and local checks cannot detect it.
 
