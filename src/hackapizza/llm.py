@@ -14,6 +14,9 @@ from hackapizza.budget import BudgetError, SpendLedger
 from hackapizza.cache import DiskCache, OfflineCacheMiss, canonical, digest
 
 
+REASONING_EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
+
+
 class ProviderError(RuntimeError):
     pass
 
@@ -92,8 +95,8 @@ class OpenAIGateway:
             raise ProviderError("Request exceeds configured bound")
         if endpoint == "chat/completions":
             allowed = {"model", "messages", "max_completion_tokens", "reasoning_effort", "response_format"}
-            if set(request) - allowed or request.get("reasoning_effort") != model["reasoning_effort"]:
-                raise ProviderError("Unsupported chat setting; use pinned minimal reasoning without temperature")
+            if set(request) - allowed or request.get("reasoning_effort") not in REASONING_EFFORTS:
+                raise ProviderError("Unsupported chat setting; use a documented reasoning effort without temperature")
             messages = request.get("messages")
             if not isinstance(messages, list) or not messages or any(not isinstance(item, dict) or set(item) != {"role", "content"} or item["role"] not in {"system", "developer", "user", "assistant"} or not isinstance(item["content"], str) for item in messages):
                 raise ProviderError("Only text messages without tools are approved")

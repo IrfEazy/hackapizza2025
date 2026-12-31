@@ -47,3 +47,5 @@
 - 2026-12-31 chat model (owner decision): use low-cost current models and compare them again when a choice ages. `gpt-6-luna` replaces the retired GPT-5 models for new runs: it had the lowest list price among the OpenAI chat models compared, and its Public result is in the [README](../README.md#after-the-closed-experiment). It has no dated snapshot, so a fresh run may differ from the cached one.
 
 - 2026-12-31 planner catalogue: the planner receives only names. The legal rules were 44 of its 51 KB, although the executor reads them from the store; without them the Public mean stayed at 0.78 and the cost of a question fell by 83% ([README](../README.md#after-the-closed-experiment)).
+
+- 2026-12-31 planner effort: `medium`, chosen for its smaller variation between runs at about the same cost, not for a proven higher mean ([README](../README.md#after-the-closed-experiment)). The effort is set in the run configuration, because a change to a model file would invalidate every paid response.

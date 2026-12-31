@@ -6,7 +6,7 @@ from hackapizza.cache import digest
 from hackapizza.entities import load_aliases, load_mapping
 from hackapizza.extract.pipeline import MENU_INSTRUCTION, RULE_INSTRUCTION, chat_json, extract_corpus, failed_documents
 from hackapizza.ingest.sources import load_distances
-from hackapizza.llm import OpenAIGateway
+from hackapizza.llm import OpenAIGateway, ProviderError
 from hackapizza.qa.plan import MANUAL_AUTHOR, MissingBaseGrade, PlannerPlan, QueryPlan, UnsupportedPlan, execute_plan, validate_plan_bounds
 from hackapizza.qa.repair import RecordingGateway, planner_catalogue
 from hackapizza.qa.resolve import bounded_catalogue, resolution_policy
@@ -32,11 +32,14 @@ def rejection_reason(error):
 
 def answer_structured(question, connection, gateway, *, config=None):
     config = config or {}
+    # Not a ValueError: answer_question would record that as an invalid plan and carry on.
+    if "repeat" in config and (type(config["repeat"]) is not int or config["repeat"] < 2):
+        raise ProviderError("Run configuration `repeat` must be an integer of at least 2")
     catalogue, catalogue_info = bounded_catalogue(planner_catalogue(connection), question, resolution_policy(config))
     recording = RecordingGateway(gateway)
     answer = {"ids": [], "evidence": [], "method": "structured", "status": "invalid_plan", "catalogue": catalogue_info}
     try:
-        raw, _ = chat_json(recording, PLANNER_INSTRUCTION, json.dumps({"catalogue": catalogue, "question": question}, ensure_ascii=False), config={"planner_version": PLAN_VERSION, "catalogue_hash": digest(catalogue), "chat_model": config.get("chat_model", gateway.config["default_chat_model"])}, stage="query_plan", max_tokens=4000, schema=PlannerPlan)
+        raw, _ = chat_json(recording, PLANNER_INSTRUCTION, json.dumps({"catalogue": catalogue, "question": question}, ensure_ascii=False), config={"planner_version": PLAN_VERSION, "catalogue_hash": digest(catalogue), "chat_model": config.get("chat_model", gateway.config["default_chat_model"]), **({"repeat": config["repeat"]} if "repeat" in config else {})}, stage="query_plan", max_tokens=4000, schema=PlannerPlan, reasoning_effort=config.get("reasoning_effort"))
         answer["plan"] = raw
         validate_plan_bounds(raw)
         plan = QueryPlan.model_validate(raw)
@@ -97,7 +100,7 @@ def run_extract(args):
     gateway = gateway_from(config, args.online)
     mapping = load_mapping(project_path(config.get("mapping", "data/Misc/dish_mapping.json")))
     # Local settings stay out of the request identity.
-    identity = {key: value for key, value in config.items() if key not in {"dish_aliases", "accepted_failed_documents", "extraction_chat_model"}}
+    identity = {key: value for key, value in config.items() if key not in {"dish_aliases", "accepted_failed_documents", "extraction_chat_model", "reasoning_effort", "repeat"}}
     result = extract_corpus(manifest, mapping, gateway, args.out, config=identity, aliases=dish_aliases(config, mapping))
     failed = failed_documents(result)
     return {"menus": len(result["menus"]), "rule_documents": len(result["rules"]), "failed_documents": failed,

@@ -3,12 +3,14 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 from typing import get_args
 from pydantic import TypeAdapter
 from hackapizza.cache import digest
 from hackapizza.extract.pipeline import chat_json
 from hackapizza.extract.schema import Menu, Rules, strict_json_schema
-from hackapizza.llm import LLMResult, OpenAIGateway
+from hackapizza.llm import LLMResult, OpenAIGateway, ProviderError
 from hackapizza.qa import pipeline as qa_pipeline
 from hackapizza.qa.plan import (MANUAL_AUTHOR, Condition, PlannerCondition, PlannerNode, PlannerPlan, QueryPlan,
                                 compile_plan, validate_plan_bounds)
@@ -270,6 +272,62 @@ class PlannerRequestTests(unittest.TestCase):
             qa_pipeline.answer_structured("q", self.db, gateway, config=config)
         (first, second) = [(request, kwargs["config_hash"]) for request, kwargs in gateway.requests]
         self.assertEqual(first, second)
+
+    def planner_identities(self, *configs):
+        gateway = CapturingGateway({"supported": True, "reason": "", "root": LEAF})
+        for config in configs:
+            qa_pipeline.answer_structured("q", self.db, gateway, config=config)
+        return [(request, kwargs["config_hash"]) for request, kwargs in gateway.requests]
+
+    def test_reasoning_effort_and_repeat_change_only_what_they_name(self):
+        plain, effort, repeated, again, third = self.planner_identities(
+            {}, {"reasoning_effort": "high"}, {"repeat": 2}, {"repeat": 2}, {"repeat": 3})
+        # Without the keys the identity is the one recorded before they existed.
+        catalogue = json.loads(plain[0]["messages"][1]["content"])["catalogue"]
+        self.assertEqual(plain[1], digest({"planner_version": qa_pipeline.PLAN_VERSION, "catalogue_hash": digest(catalogue),
+                                           "chat_model": "fixture-model", "schema_hash": digest(strict_json_schema(PlannerPlan))}))
+        self.assertEqual(plain[0]["reasoning_effort"], "minimal")
+        self.assertEqual(effort, ({**plain[0], "reasoning_effort": "high"}, plain[1]))
+        self.assertEqual(repeated[0], plain[0])
+        self.assertEqual(repeated, again)
+        self.assertEqual(len({plain[1], repeated[1], third[1]}), 3)
+
+    def test_invalid_repeat_is_an_error_not_an_abstention(self):
+        gateway = CapturingGateway({"supported": False, "reason": "x", "root": None})
+        for repeat in (1, 0, True, "2", 2.0, None):
+            with self.assertRaisesRegex(ProviderError, "repeat"):
+                qa_pipeline.answer_question("q", variant="structured", gateway=gateway, mapping={},
+                                            connection=self.db, config={"repeat": repeat})
+        self.assertFalse(gateway.requests)
+
+    def test_planner_keys_stay_out_of_retrieval_requests(self):
+        class Gateway(CapturingGateway):
+            config = {**CapturingGateway.config, "embedding_model": "fake-embed"}
+
+            def invoke(self, request, **kwargs):
+                if "input" not in request:
+                    return super().invoke(request, **kwargs)
+                self.requests.append((request, kwargs))
+                return LLMResult({"data": [{"index": 0, "embedding": [1.0, 0.0]}]}, {})
+
+        index = {"vectors": [[1.0, 0.0]], "chunks": [{"source": "s", "page": 1, "start": 0, "text": "t"}]}
+        runs = []
+        for config in ({}, {"reasoning_effort": "high", "repeat": 2}):
+            gateway = Gateway({"answers": []})
+            qa_pipeline.answer_question("q", variant="hybrid", gateway=gateway, mapping={}, index=index, config=config)
+            runs.append([(request, kwargs["config_hash"]) for request, kwargs in gateway.requests])
+        self.assertEqual(len(runs[0]), 2)
+        self.assertEqual(*runs)
+
+    def test_planner_keys_stay_out_of_the_extraction_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config, ingested = Path(directory) / "config.json", Path(directory) / "ingested.json"
+            config.write_text(json.dumps({"chat_model": "m", "reasoning_effort": "high", "repeat": 2}))
+            ingested.write_text("{}")
+            args = SimpleNamespace(config=config, ingested=ingested, online=False, out=Path(directory) / "out.json")
+            with patch.object(qa_pipeline, "extract_corpus", return_value={"menus": [], "rules": [], "failures": []}) as extract:
+                qa_pipeline.run_extract(args)
+        self.assertEqual(extract.call_args.kwargs["config"], {"chat_model": "m"})
 
     def test_schema_keys_the_request_identity(self):
         gateway = CapturingGateway({"supported": False, "reason": "x", "root": None})

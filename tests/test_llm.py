@@ -157,6 +157,16 @@ class GatewayTests(unittest.TestCase):
         with self.assertRaises(ProviderError):
             self.invoke(gateway, {"model": "text-embedding-3-small", "input": "a" * 8193}, endpoint="embeddings")
 
+    def test_any_documented_reasoning_effort_is_accepted_and_others_never_reserve(self):
+        gateway = self.gateway(offline=True)
+        for effort in ("none", "minimal", "low", "medium", "high", "xhigh", "max"):
+            with self.assertRaises(OfflineCacheMiss):
+                self.invoke(gateway, dict(REQUEST, reasoning_effort=effort))
+        with patch.object(SpendLedger, "reserve", side_effect=AssertionError("reserved")):
+            for effort in ("extreme", "", None):
+                with self.assertRaisesRegex(ProviderError, "reasoning effort"):
+                    self.invoke(self.gateway(), dict(REQUEST, reasoning_effort=effort))
+
     def test_policy_cannot_increase_human_cap(self):
         config = json.loads(Path("config/models.json").read_text())
         config["budget"]["project_cap_usd"] = "100"
