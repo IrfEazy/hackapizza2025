@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from hackapizza.budget import BudgetError, SpendLedger
-from hackapizza.cache import CacheError, OfflineCacheMiss
+from hackapizza.cache import CacheError, OfflineCacheMiss, canonical, digest
 from hackapizza.llm import OpenAIGateway, ProviderError
 
 
@@ -47,6 +47,36 @@ class GatewayTests(unittest.TestCase):
         self.assertTrue(replay.metadata["cache_hit"])
         self.assertEqual(replay.metadata["incremental_cost_usd"], "0")
         self.assertEqual(len(self.calls), 1)
+
+    def test_text_parts_and_breakpoints(self):
+        mark = {"prompt_cache_breakpoint": {"mode": "explicit"}}
+        part = {"type": "text", "text": "Fixture"}
+
+        def request(*contents):
+            return dict(REQUEST, messages=[{"role": "user", "content": content} for content in contents])
+
+        gateway = self.gateway(offline=True)
+        accepted = request([part], [part, {**part, **mark}], [{**part, **mark}], [{**part, **mark}], "plain")
+        # The byte bound is taken over the whole request, list text included.
+        self.assertEqual(gateway._bounds("chat/completions", accepted)[1],
+                         len(canonical(accepted)) + gateway.config["limits"]["prompt_protocol_tokens"])
+        refused = [[], ["Fixture"], part, [{"text": "x"}], [{"type": "text"}], [{**part, "text": 1}],
+                   [{**part, "type": "image_url"}], [{**part, "extra": 1}], [{**part, "prompt_cache_breakpoint": None}],
+                   [{**part, "prompt_cache_breakpoint": {"mode": "implicit"}}],
+                   [{**part, "prompt_cache_breakpoint": {"mode": "explicit", "ttl": "1h"}}]]
+        for content in refused:
+            with self.subTest(content=content), self.assertRaisesRegex(ProviderError, "Only text messages"):
+                gateway._bounds("chat/completions", request(content))
+        with self.assertRaisesRegex(ProviderError, "breakpoints"):
+            gateway._bounds("chat/completions", request([{**part, **mark}] * 2, [{**part, **mark}] * 2))
+
+    def test_string_request_is_sent_and_keyed_unchanged(self):
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "unit-test-placeholder"}, clear=True):
+            gateway = self.gateway()
+            result = self.invoke(gateway)
+        self.assertEqual(canonical(self.calls[0][1]), canonical(REQUEST))
+        self.assertEqual(result.metadata["cache_key"], gateway.cache.key(
+            "chat/completions", REQUEST, {"config_hash": "fixture-config", "model_config": digest(gateway.config)}))
 
     def test_offline_miss_and_corrupt_cache_never_dispatch(self):
         with patch.dict(os.environ, {}, clear=True):

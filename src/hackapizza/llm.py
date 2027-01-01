@@ -35,6 +35,12 @@ class LLMProvider(Protocol):
     def invoke(self, request: dict, *, run_id: str, stage: str, config_hash: str, endpoint: str = "chat/completions") -> LLMResult: ...
 
 
+def _is_text_part(part):
+    return (isinstance(part, dict) and {"type", "text"} <= set(part) <= {"type", "text", "prompt_cache_breakpoint"}
+            and part["type"] == "text" and isinstance(part["text"], str)
+            and part.get("prompt_cache_breakpoint", {"mode": "explicit"}) == {"mode": "explicit"})
+
+
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -98,8 +104,10 @@ class OpenAIGateway:
             if set(request) - allowed or request.get("reasoning_effort") not in REASONING_EFFORTS:
                 raise ProviderError("Unsupported chat setting; use a documented reasoning effort without temperature")
             messages = request.get("messages")
-            if not isinstance(messages, list) or not messages or any(not isinstance(item, dict) or set(item) != {"role", "content"} or item["role"] not in {"system", "developer", "user", "assistant"} or not isinstance(item["content"], str) for item in messages):
+            if not isinstance(messages, list) or not messages or any(not isinstance(item, dict) or set(item) != {"role", "content"} or item["role"] not in {"system", "developer", "user", "assistant"} or not (isinstance(item["content"], str) or isinstance(item["content"], list) and item["content"] and all(map(_is_text_part, item["content"]))) for item in messages):
                 raise ProviderError("Only text messages without tools are approved")
+            if sum("prompt_cache_breakpoint" in part for item in messages if isinstance(item["content"], list) for part in item["content"]) > 3:
+                raise ProviderError("Too many prompt cache breakpoints")
             output = request.get("max_completion_tokens")
             if type(output) is not int or not 0 < output <= self.config["limits"]["max_completion_tokens"]:
                 raise ProviderError("Completion must have an explicit finite token bound")
