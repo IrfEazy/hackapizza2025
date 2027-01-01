@@ -100,6 +100,6 @@ Source competition data is retained in place. Redistribution terms for that data
 
 ## Team
 
-**Irfan Çela · Bianca Christiana Savoiu Marinas · Mario Cela**
+**Irfan Çela · Bianca Cristiana Săvoiu Marinaș · Mario Çela**
 
 The hackathon work was a team effort. This repository separates that shared experimental history from later reproducibility and engineering improvements without assigning unverified individual contributions.

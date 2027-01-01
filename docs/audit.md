@@ -1,6 +1,6 @@
 # Phase 0 audit evidence
 
-Audit date: 2026-10-11. Team credits: **Irfan Çela, Bianca Christiana Savoiu Marinas, Mario Cela**. Work tree: `/home/icela/dev/hackapizza2025`, branch `portfolio/security-audit`, HEAD `96ce03125fdb4d705a1b6255766efd733d2414e0`. This audit reads notebook source and corpus evidence without executing notebooks, provider requests, scoring or index deserialization. Security cleanup is documented separately in [security.md](security.md). [The plan](plan.md) stops at the human approval gate.
+Audit date: 2026-10-11. Team credits: see the [README](../README.md#team). Work tree: `/home/icela/dev/hackapizza2025`, branch `portfolio/security-audit`, HEAD `96ce03125fdb4d705a1b6255766efd733d2414e0`. This audit reads notebook source and corpus evidence without executing notebooks, provider requests, scoring or index deserialization. Security cleanup is documented separately in [security.md](security.md). [The plan](plan.md) stops at the human approval gate.
 
 ## Inventory and coverage
 
