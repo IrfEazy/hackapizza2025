@@ -13,7 +13,7 @@ from hackapizza.extract import metadata
 from hackapizza.extract.quantities import PERCENT, blog_quantities
 from hackapizza.extract.rules import salvage_rules, source_rules
 from hackapizza.extract.schema import Menu, Rules, strict_json_schema, VALIDATION_VERSION
-from hackapizza.extract.sections import build_vocabulary, validate_menu
+from hackapizza.extract.sections import Vocabulary, build_vocabulary, manual_licences, validate_menu
 from hackapizza.llm import LostResponseError, ProviderError
 
 PROMPT_VERSION = "evidence-extraction-v3"
@@ -47,7 +47,8 @@ def _location(pages, start, end):
     return {"document_span": [start, end]}
 
 
-DISTANCES = Path(__file__).resolve().parents[3] / "data/Misc/Distanze.csv"
+DATA = Path(__file__).resolve().parents[3] / "data"
+DISTANCES = DATA / "Misc/Distanze.csv"
 
 
 def planet_vocabulary(manifest: dict, path: Path = DISTANCES) -> list[str]:
@@ -93,7 +94,7 @@ def failed_documents(extraction: dict) -> list[dict]:
 
 
 def extract_corpus(manifest: dict, mapping: dict[str, int], gateway, out: Path, *, config=None,
-                   planets=None, aliases=None) -> dict:
+                   planets=None, aliases=None, data: Path = DATA) -> dict:
     """Two passes: collect every cached/provider response, then validate per fact.
 
     The vocabulary needs all menu responses, so validation follows collection.
@@ -103,19 +104,38 @@ def extract_corpus(manifest: dict, mapping: dict[str, int], gateway, out: Path, 
     menu's subset vocabulary and no manual/code rules, by design of the pilot.
     ``planets`` defaults to the ingested distance matrix axes.
     ``aliases`` (from ``load_aliases``) apply to validation only, never to requests.
+    With ``menu_reader`` in the configuration, the menus are read by ``extract/menus.py`` from the
+    files under ``data``; the key stays out of the identity of the rule requests.
     """
+    config = dict(config or {})
+    reader = config.pop("menu_reader", None)
     schema_hashes = {model.__name__: digest(strict_json_schema(model)) for model in (Menu, Rules)}
-    config = {**(config or {}), "prompt_version": PROMPT_VERSION, "schema_hashes": schema_hashes}
+    config = {**config, "prompt_version": PROMPT_VERSION, "schema_hashes": schema_hashes}
     result = {"format_version": 3, "validation_version": VALIDATION_VERSION, "canonical_dishes": mapping, "distance_source": {"source": "Misc/Distanze.csv", "source_sha256": manifest.get("distance_source_sha256")}, "config": config, "source_identity": digest(manifest), "mapping_hash": digest(mapping), "alias_hash": digest(aliases or {}), "prompt_hash": digest([MENU_INSTRUCTION, RULE_INSTRUCTION]), "menus": [], "rules": [], "failures": [], "calls": []}
     # DOCX is preferred to the duplicate code PDF; both still available to retrieval.
     has_docx = any(doc["source"].endswith(".docx") for doc in manifest["documents"])
     documents = [doc for doc in manifest["documents"]
                  if not (has_docx and "Codice" in doc["source"] and doc["source"].endswith(".pdf"))]
     texts = {doc["source"]: "\n".join(page["text"] for page in doc["pages"]) for doc in documents}
-    responses = {}
+    aliases = aliases or {}
+    spellings = {**mapping, **{alias: mapping[normalize_name(name)] for alias, name in aliases.items()}}
+    planets = planet_vocabulary(manifest) if planets is None else list(planets)
+    responses, read = {}, None
+    if reader is not None:
+        from hackapizza.extract import menus as menu_reader  # it imports chat_json from here
+        result["menu_reader"] = menu_reader.identity(reader)
+        read, terms, calls, failures = menu_reader.read_menus(
+            [doc for doc in documents if doc["source"].startswith("Menu/")], spellings, gateway,
+            reader=reader, planets=planets, data=data)
+        result["calls"].extend(calls)
+        result["failures"].extend(failures)
     for doc in documents:
         text = texts[doc["source"]]
         is_menu = doc["source"].startswith("Menu/")
+        if is_menu and read is not None:
+            if doc["source"] in read:
+                responses[doc["source"]] = ({}, digest(result["menu_reader"]))
+            continue
         schema = Menu if is_menu else Rules
         request_config = {**config, "schema_hash": schema_hashes[schema.__name__], "source_sha256": doc["source_sha256"], "source_text_hash": digest(text), "mapping_hash": digest(mapping)}
         try:
@@ -147,10 +167,13 @@ def extract_corpus(manifest: dict, mapping: dict[str, int], gateway, out: Path, 
                   for field, kind in (("ingredients", "ingredient"), ("techniques", "technique"))
                   if isinstance(dish.get(field), list)
                   for fact in dish[field] if isinstance(fact, dict)]
-    aliases = aliases or {}
-    spellings = {**mapping, **{alias: mapping[normalize_name(name)] for alias, name in aliases.items()}}
-    vocabulary = build_vocabulary(candidates, texts, spellings)
-    planets = planet_vocabulary(manifest) if planets is None else list(planets)
+    if read is None:
+        vocabulary = build_vocabulary(candidates, texts, spellings)
+    else:
+        vocabulary = Vocabulary(terms, Counter(), {})
+        for source, text in texts.items():
+            if not source.startswith("Menu/"):
+                vocabulary.licences.update(manual_licences(text))
     # Units are kept apart: provider ingredient/technique facts (a rejected dish
     # counts every fact nested in it), other provider records and attributes, and
     # source term mentions rejected by negation or hedge cues.
@@ -162,10 +185,13 @@ def extract_corpus(manifest: dict, mapping: dict[str, int], gateway, out: Path, 
     ordered = sorted(documents, key=lambda doc: not doc["source"].startswith("Menu/"))
     for doc in ordered:
         text = texts[doc["source"]]
+        if doc["source"] not in responses:
+            continue  # a menu that could not be read is only in the failures
         raw, config_hash = responses[doc["source"]]
         is_menu = doc["source"].startswith("Menu/")
         if is_menu:
-            parsed, rejects, diagnostics = validate_menu(raw, text, spellings, vocabulary, planets)
+            parsed, rejects, diagnostics = (validate_menu(raw, text, spellings, vocabulary, planets) if read is None
+                                            else read[doc["source"]])
             counts["mentions"].update(diagnostics["rejected_mentions"])
             for dish in list(parsed.dishes):
                 dish.name = aliases.get(normalize_name(dish.name), dish.name)
