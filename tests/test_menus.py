@@ -110,7 +110,7 @@ class Gateway:
 
     def namedecisions(self, user):
         result = []
-        for number, name in re.findall(r"^(\d+)\. (.*?) -- quote:", user.split("NAMES:\n")[1], re.M):
+        for number, name in re.findall(r"^(\d+)\. (.*?) -- dishes: \d+ -- quote:", user.split("NAMES:\n")[1], re.M):
             decision, target = self.names.get(name, ("new", None))
             if decision:
                 result.append({"number": int(number), "decision": decision, "name": target})
@@ -250,6 +250,12 @@ def test_incomplete_list_reasons(tmp_path, change, facts, reason):
 def test_list_item_spelt_otherwise_is_matched_by_its_own_quote(tmp_path):
     text = TEXT.replace("- " + SEARING, "- Saltare alla Padella Classica")
     facts = {"techniques": [technique(SEARING, "Saltare alla Padella Classica")]}
+    assert dish(extract(tmp_path, Gateway(OUTLINE, {"Smoked Eel": facts}), text), 1)["techniques_complete"]
+
+
+def test_misspelt_technique_item_completes_the_list_through_its_concept(tmp_path):
+    text = TEXT.replace("- " + SEARING, "- Saltare in Padela Classica")
+    facts = {"techniques": [technique(SEARING, "cooked classically in the pan")]}
     assert dish(extract(tmp_path, Gateway(OUTLINE, {"Smoked Eel": facts}), text), 1)["techniques_complete"]
 
 
@@ -415,6 +421,8 @@ def test_prompts_are_part_of_the_identity():
     for prompt in ("OUTLINE", "FACTS", "DISH_AUDIT", "MENU_AUDIT", "NAMES"):
         with patch.object(menus, f"{prompt}_INSTRUCTION", "changed"):
             assert menus.identity(READER)["prompt_hash"] != before["prompt_hash"]
+    with patch.object(menus, "REQUEST_VERSIONS", {**menus.REQUEST_VERSIONS, "menu_names": "changed"}):
+        assert menus.identity(READER) != before
 
 
 def test_requests_do_not_depend_on_other_menus_or_workers_and_fit_the_gateway(tmp_path):
@@ -535,3 +543,129 @@ def test_unfamiliar_pdf_is_read_into_the_store(tmp_path):
         (1, "order of the tide", 1), (2, "order of the tide", 0)]
     assert {page for page, in rows("SELECT page FROM fact_spans WHERE dish_id=1")} == {2}
     store.close()
+
+
+def test_refused_candidate_returns_with_the_corrected_record(tmp_path):
+    audit = {"verdicts": verdicts(1, n1="not_used"), "ingredients": [ingredient("Blue kelp", "Blue kelp with")]}
+    gateway = Gateway(OUTLINE, {"Sea Broth": {"ingredients": [ingredient("Blue kelp")]}}, {"Sea Broth": audit})
+    result = extract(tmp_path, gateway)
+    assert [e["text"] for e in dish(result, 2)["ingredients"][0]["evidence"]] == ["Blue kelp with"]
+    assert len(gateway.seen("verdicts")) == 1 and not reasons(result)
+
+
+@pytest.mark.parametrize("quote, source", [
+    ("cooked clasically in the pan over sea fennel", "cooked classically in the pan over sea fennel"),
+    ("fennel and bog fennel, never with blak salt", "fennel and bog fennel, never with black salt"),
+    ("fennel and bog fennel, ever with black salt", None),  # the negation is lost
+    ("cooked classically in 3 pans over sea fennel", None),
+])
+def test_a_miscopied_quote_takes_the_source_text(tmp_path, quote, source):
+    gateway = Gateway(OUTLINE, {"Smoked Eel": {"techniques": [technique(SEARING, quote)]}})
+    result = extract(tmp_path, gateway)
+    assert [t["quote"] for t in dish(result, 1)["techniques"]] == ([source] if source else [])
+    assert reasons(result) == ([] if source else ["quote_not_in_scope"])
+
+
+def test_miscopied_quote_rule_refuses_negations_the_words_allow():
+    from hackapizza.ontology import miscopied
+    text = "the sauce is mai stirred in the large copper pot"
+    quote = "the sauce is ma stirred in the large copper pot"
+    assert miscopied(text, [(0, len(text), text)], quote) is None
+
+
+def test_miscopied_quote_rule_refuses_when_a_second_place_is_as_plausible():
+    from hackapizza.ontology import miscopied
+    sentence, quote = "stir the broth in the copper pot", "stir the broth in the coper pot"
+    assert miscopied(sentence, [(0, len(sentence), sentence)], quote) == (0, len(sentence))
+    text = f"{sentence} {sentence}"
+    parts = [(at, at + len(sentence), sentence) for at in (0, len(sentence) + 1)]
+    assert miscopied(text, parts, quote) is None
+
+
+def test_rejected_metadata_names_its_field_and_no_source_text(tmp_path):
+    outline = {**OUTLINE, "metadata": [metadata("restaurant", "Absent Inn")],
+               "qualifications": [qualification("Luce", "II", "Absent words")]}
+    failures = extract(tmp_path, Gateway(outline))["failures"]
+    assert sorted(f["location"][0] for f in failures) == ["licences", "restaurant"]
+    assert all("Absent" not in json.dumps(f) for f in failures)
+
+
+def test_a_near_spelling_resolves_only_to_a_single_concept():
+    ontology = menus.Ontology.model_validate_json(menus.ONTOLOGY.read_text(encoding="utf-8"))
+    reader = menus._Reader(None, READER, ontology, [])
+    for kind, misspelt, name in (("technique", "Saltare in Padela Classica", SEARING),
+                                 ("qualification", "Gravitazionle", "Gravitazionale")):
+        [concept] = [c for c in ontology.concepts if c.name == name]
+        assert reader.concept(kind, misspelt).id == concept.id
+        assert reader.concept(kind, "Lunar Folding").id is None
+        ontology.concepts.append(concept.model_copy(update={"id": concept.id + "-2", "name": name + "e", "aliases": []}))
+        assert reader.concept(kind, misspelt).id is None
+
+
+def test_an_unlisted_opposite_of_a_technique_stays_unresolved():
+    ontology = menus.Ontology.model_validate_json(menus.ONTOLOGY.read_text(encoding="utf-8"))
+    reader = menus._Reader(None, READER, ontology, [])
+    listed, opposite = (f"Stagionatura Nebulare a {word} per Risonanza Quantica" for word in ("Freddo", "Caldo"))
+    [sample] = [c for c in ontology.concepts if c.name == SEARING]
+    ontology.concepts.append(sample.model_copy(update={"id": "technique:invented", "name": listed, "aliases": []}))
+    assert menus.near(opposite, listed)  # close letters alone would take it
+    assert reader.concept("technique", opposite).id is None
+
+
+def test_manual_wording_of_a_qualification_is_an_alias_shown_to_the_model():
+    ontology = menus.Ontology.model_validate_json(menus.ONTOLOGY.read_text(encoding="utf-8"))
+    reader = menus._Reader(None, READER, ontology, [])
+    wording = "Grado di influenza di livello tecnologico"
+    assert reader.concept("qualification", wording).id == "qualification:livello-di-sviluppo-tecnologico"
+    assert f'"aliases": ["{wording}", "LTK"]' in reader.metadata
+
+
+@pytest.mark.parametrize("text, chosen", [
+    (TEXT + "\nAlso at Tide Inn.", "Harbour House"),
+    (TEXT + "\n# Tide Inn\nWelcome.", None),
+    (TEXT.replace("# Harbour House", "Harbour House") + "\nAlso at Tide Inn.", None),
+])
+def test_a_name_in_a_heading_outranks_names_in_prose(tmp_path, text, chosen):
+    outline = {**OUTLINE, "metadata": [metadata("restaurant", "Harbour House"), metadata("restaurant", "Tide Inn")]}
+    result = extract(tmp_path, Gateway(outline), text)
+    assert result["menus"][0]["value"]["restaurant"] == chosen
+
+
+def test_names_request_counts_the_dishes_of_each_name(tmp_path):
+    gateway = Gateway(OUTLINE, {name: {"ingredients": [ingredient("fennel")]} for name in ("Smoked Eel", "Sea Broth")})
+    extract(tmp_path, gateway, TEXT.replace("Blue kelp", "Blue fennel"))
+    assert "fennel -- dishes: 2 -- quote:" in gateway.seen("namedecisions")[0]
+
+
+def test_a_stage_keeps_its_keys_when_another_one_changes(tmp_path):
+    def keys(change, value):
+        gateway = Gateway(OUTLINE, {"Smoked Eel": EEL, "Sea Broth": {"ingredients": [ingredient("Blue kelp")]}})
+        with patch.object(menus, change, value):
+            extract(tmp_path, gateway)
+        split = {True: [], False: []}
+        for request, config_hash in gateway.requests:
+            split["NAMES:" in request["messages"][1]["content"]].append((json.dumps(request), config_hash))
+        return split
+
+    before = keys("VERSION", menus.VERSION)
+    for change, value in (("NAMES_INSTRUCTION", "changed"),
+                          ("REQUEST_VERSIONS", {**menus.REQUEST_VERSIONS, "menu_names": "changed"}),
+                          ("VERSION", "changed")):
+        after = keys(change, value)
+        assert after[False] == before[False]
+        assert (after[True] == before[True]) == (change == "VERSION")
+
+
+@pytest.mark.parametrize("title, following", [
+    ("Late Plum", "## Drinks"),  # a title that is not a heading ends at any heading
+    ("## Late Plum", "### Fourth"),  # a dish ends where the next one starts, however deep
+])
+def test_a_dish_ends_at_the_next_heading_or_title(tmp_path, title, following):
+    text = f"{TEXT}\n{title}\nPlum.\n{following}\nFig."
+    outline = {**OUTLINE, "dishes": [*OUTLINE["dishes"], "Late Plum", *(["Fourth"] if "Fourth" in following else [])]}
+    gateway = Gateway(outline)
+    with patch.object(menus, "read_layout", blocks_of):
+        extract_corpus(manifest(text), {**MAPPING, "fourth": 4}, gateway, tmp_path / "out.json",
+                       config={"menu_reader": READER})
+    [plum] = [user for user in gateway.seen("dishfacts") if "DISH TITLE:\nLate Plum" in user]
+    assert "Plum." in plum and "Fig." not in plum

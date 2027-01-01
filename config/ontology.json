@@ -641,6 +641,7 @@
       "kind": "qualification",
       "name": "Livello di Sviluppo Tecnologico",
       "aliases": [
+        "Grado di influenza di livello tecnologico",
         "LTK"
       ],
       "definition": null
