@@ -88,6 +88,15 @@ def test_table_rows_have_cells(tmp_path):
         ["Craft", "Grade"], ["Fire", "III"], [long_name, "II"]]
 
 
+def test_full_width_line_next_to_a_table_stays_apart(tmp_path):
+    def row(y, left, right):
+        return [(50, y, 10, False, left), (300, y, 10, False, " " + right)]
+
+    blocks = layout(tmp_path, [line(800, LONG), row(786, "Fire", "III"), row(772, "Frost", "II")])
+    assert [(b["kind"], b.get("cells")) for b in blocks] == [
+        ("text", None), ("row", ["Fire", "III"]), ("row", ["Frost", "II"])]
+
+
 def test_page_break_inside_paragraph_and_list(tmp_path):
     blocks = layout(tmp_path,
                     [line(60, LONG), line(46, LONG)],

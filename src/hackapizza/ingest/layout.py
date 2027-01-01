@@ -55,7 +55,7 @@ def _line(parts, page):
     cells, starts, end = [], [], None
     for at, _, part, x, y, size, bold in parts:
         starts.append((at, x))
-        # A horizontal hole wider than two characters starts a new cell.
+        # A horizontal hole wider than two em starts a new cell.
         if end is None or x - end > 2 * size:
             cells.append(starts[-1])
         end = x + len(part.rstrip()) * size * GLYPH
