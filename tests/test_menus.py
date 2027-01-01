@@ -293,9 +293,8 @@ def test_metadata_and_grades_are_checked_and_audited(tmp_path):
     assert (menu["restaurant"], menu["planet"], menu["chef"]) == ("Harbour House", "Vega", "Ada Reed")
     assert menu["metadata_evidence"]["chef"]["text"] == "Ada Reed" and menu["metadata_quote"] == "Harbour House"
     assert [(item["name"], item["grade"]) for item in menu["licences"]] == [
-        ("Livello di Sviluppo Tecnologico", 6), ("Luce", 2), ("Quantistica", 9)]
-    assert result["metadata_counts"]["licence_unresolved"] == {
-        "ambiguous_licence_grade": 1, "unknown_grade": 1, "unknown_qualification": 1}
+        ("Gravitazionale", 2), ("Livello di Sviluppo Tecnologico", 6), ("Luce", 2), ("Quantistica", 9)]
+    assert result["metadata_counts"]["licence_unresolved"] == {"unknown_grade": 1, "unknown_qualification": 1}
     assert len(gateway.seen("verdicts")) == 1
 
     outline = {"dishes": OUTLINE["dishes"], "metadata": [metadata("planet", "Ada Reed"), metadata("chef", "Ada Reed"), metadata("chef", "Vega")]}
@@ -312,6 +311,32 @@ def test_one_licence_per_stored_grade_used_only_and_open_numbers(tmp_path):
     assert [(item["name"], item["grade"]) for item in result["menus"][0]["value"]["licences"]] == [
         ("Livello di Sviluppo Tecnologico", 6), ("Quantistica", 47)]
     assert result["metadata_counts"]["licence_unresolved"] == {"unclear_qualification": 1, "unknown_grade": 1}
+
+
+def test_several_used_grades_store_the_highest_with_its_quote(tmp_path):
+    text = TEXT.replace("Light: II.", "Once Light: I. Now Light: III. Then Light: II.")
+    outline = {**OUTLINE, "qualifications": [qualification("Luce", grade, f"Light: {grade}") for grade in ("I", "III", "II")]}
+    result = extract(tmp_path, Gateway(outline), text)
+    assert [(item["grade"], item["quote"]) for item in result["menus"][0]["value"]["licences"]] == [(3, "Light: III")]
+    assert not result["metadata_counts"]["licence_unresolved"]
+
+
+@pytest.mark.parametrize("name, label, grade", [
+    ("LTK", "VII", 7), ("LTK", "9", 9), ("LTK", "3", None), ("LTK", "6", None), ("Luce", "IX", None),
+])
+def test_only_an_open_top_grade_admits_a_higher_numeral(name, label, grade):
+    ontology = menus.Ontology.model_validate_json(menus.ONTOLOGY.read_text(encoding="utf-8"))
+    concept = menus._Reader(None, READER, ontology, []).concept("qualification", name)
+    assert menus._grade(concept.id, label, ontology) == grade
+
+
+def test_qualification_rules_leave_the_dish_audit_unchanged():
+    rule = "A qualification is used whenever the text states that it is held with that grade"
+    assert rule in menus.MENU_AUDIT_INSTRUCTION
+    # Pinned: a change here asks every dish audit again at a price.
+    assert menus.digest(menus.DISH_AUDIT_INSTRUCTION) == "e26d258ed1722bf50a77c7d1f4a88dfca9b546de06b169d5427909c2655bc938"
+    higher = "a higher numeral when the highest listed one ends with +"
+    assert higher in menus.OUTLINE_INSTRUCTION and higher in menus.MENU_AUDIT_INSTRUCTION
 
 
 def test_legend_needs_a_supported_symbol_with_one_name(tmp_path):
