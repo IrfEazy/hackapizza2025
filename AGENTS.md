@@ -2,7 +2,7 @@
 
 Source documents and `submission.csv` are immutable inputs; sanitized historical notebooks are archived under `notebooks/hackathon/` and must never be executed by checks. Preserve `artifacts/audit/` as the historical snapshot. `config/audit-policy.json` lists the only regenerable files allowed to be absent; retained copies still require original hashes. Never load legacy pickle/FAISS metadata.
 
-`src/hackapizza/` contains parsers, typed extraction, SQLite storage, bounded query planning, retrieval, provider/cache/budget code and the offline scorer. `config/` owns provider, experiment and audit policy. `scripts/` runs offline audits and controlled experiments. See [architecture](docs/architecture.md), [evaluation](docs/evaluation.md), [reproduction](docs/reproduction.md), [security](docs/security.md) and current [progress](docs/progress.md).
+`src/hackapizza/` contains parsers, typed extraction, SQLite storage, bounded query planning, retrieval, provider/cache/budget code and the offline scorer. `config/` owns provider, experiment and audit policy, and the [reference concepts](docs/architecture.md#reference-concepts) read from the manual and the Code. `scripts/` runs offline audits and controlled experiments. See [architecture](docs/architecture.md), [evaluation](docs/evaluation.md), [reproduction](docs/reproduction.md), [security](docs/security.md) and current [progress](docs/progress.md).
 
 Set up and check with the commands in the [README](README.md#run-locally). The Python environment and uv cache stay outside this strict-scanned tree. Never overwrite `.cache/hackapizza/ingested.json` ([reason](docs/reproduction.md#source-parsing-demo)).
 

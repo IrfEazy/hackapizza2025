@@ -30,7 +30,7 @@ The configuration is part of the cache key: with any other content every respons
 Rebuild [`config/ontology.json`](architecture.md#reference-concepts) from the stored replies, without network:
 
 ```sh
-uv run python -B scripts/build_ontology.py --config config/planner.json --sources "Misc/Manuale di Cucina.pdf" "Codice Galattico/Codice Galattico.docx" --mapping config/ontology-names.json --out config/ontology.json
+uv run --offline --no-sync python -B scripts/build_ontology.py --config config/planner.json --sources "Misc/Manuale di Cucina.pdf" "Codice Galattico/Codice Galattico.docx" --mapping config/ontology-names.json --out config/ontology.json
 ```
 
 Without those replies the command stops. `--online` makes a new paid reading (17 requests, USD 0.05 with `gpt-6-luna`).

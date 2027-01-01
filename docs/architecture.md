@@ -60,7 +60,7 @@ Chef compliance (`chef_licensed`) is true only for a complete technique list whe
 1. The model reads each document in parts, always with the whole document as context.
 2. The program accepts a record only if its quote occurs in the source and its references are known. A quote with a small copying error is replaced by the source text; different numbers, grades, negations or words refuse it.
 3. A second reading receives the passages that nothing cites. A last one receives the passages that name a recorded concept and still have no record.
-4. What remains is listed in `unresolved`, never dropped silently. Most entries are prose about advantages or equipment.
+4. What remains is listed in `unresolved`; most entries are prose about advantages or equipment. Passages that name no recorded concept and that no record cites are only counted, as `irrelevant`.
 
 Rules for reading and extending it:
 
@@ -71,7 +71,7 @@ Rules for reading and extending it:
 
 A new definition in the same kinds needs a new reading, not new code. Readings vary between runs, so compare a new file with the committed one before replacing it.
 
-Compared with the definitions the present rules derive (`extract/sections.py`, `extract/rules.py`): the 70 techniques, their categories and 139 of 141 licence requirements are the same. The other two had no readable grade and now have `VI+` and `II`. The present rules keep two quantity limits as text; the ontology has all nine as typed records.
+Compared with the definitions the present rules derive (`extract/sections.py`, `extract/rules.py`): the 70 techniques, their categories and 139 of 141 licence requirements are the same. The other two had no readable grade and now have `VI+` and `II`. Both hold the same nine quantity limits; the ontology also records the category each range applies to. Spellings differ from the menus too (the Code writes "Petalli di Eco"), so the menu extraction must report near names instead of losing them.
 
 ## Fallback, identity and baselines
 
