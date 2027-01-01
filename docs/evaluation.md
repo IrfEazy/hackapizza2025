@@ -166,3 +166,14 @@ are the source for cost/latency claims. Both question artifacts are mandatory
 parts of the completed seal. Timing integrity checks verify preserved measurements
 and arithmetic; they do not independently reproduce historical elapsed time or
 prove the authenticity of ledger metadata.
+
+## Stage measures and the direct-reading baseline
+
+Both scripts are offline by default; only `direct_reading.py --online` pays.
+
+```bash
+uv run --offline --no-sync python -B scripts/stage_report.py --gold GOLD.json --extraction EXTRACTION.json --ingested .cache/hackapizza/ingested.json --details
+uv run --offline --no-sync python -B scripts/direct_reading.py --config config/planner.json --questions PUBLIC.csv --rows 2 4 --out OUT.csv --max-usd 0.10
+```
+
+The direct-reading cost depends on the [prompt cache](providers.md#adding-a-model): try one row first. `--max-usd` applies to each process, and a rerun resumes from the paid responses. When drawing a gold sample, match dish names against whole headings, because some names are the beginning of others.
