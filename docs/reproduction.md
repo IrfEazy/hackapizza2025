@@ -25,6 +25,16 @@ uv run --offline --no-sync hackapizza extract --config .local/extract.json --ing
 
 The configuration is part of the cache key: with any other content every response is missing. The command [exits 1 on any failed document](architecture.md#failed-documents-and-dish-aliases), so on the retained cache it exits 1 and `failed_documents` must list one `OfflineCacheMiss` only (`Menu/Eredita Galattica.pdf`).
 
+## Reference concepts
+
+Rebuild [`config/ontology.json`](architecture.md#reference-concepts) from the stored replies, without network:
+
+```sh
+uv run --offline --no-sync python -B scripts/build_ontology.py --config config/planner.json --sources "Misc/Manuale di Cucina.pdf" "Codice Galattico/Codice Galattico.docx" --mapping config/ontology-names.json --out config/ontology.json
+```
+
+Without those replies the command stops. `--online` makes a new paid reading (17 requests, USD 0.05 with `gpt-6-luna`).
+
 ## Evaluation artifacts and cache replay
 
 The frozen Public row-level artifacts linked in the [README](../README.md) contain current local measurements. The [closing record](../artifacts/experiments/completion-status.json) holds the final state and ledger totals, and the [summary](../artifacts/experiments/summary.md) lists every Public development round.
