@@ -51,6 +51,28 @@ Chef compliance (`chef_licensed`) is true only for a complete technique list whe
 
 `dietary` means only that the menu marks the dish for a culinary order; it is not a check of ingredients or permission. A menu's own legend binds each symbol to an order name, and a symbol anywhere in the dish heading line marks the dish; a legend line with several symbols defines no order. It is true for a marked title, false for an unmarked title under a legend that defines the order, and unknown without such a legend or a matched heading line. The order resolves by its legend name, with or without the leading "Ordine dei/degli/di"; fuzzy matching ignores that prefix. Provider-proposed labels never create a mark, and extracted blog restrictions do not establish one.
 
+## Reference concepts
+
+`config/ontology.json` holds what the cooking manual and the Galactic Code define: techniques with their nested categories, licences with ordered grades, licence requirements and defaults, regulated substances with their properties, quantity limits and culinary orders. It is data, not code: each record carries the exact source quote. The QA pipeline does not use it yet; issues #38 and #39 connect it.
+
+`scripts/build_ontology.py` creates it with `src/hackapizza/ontology.py`:
+
+1. The model reads each document in parts, always with the whole document as context.
+2. The program accepts a record only if its quote occurs in the source and its references are known. A quote with a small copying error is replaced by the source text; different numbers, grades, negations or words refuse it.
+3. A second reading receives the passages that nothing cites. A last one receives the passages that name a recorded concept and still have no record.
+4. What remains is listed in `unresolved`, never dropped silently. Most entries are prose about advantages or equipment.
+
+Rules for reading and extending it:
+
+- **Grades are ordered labels**, not numbers: `VI+` is its own grade above `VI`. The quantum licence is an open number.
+- **A limit on a property range applies only to its category** (`applies_to`), because one substance can have coefficients that belong to several categories.
+- **Names join only when they are equal after normalisation or listed in `config/ontology-names.json`**, a reviewed file. It is applied to the finished readings, so correcting it costs nothing; near names are reported in `candidates`.
+- **A source that contradicts itself** is recorded with the symbol and listed in `unresolved`. The Code asks a "terzo (II)" technological grade for one technique.
+
+A new definition in the same kinds needs a new reading, not new code. Readings vary between runs, so compare a new file with the committed one before replacing it.
+
+Compared with the definitions the present rules derive (`extract/sections.py`, `extract/rules.py`): the 70 techniques, their categories and 139 of 141 licence requirements are the same. The other two had no readable grade and now have `VI+` and `II`. The present rules keep two quantity limits as text; the ontology has all nine as typed records.
+
 ## Fallback, identity and baselines
 
 The `structured_fallback` ablation runs the same structured planner and executor first. Only `invalid_plan` or `unsupported` status triggers plain hybrid BM25/vector reciprocal rank fusion and a retrieval answer. Partial, unknown and complete empty results are retained without fallback. The returned record keeps the primary status, reason, plan and calls, then appends fallback calls. This is retrieval fallback, not a validated entity-repair patch or proof of all original constraints; provider errors and offline cache misses propagate rather than authorizing retries.
