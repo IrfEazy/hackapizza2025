@@ -64,6 +64,15 @@ All runs use the same extraction, questions and labels, and differ only in the p
 
 `medium` is the default because it varies less; the difference between the means is within chance. All of these are development results on the questions used for tuning: only a new frozen experiment can say how well they generalize.
 
+As a strong baseline, [`scripts/direct_reading.py`](scripts/direct_reading.py) lets the same model read every menu with the manual, the code, the distances and the blogs, for every question ([record](artifacts/eval/direct-reading-gpt-6-luna.json)):
+
+| Design, `medium` effort | Public mean Jaccard | Exact answers | Cost of 50 questions |
+| --- | ---: | ---: | ---: |
+| Structured querying, 3 runs | 0.813 | 36 to 37 | USD 0.012 |
+| Direct reading, 1 run | 0.759 | 31 | USD 0.64 |
+
+Each design is better on 11 questions and equal on 28. Four of the questions that direct reading loses name a restaurant, and the model also returned dishes of other restaurants, because it sees one menu at a time; if those four were perfect its mean would be 0.832. The [error analysis](docs/error-analysis.md#causes-of-the-current-public-errors) explains what the structured design misses. The vector and hybrid baselines of the closed experiment are weak by construction: their chunks carry no dish or restaurant name and their answers are often ingredients or techniques, so they do not show how well retrieval can do.
+
 ## Run locally
 
 Python 3.15 and uv; `uv.lock` records the resolved libraries. Keep tooling outside the scanned tree:

@@ -118,3 +118,15 @@ identical; the raw response cache and ledger were unchanged. These are acceptanc
 counts, not precision/recall or a
 benchmark score. No labels or manual gold were read for this validation. A full
 one-menu/query pilot and generated source-quality reports remain separate checks.
+
+## Stage report on a random sample
+
+[`scripts/stage_report.py`](../scripts/stage_report.py) scores any extraction file against gold facts, offline. The gold of 2027-01-01 covers one dish from each of 12 menus drawn with seed 20270101: 79 ingredients, 42 techniques and 71 licences, each with a source quote. Two model annotators worked from the source text only; they agreed on everything except the grade of "LTK VI+" in two menus, stored as 6. No person has reviewed it. The gold contains source text, so it stays in ignored storage and never enters prompts.
+
+| Field | `gpt-5-nano`, current: precision / recall | `gpt-6-luna`: precision / recall |
+| --- | ---: | ---: |
+| Ingredients | 0.938 / 0.949 | 0.926 / 0.949 |
+| Techniques | 1.000 / 0.929 | 0.975 / 0.929 |
+| Licences | 1.000 / 0.789 | 1.000 / 0.789 |
+
+Changing the model does not change what is missing. `gpt-6-luna` proposed 61 of the 71 licences, and 56 remain after the local validation rules, so both the reading and the rules lose licences. With 12 dishes these values are indicative.
