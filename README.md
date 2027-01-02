@@ -69,9 +69,9 @@ The [menu reader](docs/architecture.md#menu-reader) replaces the extraction and 
 | Extraction, 3 runs at `medium` | Mean | Lowest to highest | Exact answers | Cost per run |
 | --- | ---: | ---: | ---: | ---: |
 | Text rules ([configuration](config/planner.json)) | 0.813 | 0.800 to 0.820 | 36 to 37 | USD 0.012 |
-| Menu reader | 0.880 | 0.880 to 0.880 | 42 | USD 0.017 |
+| Menu reader | 0.858 | 0.841 to 0.873 | 40 to 42 | USD 0.013 |
 
-Eight questions improve and none gets worse. Reading the menus costs USD 0.36 once. The rules of the manual and the code were also read again, by `gpt-6-luna`, so a part of the difference may come from them. The [facts themselves](docs/extraction-quality.md#menu-reader-on-two-samples) are measured separately.
+On average over the runs 7 questions improve and 2 get worse (16, 84). The runs differ from each other only in the plans that the model writes for the same question. An earlier version, with two other example words in one prompt, scored 0.880 in each of three runs, close to the best one here; the published value is that of the current version. Reading the menus costs USD 0.36 once. The rules of the manual and the code were also read again, by `gpt-6-luna`, so a part of the difference may come from them. The [facts themselves](docs/extraction-quality.md#menu-reader-on-two-samples) are measured separately.
 
 As a strong baseline, [`scripts/direct_reading.py`](scripts/direct_reading.py) lets the same model read every menu with the manual, the code, the distances and the blogs, for every question ([record](artifacts/eval/direct-reading-gpt-6-luna.json)):
 
@@ -80,7 +80,7 @@ As a strong baseline, [`scripts/direct_reading.py`](scripts/direct_reading.py) l
 | Structured querying with the text rules, 3 runs | 0.813 | 36 to 37 | USD 0.012 |
 | Direct reading, 1 run | 0.759 | 31 | USD 0.64 |
 
-Each design is better on 11 questions and equal on 28. Four of the questions that direct reading loses name a restaurant, and the model also returned dishes of other restaurants, because it sees one menu at a time; if those four were perfect its mean would be 0.832. The [error analysis](docs/error-analysis.md#causes-of-the-current-public-errors) explains what the structured design misses. The vector and hybrid baselines of the closed experiment are weak by construction: their chunks carry no dish or restaurant name and their answers are often ingredients or techniques, so they do not show how well retrieval can do.
+Each design is better on 11 questions and equal on 28. Four of the questions that direct reading loses name a restaurant, and the model also returned dishes of other restaurants, because it sees one menu at a time; if those four were perfect its mean would be 0.832. The [error analysis](docs/error-analysis.md#causes-of-the-public-errors-with-the-text-rules) explains what the structured design misses. The vector and hybrid baselines of the closed experiment are weak by construction: their chunks carry no dish or restaurant name and their answers are often ingredients or techniques, so they do not show how well retrieval can do.
 
 ## Run locally
 
@@ -101,7 +101,7 @@ No API key or benchmark answers are needed for those checks. Security checks add
 
 Provenance and strict entity resolution make failures inspectable: malformed IDs, unsupported plans and missing evidence remain visible instead of silently becoming guesses. The frozen Public comparison favors structured over the two retrieval baselines locally; it does not establish holdout performance or general superiority. Three Public errors per configuration have source/evidence review with explicit uncertainty; Private was not evaluated.
 
-A small source-only extraction sample covers selected list-format menus; its measured quality report is pending. It is too narrow to establish corpus-wide quality or legal-rule correctness; [sample scope](docs/extraction-quality.md) records the boundary. Parsing success also does not prove PDF layout fidelity. Embedding model revisions, provider nondeterminism and ignored local caches limit full replay from a fresh clone.
+Two small source-only samples measure the extracted facts ([results](docs/extraction-quality.md#menu-reader-on-two-samples)). They are too narrow to establish corpus-wide quality or legal-rule correctness. Parsing success also does not prove PDF layout fidelity. Embedding model revisions, provider nondeterminism and ignored local caches limit full replay from a fresh clone.
 
 Only OpenAI is configured for new paid calls through `OPENAI_API_KEY`. One shared repository spend ledger guards the total, with a protective USD 5 ceiling under the human €10 cap; retries and uncertain usage reserve conservative exposure. Actual spending must be read from generated artifacts, not inferred from the cap.
 

@@ -20,7 +20,7 @@ reviews before `scripts/report_results.py --seal`; sealing validates existing
 reports and includes annotation JSON/CSV/Markdown files without regenerating
 triage. Once sealed, use artifact replay to verify the unchanged bundle.
 
-## Causes of the current Public errors
+## Causes of the Public errors with the text rules
 
 Reviewed on 2027-01-01 for the three `medium` runs of planner v12, by comparing each wrong answer with the plan, the stored facts and the answer of direct reading. Fourteen questions are wrong in at least one run.
 
@@ -35,13 +35,14 @@ Missing facts are the largest cause, and direct reading answers five of those se
 
 ### After the menu reader
 
-With the [menu reader](architecture.md#menu-reader) the seven questions with a missing fact improve, five of them to an exact answer, and 28 is right in all three runs. Eight stay wrong:
+Three `medium` runs with the [menu reader](architecture.md#menu-reader) store all but one of the facts that were missing above: 38, 52, 72 and 92 are exact in every run.
 
 | Cause | Questions |
 | --- | --- |
-| Missing fact | 70: one technological grade, stated in prose, is not read |
-| Plan | 58: an exact grade where a higher one is accepted |
-| Not in the sources, or unknown by the rules | 86, 98, 100 (a dish stays unknown when a required licence is not stated) |
+| Missing fact | 70: one technological grade is not read |
+| Plan, in every run | 58: an exact grade where a higher one is accepted |
+| Plan, in some runs | 16: a negation applied twice. 84: two required technique families joined as alternatives. 100: a supported condition declared unsupported |
+| Not in the sources, or unknown by the rules | 86, 98, and 100 in the other runs, where the licences of most expected dishes stay unknown |
 | Ambiguous question | 26, 44, 78 |
 
-What remains is mostly about questions and undecided conditions, not about reading menus.
+What remains is about plans and undecided conditions more than about reading menus. Each plan error costs up to 0.02 of the mean, so it explains the whole variation between the runs.
