@@ -28,7 +28,7 @@ from hackapizza.llm import LostResponseError, ProviderError
 from hackapizza.ontology import Ontology, flat, folded, miscopied, name_key, near, resolve, same_words
 
 ONTOLOGY = Path(__file__).resolve().parents[3] / "config/ontology.json"
-VERSION = "menu-reader-v3"  # the reading as a whole, for the stale check
+VERSION = "menu-reader-v4"  # the reading as a whole, for the stale check
 # Per stage, in its cache keys: change one only to ask that stage again although its request is the same.
 REQUEST_VERSIONS = dict.fromkeys(("menu_outline", "menu_facts", "menu_audit", "menu_names"), "menu-reader-v1")
 MAX_TOKENS = 16000
@@ -74,7 +74,7 @@ NAMES_INSTRUCTION = """You decide whether ingredient names read from several men
 - existing: it is the same ingredient as a registered name: another spelling, number, order of words, or a shortened or extended form that can only mean that one. name: the registered name, copied exactly. When it is the same as another numbered name that is not registered, give that name for all but one of them.
 - new: a specific ingredient that is not registered. An ingredient that is only similar, or a different part or product of the same source, is new. name: null.
 - not_specific: a general word, a dish or a description, not the name of a specific ingredient. name: null.
-Each name shows in how many dishes it is used. A generic food word (sauce, spices, sugar, essence, powder) qualified only by praise, mood, colour, scenery or the theme of the restaurant is not_specific; a generic word with a distinctive proper name or a named source is specific. A name extended only by a word for texture, cut, state or preparation (flakes, effervescent) that leaves the same ingredient is existing when the base name is registered or numbered; when the added word makes another product, it is new."""
+Each name shows in how many dishes it is used. A generic food word (sauce, spices, sugar, essence, powder) qualified only by praise, mood, colour, scenery or the theme of the restaurant is not_specific; a generic word with a distinctive proper name or a named source is specific. A name extended only by a word for texture, cut, state or preparation (dried, ground, sliced) that leaves the same ingredient is existing when the base name is registered or numbered; when the added word makes another product, it is new."""
 
 
 # Provider replies: no constraints, so one bad record cannot discard a reply.
