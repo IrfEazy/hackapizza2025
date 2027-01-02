@@ -25,6 +25,16 @@ uv run --offline --no-sync hackapizza extract --config .local/extract.json --ing
 
 The configuration is part of the cache key: with any other content every response is missing. The command [exits 1 on any failed document](architecture.md#failed-documents-and-dish-aliases), so on the retained cache it exits 1 and `failed_documents` must list one `OfflineCacheMiss` only (`Menu/Eredita Galattica.pdf`).
 
+## Menu reader
+
+Rebuild the extraction of the [menu reader](architecture.md#menu-reader) from the stored replies, then answer with the same configuration:
+
+```bash
+uv run --offline --no-sync hackapizza extract --config config/planner-menus.json --ingested .cache/hackapizza/ingested.json --out .local/menus/extraction.json
+```
+
+A new paid reading needs `--online` (about 740 requests, USD 0.36). To try a change on a few menus, pass an `--ingested` file that holds only those documents: all their requests except the names request keep their keys.
+
 ## Reference concepts
 
 Rebuild [`config/ontology.json`](architecture.md#reference-concepts) from the stored replies, without network:

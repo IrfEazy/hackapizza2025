@@ -32,3 +32,16 @@ Reviewed on 2027-01-01 for the three `medium` runs of planner v12, by comparing 
 | Ambiguous question | 26, 44, 78 | "Double application", "exclusively" and the scope of a cutting technique admit more than one reading; direct reading does not match the labels either. |
 
 Missing facts are the largest cause, and direct reading answers five of those seven questions exactly (all but 70 and 92). The causes of 70 and 72 are inferred from the stored licences, not from a labelled source.
+
+### After the menu reader
+
+With the [menu reader](architecture.md#menu-reader) the seven questions with a missing fact improve, five of them to an exact answer, and 28 is right in all three runs. Eight stay wrong:
+
+| Cause | Questions |
+| --- | --- |
+| Missing fact | 70: one technological grade, stated in prose, is not read |
+| Plan | 58: an exact grade where a higher one is accepted |
+| Not in the sources, or unknown by the rules | 86, 98, 100 (a dish stays unknown when a required licence is not stated) |
+| Ambiguous question | 26, 44, 78 |
+
+What remains is mostly about questions and undecided conditions, not about reading menus.

@@ -53,7 +53,7 @@ Chef compliance (`chef_licensed`) is true only for a complete technique list whe
 
 ## Reference concepts
 
-`config/ontology.json` holds what the cooking manual and the Galactic Code define: techniques with their nested categories, licences with ordered grades, licence requirements and defaults, regulated substances with their properties, quantity limits and culinary orders. It is data, not code: each record carries the exact source quote. The QA pipeline does not use it yet; issues #38 and #39 connect it.
+`config/ontology.json` holds what the cooking manual and the Galactic Code define: techniques with their nested categories, licences with ordered grades, licence requirements and defaults, regulated substances with their properties, quantity limits and culinary orders. It is data, not code: each record carries the exact source quote. The [menu reader](#menu-reader) uses it; the question planner does not yet (#39).
 
 `scripts/build_ontology.py` creates it with `src/hackapizza/ontology.py`:
 
@@ -72,6 +72,25 @@ Rules for reading and extending it:
 A new definition in the same kinds needs a new reading, not new code. Readings vary between runs, so compare a new file with the committed one before replacing it.
 
 Compared with the definitions the present rules derive (`extract/sections.py`, `extract/rules.py`): the 70 techniques, their categories and 139 of 141 licence requirements are the same. The other two had no readable grade and now have `VI+` and `II`. Both hold the same nine quantity limits; the ontology also records the category each range applies to. Spellings differ from the menus too (the Code writes "Petalli di Eco"), so the menu extraction must report near names instead of losing them.
+
+## Menu reader
+
+With `menu_reader` in the run configuration ([`config/planner-menus.json`](../config/planner-menus.json)), menus are read by `extract/menus.py` instead of one request per menu followed by text rules. The result has the same format, so the store and the planner do not change. Without the key nothing changes.
+
+1. **Layout.** `ingest/layout.py` groups the PDF text into headings with levels, paragraphs, list items and table rows, by position and font. Each block is a span of the ingested text; the two are matched by their non-space characters, because pypdf versions place whitespace differently.
+2. **Outline**, one request per menu: metadata, qualifications, legend, and which headings are dishes or lists. Dishes are compared with the canonical names, and the differences are kept in `segmentation.dish_differences`.
+3. **Facts**, one request per dish: ingredients in the menu's words, techniques by their name in the ontology.
+4. **Audit**, one request per dish and per menu, with another task: judge every record as used, not used or unclear, and look for missing ones. Facts that it adds or corrects are judged once more. Unclear facts are stored as hedged mentions.
+5. **Names**, one request for all menus: list items and regulated substances form the registry, and every other ingredient name joins it, is new, or names nothing specific.
+
+The program decides what is stored. A quote must occur in its own dish, and may be repaired only with the same numbers, grades and negations. A technique or qualification must be in the ontology, or differ from one name by a misspelling of its words. What fits nothing is listed in `segmentation.unresolved_names`.
+
+- **Completeness:** a list is complete only when every item is a stored fact and no fact of that kind is outside it. `completeness_basis` gives the heading and the items, or the reason why not. That a printed list is exhaustive is an assumption: no menu says so.
+- **Grades:** the highest stated grade of a qualification is stored, because menus also tell how it was earned. Numerals above an open top grade (`VI+`) are accepted.
+- **Cache:** each stage has its own key, so changing the prompt of one stage pays only for that stage. The names request depends on all menus.
+- **Failure:** a failed or unreadable reply makes its menu a failed document. The reply stays cached; to ask again, change the stage's version in `REQUEST_VERSIONS`.
+
+Not read: text between a section title and the first dish, quantities, and repeated use of a technique.
 
 ## Fallback, identity and baselines
 

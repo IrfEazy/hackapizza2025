@@ -60,15 +60,24 @@ All runs use the same extraction, questions and labels, and differ only in the p
 | Reasoning effort | Mean of 3 runs | Lowest to highest | Cost per run |
 | --- | ---: | ---: | ---: |
 | `low` | 0.804 | 0.781 to 0.840 | USD 0.014 |
-| `medium` (current, [configuration](config/planner.json)) | 0.813 | 0.800 to 0.820 | USD 0.012 |
+| `medium` (current) | 0.813 | 0.800 to 0.820 | USD 0.012 |
 
 `medium` is the default because it varies less; the difference between the means is within chance. All of these are development results on the questions used for tuning: only a new frozen experiment can say how well they generalize.
+
+The [menu reader](docs/architecture.md#menu-reader) replaces the extraction and leaves the planner unchanged ([record](artifacts/eval/menu-reader-gpt-6-luna.json), [configuration](config/planner-menus.json)):
+
+| Extraction, 3 runs at `medium` | Mean | Lowest to highest | Exact answers | Cost per run |
+| --- | ---: | ---: | ---: | ---: |
+| Text rules ([configuration](config/planner.json)) | 0.813 | 0.800 to 0.820 | 36 to 37 | USD 0.012 |
+| Menu reader | 0.880 | 0.880 to 0.880 | 42 | USD 0.017 |
+
+Eight questions improve and none gets worse. Reading the menus costs USD 0.36 once. The rules of the manual and the code were also read again, by `gpt-6-luna`, so a part of the difference may come from them. The [facts themselves](docs/extraction-quality.md#menu-reader-on-two-samples) are measured separately.
 
 As a strong baseline, [`scripts/direct_reading.py`](scripts/direct_reading.py) lets the same model read every menu with the manual, the code, the distances and the blogs, for every question ([record](artifacts/eval/direct-reading-gpt-6-luna.json)):
 
 | Design, `medium` effort | Public mean Jaccard | Exact answers | Cost of 50 questions |
 | --- | ---: | ---: | ---: |
-| Structured querying, 3 runs | 0.813 | 36 to 37 | USD 0.012 |
+| Structured querying with the text rules, 3 runs | 0.813 | 36 to 37 | USD 0.012 |
 | Direct reading, 1 run | 0.759 | 31 | USD 0.64 |
 
 Each design is better on 11 questions and equal on 28. Four of the questions that direct reading loses name a restaurant, and the model also returned dishes of other restaurants, because it sees one menu at a time; if those four were perfect its mean would be 0.832. The [error analysis](docs/error-analysis.md#causes-of-the-current-public-errors) explains what the structured design misses. The vector and hybrid baselines of the closed experiment are weak by construction: their chunks carry no dish or restaurant name and their answers are often ingredients or techniques, so they do not show how well retrieval can do.
