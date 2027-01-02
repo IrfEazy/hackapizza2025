@@ -123,10 +123,23 @@ one-menu/query pilot and generated source-quality reports remain separate checks
 
 [`scripts/stage_report.py`](../scripts/stage_report.py) scores any extraction file against gold facts, offline. The gold of 2027-01-01 covers one dish from each of 12 menus drawn with seed 20270101: 79 ingredients, 42 techniques and 71 licences, each with a source quote. Two model annotators worked from the source text only; they agreed on everything except the grade of "LTK VI+" in two menus, stored as 6. No person has reviewed it. The gold contains source text, so it stays in ignored storage and never enters prompts.
 
-| Field | `gpt-5-nano`, current: precision / recall | `gpt-6-luna`: precision / recall |
+| Field | `gpt-5-nano`, text rules: precision / recall | `gpt-6-luna`, text rules: precision / recall |
 | --- | ---: | ---: |
 | Ingredients | 0.938 / 0.949 | 0.926 / 0.949 |
 | Techniques | 1.000 / 0.929 | 0.975 / 0.929 |
 | Licences | 1.000 / 0.789 | 1.000 / 0.789 |
 
-Changing the model does not change what is missing. `gpt-6-luna` proposed 61 of the 71 licences, and 56 remain after the local validation rules, so both the reading and the rules lose licences. With 12 dishes these values are indicative.
+Changing the model alone does not change what is missing. `gpt-6-luna` proposed 61 of the 71 licences, and 56 remain after the local validation rules, so both the reading and the rules lose licences. With 12 dishes these values are indicative.
+
+## Menu reader on two samples
+
+The [menu reader](architecture.md#menu-reader) is measured on the sample above and on a second one: one dish from each of 12 other menus, drawn with seed 20270102 (74 ingredients, 37 techniques, 80 licences). The second has one model annotator, and no person has reviewed either.
+
+| All facts together | Text rules: precision / recall | Menu reader: precision / recall |
+| --- | ---: | ---: |
+| First sample, used to find causes | 0.971 / 0.885 | 0.995 / 0.990 |
+| Second sample | 1.000 / 0.916 | 0.984 / 0.995 |
+
+By field, the menu reader has on the second sample ingredients 0.961 / 0.986, techniques 1.000 / 1.000 and licences 1.000 / 1.000. Most of the gain is in licences. The cost is a few false ingredients: names that keep a preparation or a description ("brodo di ..."), a descriptive phrase, and a component of a technique read as an ingredient.
+
+The second sample is not fully independent: its totals were seen once before the last change to the licences, although that change came from the program's own diagnostics and not from the sample's errors. Later changes need a new sample.

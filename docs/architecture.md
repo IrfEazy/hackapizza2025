@@ -2,7 +2,7 @@
 
 This is a post-hackathon system. Structured extraction is a hypothesis to evaluate, not an assumed improvement. All model requests use the shared provider gateway, bounded spend reservations and disk cache. Ground truth is never supplied to extraction, retrieval or the planner.
 
-Local PDF, DOCX and HTML parsing produces source hashes and page text. Cached menu extraction validates a Pydantic schema for restaurants, planets, chefs, licences, dishes, ingredient quantities and technique multiplicities. Manual/code/blog extraction produces explicit family, licence requirement, ingredient limit and dietary relationship rows, the code's quantity limits and regulated substances, and the quantities blog reviews state. Every extracted record has an exact source quote; failures and unmapped dish names are logged. These checks prove the quote exists, not that the model interpreted it correctly. Parser omissions and extraction mistakes remain measurable risks.
+Local PDF, DOCX and HTML parsing produces source hashes and page text. With the text rules, cached menu extraction validates a Pydantic schema for restaurants, planets, chefs, licences, dishes, ingredient quantities and technique multiplicities. Manual/code/blog extraction produces explicit family, licence requirement, ingredient limit and dietary relationship rows, the code's quantity limits and regulated substances, and the quantities blog reviews state. Every extracted record has an exact source quote; failures and unmapped dish names are logged. These checks prove the quote exists, not that the model interpreted it correctly. Parser omissions and extraction mistakes remain measurable risks.
 
 Menu and rule requests use native strict JSON schemas generated from their Pydantic models: every object field is required, extra fields are forbidden, nullable unknowns remain nullable, and quote/name and numeric bounds are retained. Local model defaults are unchanged. Extraction prompt version and schema hashes bind the configuration and cache identity; other JSON producers retain their existing response format. The extraction prompt permits only facts used in the named dish, omits unsupported facts, and keeps unverified lists incomplete. Pydantic and exact-source validation still run after generation; a quote elsewhere in the source does not mechanically prove its association with a particular dish. Validation failures retain call accounting and sanitized field locations/types, never invalid values or full error messages. A failed extraction has no automatic retry.
 
@@ -14,7 +14,7 @@ The planner's structured-output schema (`PlannerPlan` in [`qa/plan.py`](../src/h
 
 ## Failed documents and dish aliases
 
-A document whose request gave no usable response is a failed document; a rejected fact is not. `extract` still writes its file, prints the failed sources and exits 1 if there is any. Its menu facts then come from the local parser alone. Answering refuses such an extraction unless every failed source is accepted, with `answer --accept-failed SOURCE` (repeatable) or `accepted_failed_documents` in the pipeline configuration. An extraction that the refused run created itself is removed, so a later run with a filled cache extracts again. Acceptance is not part of any request or cache key. The failure entry keeps the message of the gateway's and budget's own errors, and only the type of any other one, whose text may contain source or secret data.
+A document whose request gave no usable response is a failed document; a rejected fact is not. `extract` still writes its file, prints the failed sources and exits 1 if there is any. With the text rules its menu facts then come from the local parser alone; the [menu reader](#menu-reader) stores nothing for that menu. Answering refuses such an extraction unless every failed source is accepted, with `answer --accept-failed SOURCE` (repeatable) or `accepted_failed_documents` in the pipeline configuration. An extraction that the refused run created itself is removed, so a later run with a filled cache extracts again. Acceptance is not part of any request or cache key. The failure entry keeps the message of the gateway's and budget's own errors, and only the type of any other one, whose text may contain source or secret data.
 
 [`config/dish-aliases.json`](../config/dish-aliases.json) maps a reviewed source spelling to its canonical dish name. It applies to validation only, after the responses, so requests and cache keys do not depend on it; a change makes an existing extraction stale.
 
@@ -53,7 +53,7 @@ Chef compliance (`chef_licensed`) is true only for a complete technique list whe
 
 ## Reference concepts
 
-`config/ontology.json` holds what the cooking manual and the Galactic Code define: techniques with their nested categories, licences with ordered grades, licence requirements and defaults, regulated substances with their properties, quantity limits and culinary orders. It is data, not code: each record carries the exact source quote. The QA pipeline does not use it yet; issues #38 and #39 connect it.
+`config/ontology.json` holds what the cooking manual and the Galactic Code define: techniques with their nested categories, licences with ordered grades, licence requirements and defaults, regulated substances with their properties, quantity limits and culinary orders. It is data, not code: each record carries the exact source quote. The [menu reader](#menu-reader) uses it; the question planner does not yet (#39).
 
 `scripts/build_ontology.py` creates it with `src/hackapizza/ontology.py`:
 
@@ -72,6 +72,25 @@ Rules for reading and extending it:
 A new definition in the same kinds needs a new reading, not new code. Readings vary between runs, so compare a new file with the committed one before replacing it.
 
 Compared with the definitions the present rules derive (`extract/sections.py`, `extract/rules.py`): the 70 techniques, their categories and 139 of 141 licence requirements are the same. The other two had no readable grade and now have `VI+` and `II`. Both hold the same nine quantity limits; the ontology also records the category each range applies to. Spellings differ from the menus too (the Code writes "Petalli di Eco"), so the menu extraction must report near names instead of losing them.
+
+## Menu reader
+
+With `menu_reader` in the run configuration ([`config/planner-menus.json`](../config/planner-menus.json)), menus are read by `extract/menus.py` instead of one request per menu followed by text rules. The result has the same format, so the store and the planner do not change. Without the key nothing changes.
+
+1. **Layout.** `ingest/layout.py` groups the PDF text into headings with levels, paragraphs, list items and table rows, by position and font. Each block is a span of the ingested text; the two are matched by their non-space characters, because pypdf versions place whitespace differently.
+2. **Outline**, one request per menu: metadata, qualifications, legend, and which headings are dishes or lists. Dishes are compared with the canonical names, and the differences are kept in `segmentation.dish_differences`.
+3. **Facts**, one request per dish: ingredients in the menu's words, techniques by their name in the ontology.
+4. **Audit**, one request per dish and per menu, with another task: judge every record as used, not used or unclear, and look for missing ones. Facts that it adds or corrects are judged once more. Unclear facts are stored as hedged mentions.
+5. **Names**, one request for all menus: list items and regulated substances form the registry, and every other ingredient name joins it, is new, or names nothing specific.
+
+The program decides what is stored. A quote must occur in its own dish, and may be repaired only with the same numbers, grades and negations. A technique or qualification must be in the ontology, or differ from one name by a misspelling of its words. What fits nothing is listed in `segmentation.unresolved_names`.
+
+- **Completeness:** a list is complete only when every item is a stored fact and no fact of that kind is outside it. `completeness_basis` gives the heading and the items, or the reason why not. That a printed list is exhaustive is an assumption: no menu says so.
+- **Grades:** the highest stated grade of a qualification is stored, because menus also tell how it was earned. Numerals above an open top grade (`VI+`) are accepted.
+- **Cache:** each stage has its own key, so changing the prompt of one stage pays only for that stage. The names request depends on all menus.
+- **Failure:** a failed or unreadable reply makes its menu a failed document. The reply stays cached; to ask again, change the stage's version in `REQUEST_VERSIONS`.
+
+Not read: text between a section title and the first dish, quantities, and repeated use of a technique.
 
 ## Fallback, identity and baselines
 

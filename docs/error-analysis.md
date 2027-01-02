@@ -20,7 +20,7 @@ reviews before `scripts/report_results.py --seal`; sealing validates existing
 reports and includes annotation JSON/CSV/Markdown files without regenerating
 triage. Once sealed, use artifact replay to verify the unchanged bundle.
 
-## Causes of the current Public errors
+## Causes of the Public errors with the text rules
 
 Reviewed on 2027-01-01 for the three `medium` runs of planner v12, by comparing each wrong answer with the plan, the stored facts and the answer of direct reading. Fourteen questions are wrong in at least one run.
 
@@ -32,3 +32,18 @@ Reviewed on 2027-01-01 for the three `medium` runs of planner v12, by comparing 
 | Ambiguous question | 26, 44, 78 | "Double application", "exclusively" and the scope of a cutting technique admit more than one reading; direct reading does not match the labels either. |
 
 Missing facts are the largest cause, and direct reading answers five of those seven questions exactly (all but 70 and 92). The causes of 70 and 72 are inferred from the stored licences, not from a labelled source.
+
+### After the menu reader
+
+Three `medium` runs with the [menu reader](architecture.md#menu-reader) answer 38, 52, 72 and 92 exactly in every run, and 84 when its plan is right. Causes below come from comparing the plans and the stored facts with the expected dishes.
+
+| Cause | Questions |
+| --- | --- |
+| Missing fact | 70: one technological grade is not read |
+| Plan, in every run | 58: an exact grade where a higher one is accepted |
+| Plan, in some runs | 16: a negation applied twice. 84: two required technique families joined as alternatives. 100: a supported condition declared unsupported |
+| Not in the sources | 86, 98, as above |
+| Undecided condition | 100, in the two runs with a right plan: most expected dishes stay unknown, because whether the chef holds every required licence is not settled |
+| Ambiguous question | 26, 44, 78 |
+
+What remains is about plans and undecided conditions more than about reading menus. Each plan error costs up to 0.02 of the mean, so it explains the whole variation between the runs.

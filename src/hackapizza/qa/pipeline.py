@@ -4,6 +4,7 @@ from pathlib import Path
 from pydantic import ValidationError
 from hackapizza.cache import digest
 from hackapizza.entities import load_aliases, load_mapping
+from hackapizza.extract import menus
 from hackapizza.extract.pipeline import MENU_INSTRUCTION, RULE_INSTRUCTION, chat_json, extract_corpus, failed_documents
 from hackapizza.ingest.sources import load_distances
 from hackapizza.llm import OpenAIGateway, ProviderError
@@ -94,6 +95,14 @@ def dish_aliases(config, mapping):
     return load_aliases(project_path(config.get("dish_aliases", "config/dish-aliases.json")), mapping)
 
 
+def extraction_config(config, gateway):
+    """The settings an extraction depends on."""
+    # A run with a newer chat_model can name the model of the extraction it reuses.
+    model = config.get("extraction_chat_model", config.get("chat_model", gateway.config["default_chat_model"]))
+    return {"chat_model": model, "pipeline_version": EXTRACTION_PIPELINE_VERSION,
+            **({"menu_reader": config["menu_reader"]} if "menu_reader" in config else {})}
+
+
 def run_extract(args):
     config = json.loads(args.config.read_text())
     manifest = json.loads(args.ingested.read_text())
@@ -101,7 +110,9 @@ def run_extract(args):
     mapping = load_mapping(project_path(config.get("mapping", "data/Misc/dish_mapping.json")))
     # Local settings stay out of the request identity.
     identity = {key: value for key, value in config.items() if key not in {"dish_aliases", "accepted_failed_documents", "extraction_chat_model", "reasoning_effort", "repeat"}}
-    result = extract_corpus(manifest, mapping, gateway, args.out, config=identity, aliases=dish_aliases(config, mapping))
+    if "menu_reader" in config:  # the extraction that `answer` would make, so both share their requests
+        identity = extraction_config(config, gateway)
+    result = extract_corpus(manifest, mapping, gateway, args.out, config=identity, aliases=dish_aliases(config, mapping), data=project_path("data"))
     failed = failed_documents(result)
     return {"menus": len(result["menus"]), "rule_documents": len(result["rules"]), "failed_documents": failed,
             "rejected_facts": len(result["failures"]) - len(failed)}
@@ -113,13 +124,12 @@ def prepare_assets(config, *, online=False, accept_failed=()):
     manifest = json.loads(project_path(config.get("ingested", ".cache/hackapizza/ingested.json")).read_text())
     aliases = dish_aliases(config, mapping)
     extraction_path = project_path(config.get("extraction", ".cache/hackapizza/extraction.json"))
-    # A run with a newer chat_model can name the model of the extraction it reuses.
-    extraction_model = config.get("extraction_chat_model", config.get("chat_model", gateway.config["default_chat_model"]))
+    wanted = extraction_config(config, gateway)
     created = not extraction_path.exists()
     if created:
-        extract_corpus(manifest, mapping, gateway, extraction_path, config={"chat_model": extraction_model, "pipeline_version": EXTRACTION_PIPELINE_VERSION}, aliases=aliases)
+        extract_corpus(manifest, mapping, gateway, extraction_path, config=wanted, aliases=aliases, data=project_path("data"))
     extraction = json.loads(extraction_path.read_text())
-    if extraction.get("source_identity") != digest(manifest) or extraction.get("mapping_hash") != digest(mapping) or extraction.get("alias_hash") != digest(aliases) or extraction.get("prompt_hash") != digest([MENU_INSTRUCTION, RULE_INSTRUCTION]) or extraction["config"].get("chat_model") != extraction_model:
+    if extraction.get("source_identity") != digest(manifest) or extraction.get("mapping_hash") != digest(mapping) or extraction.get("alias_hash") != digest(aliases) or extraction.get("prompt_hash") != digest([MENU_INSTRUCTION, RULE_INSTRUCTION]) or extraction["config"].get("chat_model") != wanted["chat_model"] or extraction.get("menu_reader") != (menus.identity(wanted["menu_reader"]) if "menu_reader" in wanted else None):
         raise ValueError("Stale extraction; select a new asset path and replay cache")
     accepted = {*accept_failed, *config.get("accepted_failed_documents", ())}
     refused = [failure for failure in failed_documents(extraction) if failure["source"] not in accepted]

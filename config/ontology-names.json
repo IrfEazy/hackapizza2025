@@ -17,6 +17,9 @@
     "Grigliatura": "Grigliare",
     "Sostanze di Origine Mitica": "Ingredienti di Origine Mitica"
   },
+  "qualification": {
+    "Grado di influenza di livello tecnologico": "Livello di Sviluppo Tecnologico"
+  },
   "property": {
     "Coefficiente di Risonanza Psionica": "CRP"
   }

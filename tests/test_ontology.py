@@ -649,3 +649,11 @@ def test_rechecks_come_after_every_original_request(monkeypatch):
     plain = Gateway(*replies)
     extract(documents, plain, config={})
     assert gateway.requests[:4] == plain.requests and len(gateway.requests) == 5
+
+
+def test_a_reviewed_spelling_a_source_writes_is_an_alias_without_any_reply_using_it():
+    mapping = {"qualification": {"Kiln permits": "Kiln permit", "Oven pass": "Kiln permit"}}
+    result = run(FIRST, SECOND, mapping=mapping)
+    [held] = [c for c in result.concepts if c.id == "qualification:kiln-permit"]
+    assert held.aliases == ["Kiln permits"]
+    assert ontology.unused_mapping(result, mapping) == ["qualification: Oven pass -> Kiln permit"]

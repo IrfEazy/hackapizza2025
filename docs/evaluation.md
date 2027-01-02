@@ -22,8 +22,9 @@ answers and needs a new paid run, while a resolution change replays for free.
 The run configuration can set the planner's `reasoning_effort` (default: the model
 entry's) and `repeat` (2 or more), which pays for the same requests again under a new
 cache identity; the same number replays. [`config/planner.json`](../config/planner.json)
-is the current run configuration; it reads the extraction that the
-[offline rebuild](reproduction.md) writes. The
+and [`config/planner-menus.json`](../config/planner-menus.json) differ in the
+extraction they read: the text rules or the current [menu reader](architecture.md#menu-reader);
+[reproduction](reproduction.md) rebuilds both offline. The
 [variation record](../artifacts/eval/planner-variation-gpt-6-luna.json) is the reason
 for its effort. Compare versions by the mean of three runs each: at `medium` effort,
 trust a difference above 0.02; a single `low` run moved by up to 0.06 with no change at

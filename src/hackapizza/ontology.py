@@ -362,6 +362,33 @@ def same_words(first, second):
         a == b or difflib.SequenceMatcher(None, a, b).ratio() >= MISSPELT_WORD_RATIO for a, b in zip(one, two))
 
 
+def miscopied(text, parts, quote):
+    """(start, end) of the one run of parts of the text that a quote copies with small errors, with the
+    same numbers, grade symbols and negations; None when there is no single one."""
+    matcher = difflib.SequenceMatcher(None, autojunk=False)
+    matcher.set_seq2(quote)
+    hits = []  # (ratio, -length, start, end) of passage runs
+    for index, (start, _, _) in enumerate(parts):
+        for _, end, _ in parts[index:]:
+            size = end - start
+            if 2 * len(quote) < MISQUOTE_RATIO * (len(quote) + size):  # too long to reach the ratio
+                break
+            if 2 * size < MISQUOTE_RATIO * (len(quote) + size):
+                continue
+            matcher.set_seq1(folded(text[start:end]))
+            if matcher.quick_ratio() >= MISQUOTE_RATIO and (ratio := matcher.ratio()) >= MISQUOTE_RATIO:
+                hits.append((ratio, -size, start, end))
+    if not hits:
+        return None
+    *_, start, end = max(hits)
+    if any(b <= start or a >= end for *_, a, b in hits):  # a second place is as plausible
+        return None
+    found = text[start:end]
+    same = (marks(folded(found)) == marks(quote) and same_words(found, quote)
+            and NEGATION.findall(comparable(found)) == NEGATION.findall(comparable(quote)))
+    return (start, end) if same else None
+
+
 def occurs(key, text):
     return re.search(rf"(?<!\w){re.escape(key)}(?!\w)", text)
 
@@ -436,27 +463,9 @@ class _Builder:
         return self.found[source, quote]
 
     def closest(self, source, quote):
-        text, parts = self.texts[source], self.parts[source]
-        matcher = difflib.SequenceMatcher(None, autojunk=False)
-        matcher.set_seq2(quote)
-        hits = []  # (ratio, -length, start, end) of passage runs
-        for index, (start, _, _) in enumerate(parts):
-            for _, end, _ in parts[index:]:
-                size = end - start
-                if 2 * len(quote) < MISQUOTE_RATIO * (len(quote) + size):  # too long to reach the ratio
-                    break
-                if 2 * size < MISQUOTE_RATIO * (len(quote) + size):
-                    continue
-                matcher.set_seq1(folded(text[start:end]))
-                if matcher.quick_ratio() >= MISQUOTE_RATIO and (ratio := matcher.ratio()) >= MISQUOTE_RATIO:
-                    hits.append((ratio, -size, start, end))
-        if not hits:
-            return None
-        *_, start, end = max(hits)
-        if any(b <= start or a >= end for *_, a, b in hits):  # a second place is as plausible
-            return None
-        found = text[start:end]
-        return found if marks(folded(found)) == marks(quote) and same_words(found, quote) else None
+        text = self.texts[source]
+        found = miscopied(text, self.parts[source], quote)
+        return text[slice(*found)] if found else None
 
     def abridged(self, source, quote):
         """The one source run a quote copies while leaving out whole sentences of it, none of them
@@ -852,7 +861,9 @@ class _Builder:
             if name_key(name) != name_key(self.concepts[ident]["name"]) and any(
                     occurs(name_key(name), t) for t in texts):
                 added.setdefault(ident, set()).add(name)
-        for kind, variant in self.used:
+        # A reviewed spelling that a source writes is an alias even when no reply used it.
+        written = {key for key in self.mapping if any(occurs(key[1], t) for t in texts)}
+        for kind, variant in self.used | written:
             if ident := self.groups.get((kind, self.mapping[kind, variant])):
                 added.setdefault(ident, set()).add(self.variants[kind, variant])
         concepts = [{"id": c["id"], "kind": c["kind"], "name": c["name"],
