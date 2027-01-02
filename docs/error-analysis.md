@@ -35,14 +35,15 @@ Missing facts are the largest cause, and direct reading answers five of those se
 
 ### After the menu reader
 
-Three `medium` runs with the [menu reader](architecture.md#menu-reader) store all but one of the facts that were missing above: 38, 52, 72 and 92 are exact in every run.
+Three `medium` runs with the [menu reader](architecture.md#menu-reader) answer 38, 52, 72 and 92 exactly in every run, and 84 when its plan is right. Causes below come from comparing the plans and the stored facts with the expected dishes.
 
 | Cause | Questions |
 | --- | --- |
 | Missing fact | 70: one technological grade is not read |
 | Plan, in every run | 58: an exact grade where a higher one is accepted |
 | Plan, in some runs | 16: a negation applied twice. 84: two required technique families joined as alternatives. 100: a supported condition declared unsupported |
-| Not in the sources, or unknown by the rules | 86, 98, and 100 in the other runs, where the licences of most expected dishes stay unknown |
+| Not in the sources | 86, 98, as above |
+| Undecided condition | 100, in the two runs with a right plan: most expected dishes stay unknown, because whether the chef holds every required licence is not settled |
 | Ambiguous question | 26, 44, 78 |
 
 What remains is about plans and undecided conditions more than about reading menus. Each plan error costs up to 0.02 of the mean, so it explains the whole variation between the runs.
